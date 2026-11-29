@@ -49,7 +49,7 @@ export const clientActive: PersonaFixture = (now) => {
         activated_at: ago(now, { days: 10 }),
       },
     ],
-    deals: [{ id: 'deal_ca_1', application_id: 'app_ca', supplier_id: 'sup_ext_01', amount: sar(42_500), stage: 'approved', outstanding: sar(42_500) }],
+    deals: [{ id: 'deal_ca_1', application_id: 'app_ca', supplier_id: 'sup_ext_01', supplier_name: 'Al Noor Trading', amount: sar(42_500), stage: 'approved', outstanding: sar(42_500) }],
     supplier: null,
     referrals: [],
   };

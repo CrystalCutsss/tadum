@@ -26,6 +26,7 @@ import {
   MAX_FILES_PER_DOCUMENT,
   SupplierProfilePatchSchema,
   type Application,
+  type Deal,
   type Document,
   type DocumentSet,
   type FileAsset,
@@ -617,10 +618,19 @@ export function createMockApi(options: MockApiOptions): Api {
       getSchedule: () =>
         io('repayment.getSchedule', (): RepaymentSchedule => {
           const g = fresh(asClient().state);
-          const app = currentApp(g);
-          const deals = new Set(g.deals.filter((x) => x.application_id === app.id).map((x) => x.id));
+          // Платежи общие для всех лимитов компании (D-105): взносы по сделкам всех её заявок.
+          const apps = new Set(g.applications.map((a) => a.id));
+          const deals = new Set(g.deals.filter((x) => apps.has(x.application_id)).map((x) => x.id));
           const installments = (g.installments ?? []).filter((i) => deals.has(i.deal_id)).sort((a, b) => a.due_date.localeCompare(b.due_date));
           return { installments };
+        }),
+    },
+    deals: {
+      list: () =>
+        io('deals.list', (): Deal[] => {
+          const g = fresh(asClient().state);
+          const apps = new Set(g.applications.map((a) => a.id));
+          return g.deals.filter((x) => apps.has(x.application_id));
         }),
     },
     limit: {
@@ -629,6 +639,13 @@ export function createMockApi(options: MockApiOptions): Api {
           const limit = currentLimit(fresh(asClient().state));
           if (!limit) throw new NotFound('limit');
           return limit;
+        }),
+      list: () =>
+        io('limit.list', (): Limit[] => {
+          // Лимиты компании по её заявкам, от старых к новым (D-105).
+          const g = fresh(asClient().state);
+          const apps = g.applications.map((a) => a.id);
+          return apps.flatMap((id) => g.limits.filter((l) => l.application_id === id));
         }),
       getChecklist: () =>
         io('limit.getChecklist', (): OnboardingChecklist => {
@@ -886,7 +903,7 @@ export function createMockApi(options: MockApiOptions): Api {
         // available никогда не уходит ниже 0 (01-statuses.md §10).
         if (amount.amount_minor > limit.available.amount_minor) throw new DomainError('limit_exceeded');
         const id = nextId(state, 'deal');
-        g.deals.push({ id, application_id: app.id, supplier_id: supplierId, amount, stage: 'approved', outstanding: amount });
+        g.deals.push({ id, application_id: app.id, supplier_id: supplierId, supplier_name: DEMO_SUPPLIER_NAME, amount, stage: 'approved', outstanding: amount });
         return id;
       }),
     payDeal: (dealId) =>

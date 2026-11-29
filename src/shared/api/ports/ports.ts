@@ -6,6 +6,7 @@ import type { DownloadLink, OtpChallenge, ReferredClientsPage, SupplierCounters,
 import type {
   Application,
   Company,
+  Deal,
   Document,
   DocumentSet,
   Limit,
@@ -82,7 +83,14 @@ export interface DocumentsPort {
 
 export interface LimitPort {
   get(): Promise<Limit>;
+  /** D-105: все лимиты компании — по одному на заявку, от старых к новым. Главная листает их; «Заявка» берёт get(). */
+  list(): Promise<Limit[]>;
   getChecklist(): Promise<OnboardingChecklist>;
+}
+
+/** Сделки клиента по всем заявкам компании (D-105): покупки на главной, по лимиту — через application_id. */
+export interface DealPort {
+  list(): Promise<Deal[]>;
 }
 
 /** График платежей клиента (D-102, 01-entities.md §2.9a). До оплаты первой сделки поставщику — пустой список. */
@@ -117,6 +125,7 @@ export interface Ports {
   application: ApplicationPort;
   documents: DocumentsPort;
   limit: LimitPort;
+  deals: DealPort;
   repayment: RepaymentPort;
   supplier: SupplierPort;
   referredClients: ReferredClientsPort;

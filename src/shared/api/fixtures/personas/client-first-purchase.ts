@@ -12,6 +12,7 @@ export const clientFirstPurchase: PersonaFixture = (now) => {
     id: 'deal_cfp_1',
     application_id: 'app_cfp',
     supplier_id: 'sup_ext_01',
+    supplier_name: 'Al Noor Trading',
     amount: sar(40_000),
     stage: 'payment_done' as const,
     outstanding: sar(30_000),
@@ -60,7 +61,7 @@ export const clientFirstPurchase: PersonaFixture = (now) => {
       },
     ],
     deals: [deal],
-    installments: installmentsFor(deal, 'Al Noor Trading', now, { count: 4, paid: 1 }),
+    installments: installmentsFor(deal, deal.supplier_name, now, { count: 4, paid: 1 }),
     supplier: null,
     referrals: [],
   };

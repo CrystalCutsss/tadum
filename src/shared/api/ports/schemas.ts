@@ -228,6 +228,8 @@ export const DealSchema = z.object({
   stage: DealStageSchema,
   outstanding: MoneySchema,
   paid_at: DateTimeSchema.optional(),
+  /** Название поставщика — для карточки покупки на главной (D-105). */
+  supplier_name: z.string().optional(),
 });
 
 /** Дата без времени (Asia/Riyadh), `YYYY-MM-DD`. */

@@ -281,8 +281,19 @@
   "home": {
     "docs_link": "Agreement and documents",
     "documents_view": "View",
+    "limit": {
+      "application": "Application from {date}",
+      "next": "Next limit",
+      "position": "Limit {position} of {count}",
+      "prev": "Previous limit",
+      "slides": "Your trade limits"
+    },
     "manager": {
       "cta": "Message us"
+    },
+    "payments": {
+      "empty": "Your payments will appear once we pay your supplier for your purchase",
+      "title": "Payments"
     },
     "purchase": {
       "amount": "Amount",
@@ -296,6 +307,19 @@
       "supplier_error": "Enter the supplier's name",
       "supplier_short": "Enter at least 2 characters",
       "title": "New purchase"
+    },
+    "purchases": {
+      "empty_title": "No purchases yet. Here's how to make one",
+      "outstanding": "{amount} left to pay",
+      "paid_on": "Paid to supplier on {date}",
+      "stage": {
+        "approved": "Approved",
+        "cancelled": "Cancelled",
+        "payment_done": "Paid to supplier",
+        "quotation": "Quotation received",
+        "repaid": "Fully repaid"
+      },
+      "title": "Purchases"
     },
     "welcome": {
       "dismiss": "Got it",

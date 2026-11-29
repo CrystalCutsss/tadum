@@ -309,8 +309,19 @@
   "home": {
     "docs_link": "الاتفاقية والمستندات",
     "documents_view": "عرض",
+    "limit": {
+      "application": "الطلب بتاريخ {date}",
+      "next": "الحد التالي",
+      "position": "الحد {position} من {count}",
+      "prev": "الحد السابق",
+      "slides": "حدودك التجارية"
+    },
     "manager": {
       "cta": "راسلنا"
+    },
+    "payments": {
+      "empty": "ستظهر دفعاتك بعد أن تدفع تدوم لمورّدك قيمة عملية الشراء",
+      "title": "الدفعات"
     },
     "purchase": {
       "amount": "المبلغ",
@@ -324,6 +335,19 @@
       "supplier_error": "أدخل اسم المورّد",
       "supplier_short": "أدخل حرفين على الأقل",
       "title": "عملية شراء جديدة"
+    },
+    "purchases": {
+      "empty_title": "لا توجد عمليات شراء بعد. إليك كيف تتم عملية الشراء",
+      "outstanding": "المتبقي للسداد: {amount}",
+      "paid_on": "تم الدفع للمورّد في {date}",
+      "stage": {
+        "approved": "تمت الموافقة",
+        "cancelled": "ملغاة",
+        "payment_done": "تم الدفع للمورّد",
+        "quotation": "تم استلام عرض السعر",
+        "repaid": "تم السداد بالكامل"
+      },
+      "title": "عمليات الشراء"
     },
     "welcome": {
       "dismiss": "فهمت",
