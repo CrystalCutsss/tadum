@@ -1,4 +1,4 @@
-<!-- source: Drive 19mRZ77LijWZY9JMixDL8DR8bphXVYXLB, synced: 2026-11-27. Не редактировать — источник в Drive. -->
+<!-- source: Drive 1hV403zeL7sp90lyu0dvsS00MIM_Js9HY, synced: 2026-11-29. Не редактировать — источник в Drive. -->
 # 01 · Сущности и данные
 
 **Проект:** Tadum · **Раздел:** Требования к продукту · **Версия:** 1.0 · **Дата:** 2026-11-04 · **Статус:** черновик на согласование
@@ -140,6 +140,8 @@ Limit:
   # term_months намеренно отсутствует: срок с продажами клиенту в MVP не показываем (D-036); вернуть в фазе 2
   checklist: OnboardingChecklist
   activated_at?: datetime
+# Лимит — один на заявку; у компании может быть несколько лимитов по разным заявкам (D-105). Главная листает все
+# лимиты компании (LimitPort.list), экран «Заявка» — лимит текущей заявки (LimitPort.get).
 ```
 
 ### 2.8 OnboardingChecklist
@@ -168,6 +170,7 @@ Deal:
   stage: 'quotation' | 'approved' | 'payment_done' | 'repaid' | 'cancelled'   # internal
   outstanding: Money               # непогашенный остаток; для Limit.used
   paid_at?: datetime
+  supplier_name?: string           # название поставщика — для карточки покупки на главной (D-105)
 # Правила (D-012): в turnover поставщика входят сделки со stage ∈ {payment_done, repaid};
 # в Limit.used — сделки с outstanding > 0.
 ```
@@ -337,7 +340,7 @@ DocumentHint:                      # то, что реально показыв�
 | `client_limit_cancelled` | client_owner | `approved`, лимит `cancelled` | SC-06 A7 |
 | `client_active` | client_owner | `approved`, лимит `active` 150 000 SAR, использовано 42 500 | SC-06, SC-07 |
 | `client_first_purchase` | client_owner | `first_purchase`, одна сделка `payment_done` 40 000; четыре взноса по 10 000: оплачен, срок прошёл, два впереди (D-102) | SC-06, SC-07 |
-| `client_repaying` | client_owner | `first_purchase`, лимит `active` 200 000; две сделки `payment_done` у разных поставщиков: 60 000 (два взноса оплачены, у третьего прошёл срок) и 30 000 (три взноса впереди); использовано 50 000 (D-104) | SC-07 |
+| `client_repaying` | client_owner | `first_purchase`, два лимита `active` по двум заявкам (D-105): старая заявка — лимит 150 000, сделка 60 000 `payment_done` (два взноса оплачены, у третьего прошёл срок); текущая — лимит 100 000, сделка 30 000 `payment_done` (три взноса впереди) и сделка 15 000 `approved`; использовано 20 000 и 45 000 (D-104, D-105) | SC-07 |
 | `client_closed_rejected` | client_contact | `closed` (Rejected by UW), лимит `rejected` | SC-08 |
 | `client_closed_lost` | client_contact | `closed` (Lost) | SC-08 |
 | `supplier_new` | supplier | `docs_required`, 0 клиентов | SP-01, SP-03 |
