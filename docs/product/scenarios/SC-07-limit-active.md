@@ -1,4 +1,4 @@
-<!-- source: Drive 1sogPGgSDu3NC0tkBanUKOQaviNAUiVm1, synced: 2026-11-27. Не редактировать — источник в Drive. -->
+<!-- source: Drive 1VY3b88ywqd0f_aHcZQk005McGt4i5V6O, synced: 2026-11-29. Не редактировать — источник в Drive. -->
 # SC-07 · Лимит одобрен
 
 | Поле | Значение |
@@ -73,6 +73,22 @@
 Раздел сделок, история покупок и загрузка квотации — вне MVP (фаза 2); способ оплаты взноса не прорабатывается (D-104).
 
 ---
+
+### Раскладка главной (D-105, 2026-11-29)
+
+```
+Дано:  у компании два лимита по двум заявкам (client_repaying)
+Когда: клиент открывает /c/home
+Тогда: сверху — блок лимита по центру, без карточки: доступная сумма, полоса, «одобрено» и «использовано»,
+       «Новая покупка»; подпись слайда home.limit.application {date}; точки слайдера (на компьютере — стрелки);
+       ниже два блока равной ширины: «Покупки» (сделки текущего лимита, карточки с горизонтальной прокруткой)
+       и «Платежи» (общие для всех лимитов, до трёх вертикальных карточек, выделена просроченная или ближайшая);
+       карточки первого визита и ссылки «Договор и документы» нет
+Когда: клиент листает лимит
+Тогда: «Покупки» показывают сделки выбранного лимита; «Платежи» не меняются; событие home_limit_switched {position, count}
+Дано:  у текущего лимита ещё нет покупок
+Тогда: в блоке «Покупки» — три шага «Как оформить покупку» (how_to_buy.*)
+```
 
 ## 2. Альтернативные сценарии и ошибки
 
@@ -153,7 +169,12 @@
 | `home.welcome.title` / `.item1…3` / `.dismiss` | Your trade limit is active / … / Got it | — | D-101; тексты строк — в брифе TD-002 |
 | `how_to_buy.hide` / `how_to_buy.show` | Hide / How to make a purchase | — | |
 | `limit.cancelled` | Your trade limit is not active right now | — | A4; без причины |
-| `home.docs_link` | Agreement and documents | — | → `/c/documents` |
+| `home.docs_link` | Agreement and documents | — | → `/c/documents`; не используется с D-105 |
+| `home.limit.application` | Application from {date} | — | подпись слайда лимита (D-105) |
+| `home.limit.position` | Limit {position} of {count} | — | для скринридера, слайдер (D-105) |
+| `home.purchases.title` / `home.payments.title` | Purchases / Payments | — | блоки главной (D-105) |
+| `home.purchases.stage.*` | Quotation / Approved / Paid to supplier / Repaid / Cancelled | — | стадия сделки словами |
+| `home.purchases.outstanding` | {amount} left to pay | — | у оплаченных поставщику |
 | `home.manager.cta` | Message us | راسلنا | лимит выбран полностью (A2), взнос со сроком в прошлом (A13); решение Кирилла 2026-11-27 |
 | `repayments.title` / `.history` / `.next` | Payment schedule / Payment history / Next payment | — | D-102 |
 | `repayments.overdue` / `.groups.overdue` | Payment date has passed / Past payment date | — | A13; без «просрочка» |
@@ -181,6 +202,7 @@
 | `limit_fully_used_viewed` | показано состояние A2 | `{}` |
 | `limit_cancelled_viewed` | показано A4 | `{}` |
 | `data_inconsistency` | A3 | `{ kind }` |
+| `home_limit_switched` | перелистнут лимит (D-105) | `{ position, count }` |
 | `repayments_viewed` | блок графика в области видимости | `{ upcoming_count_bucket, has_overdue }` |
 | `repayment_history_opened` | открыта «История платежей» | `{ has_overdue }` |
 | `repayment_details_opened` | открыты детали взноса | `{ status, source }` |
