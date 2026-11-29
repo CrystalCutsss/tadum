@@ -72,7 +72,7 @@ export function LimitCarousel({ slides, initialIndex = 0, onActiveChange }: Limi
                 refs.current[i] = el;
               }}
               aria-roledescription="slide"
-              aria-label={t('home.limit.position', { position: i + 1, count })}
+              aria-label={t('home.limit.position', { position: i + 1, total: count })}
               className="w-full shrink-0 snap-center px-2 sm:px-12"
             >
               {s.node}
@@ -108,7 +108,7 @@ export function LimitCarousel({ slides, initialIndex = 0, onActiveChange }: Limi
           <button
             key={s.key}
             type="button"
-            aria-label={t('home.limit.position', { position: i + 1, count })}
+            aria-label={t('home.limit.position', { position: i + 1, total: count })}
             aria-current={i === active ? 'true' : undefined}
             onClick={() => go(i)}
             className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

@@ -284,7 +284,7 @@
     "limit": {
       "application": "Application from {date}",
       "next": "Next limit",
-      "position": "Limit {position} of {count}",
+      "position": "Limit {position} of {total}",
       "prev": "Previous limit",
       "slides": "Your trade limits"
     },

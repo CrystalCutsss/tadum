@@ -68,8 +68,10 @@ function PurchaseCard({ deal }: { deal: Deal }) {
       <span className="text-xl font-medium tabular-nums">
         <Money value={money(deal.amount)} />
       </span>
-      <span className="text-xs font-medium text-muted-foreground">{t(`home.purchases.stage.${deal.stage}`)}</span>
-      {deal.paid_at ? <span className="text-xs text-muted-foreground">{t('home.purchases.paid_on', { date: formatDateLong(deal.paid_at, lang) })}</span> : null}
+      {/* Оплаченная поставщику — стадия с датой одной строкой; остальные — стадия словами. */}
+      <span className="text-xs font-medium text-muted-foreground">
+        {deal.paid_at ? t('home.purchases.paid_on', { date: formatDateLong(deal.paid_at, lang) }) : t(`home.purchases.stage.${deal.stage}`)}
+      </span>
       {deal.stage === 'payment_done' && deal.outstanding.amount_minor > 0 ? (
         <span className="text-xs">{t('home.purchases.outstanding', { amount: money(deal.outstanding) })}</span>
       ) : null}

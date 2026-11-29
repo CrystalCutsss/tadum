@@ -312,7 +312,7 @@
     "limit": {
       "application": "الطلب بتاريخ {date}",
       "next": "الحد التالي",
-      "position": "الحد {position} من {count}",
+      "position": "الحد {position} من {total}",
       "prev": "الحد السابق",
       "slides": "حدودك التجارية"
     },
