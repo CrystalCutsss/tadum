@@ -22,7 +22,7 @@ export function PurchasesBlock({ deals }: { deals: readonly Deal[] }) {
   const titleId = useId();
   const visible = [...deals].sort(byRecent);
   return (
-    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
+    <section aria-labelledby={titleId} className="flex h-full min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
       <h2 id={titleId} className="text-base font-semibold">
         {t('home.purchases.title')}
       </h2>
@@ -61,7 +61,7 @@ function PurchaseCard({ deal }: { deal: Deal }) {
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
   const money = (m: Deal['amount']) => formatMoney(m.amount_minor / 100, lang, { cents: true });
   return (
-    <li className="flex w-56 shrink-0 snap-start flex-col gap-2 rounded-lg border bg-background p-4">
+    <li className="flex h-60 w-48 shrink-0 snap-start flex-col gap-2 rounded-lg border bg-background p-4">
       <span className="truncate text-sm font-medium">
         <bdi>{deal.supplier_name ?? '—'}</bdi>
       </span>

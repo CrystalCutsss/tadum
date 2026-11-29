@@ -53,7 +53,7 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex h-full min-w-0 scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id={titleId} className="text-base font-semibold">
           {t('home.payments.title')}
@@ -65,12 +65,14 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         ) : null}
       </div>
       {first ? (
-        <ul className="flex flex-col gap-3">
-          <li>
+        // Вертикальные карточки в ряд (решение Кирилла 2026-11-29); на узком экране ряд прокручивается вбок.
+        // Отступы ленты — под тень металлической карточки (overflow иначе её обрезает).
+        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <li className="flex h-60 min-w-40 flex-1 snap-start">
             <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           </li>
           {rest.map((i) => (
-            <li key={i.id}>
+            <li key={i.id} className="flex h-60 min-w-36 flex-1 snap-start">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
@@ -93,23 +95,22 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
   const due = useDueText();
   const overdue = item.status === 'overdue';
   return (
-    <MetalCard className="flex flex-col gap-4 p-5">
+    <MetalCard className="flex w-full flex-col justify-between gap-3 p-4">
       <button type="button" onClick={onOpen} className="flex flex-col items-start gap-2 rounded-md text-start outline-none">
-        {overdue ? <OverdueBadge /> : <span className="text-sm font-medium text-primary-foreground">{t('repayments.next')}</span>}
-        <span className="text-3xl font-medium tabular-nums">
+        {overdue ? <OverdueBadge /> : <span className="text-xs font-medium text-primary-foreground">{t('repayments.next')}</span>}
+        <span className="text-xl font-medium tabular-nums">
           <MoneyText value={money(item)} />
         </span>
-        <span className="text-sm text-primary-foreground">
-          <bdi>{date(item.due_date)}</bdi>
-          {' · '}
-          {due(item)}
-        </span>
         <span className="text-xs text-primary-foreground">
+          <bdi>{date(item.due_date)}</bdi>
+        </span>
+        <span className="text-xs text-primary-foreground">{due(item)}</span>
+        <span className="line-clamp-2 text-xs text-primary-foreground">
           <bdi>{item.supplier_name}</bdi>
         </span>
       </button>
       {overdue ? (
-        <Button asChild variant="secondary" className="min-h-11 self-start">
+        <Button asChild size="sm" variant="secondary" className="min-h-11 self-stretch">
           <a
             href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
             target="_blank"
@@ -134,18 +135,18 @@ function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-11 w-full items-center gap-3 rounded-lg border p-4 text-start outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex w-full flex-col items-start gap-2 rounded-lg border p-4 text-start outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm">
-          <bdi>{date(item.due_date)}</bdi>
-        </span>
-        <span className={overdue ? 'truncate text-xs font-medium text-status-rejected' : 'truncate text-xs text-muted-foreground'}>
-          {due(item)} · <bdi>{item.supplier_name}</bdi>
-        </span>
-      </span>
-      <span className="text-sm tabular-nums text-muted-foreground">
+      {overdue ? <OverdueBadge /> : null}
+      <span className="text-lg tabular-nums text-muted-foreground">
         <MoneyText value={money(item)} />
+      </span>
+      <span className="text-xs">
+        <bdi>{date(item.due_date)}</bdi>
+      </span>
+      <span className={overdue ? 'text-xs font-medium text-status-rejected' : 'text-xs text-muted-foreground'}>{due(item)}</span>
+      <span className="line-clamp-2 text-xs text-muted-foreground">
+        <bdi>{item.supplier_name}</bdi>
       </span>
     </button>
   );
