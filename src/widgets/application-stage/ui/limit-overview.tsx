@@ -69,7 +69,8 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
   return (
     <div className="flex flex-col items-center gap-3">
       {/* Блок лимита по центру, без карточки (D-105): сумма крупно, полоса, «одобрено» и «использовано», одна кнопка. */}
-      <section aria-labelledby={titleId} className="flex w-full max-w-md flex-col items-center gap-5 text-center">
+      {/* div, а не section: в слайдере несколько лимитов, область (landmark) — у слайда с подписью «Лимит N из M». */}
+      <div aria-labelledby={titleId} role="group" className="flex w-full max-w-md flex-col items-center gap-5 text-center">
         <div className="flex flex-col items-center gap-2">
           {caption ? <p className="text-sm text-muted-foreground">{caption}</p> : null}
           <h2 id={titleId} tabIndex={-1} className="font-heading text-base font-medium outline-none">
@@ -91,7 +92,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
         </dl>
         {action ? <div className="flex w-full justify-center">{action}</div> : null}
         <p className="text-xs text-muted-foreground">{online ? t('limit.updated_at', { time }) : t('common.cached_at', { time: formatTime(updatedAt) })}</p>
-      </section>
+      </div>
       {cancelled ? <CancelledNotice /> : null}
     </div>
   );

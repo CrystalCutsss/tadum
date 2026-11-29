@@ -103,7 +103,7 @@ export const UsedExceedsApproved: Story = {
     try {
       for (const { el, c } of panels(canvasElement)) {
         await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
-        await expect(el.querySelector('section')).toHaveTextContent(/(^|\D)0(\D|$)/);
+        await expect(el.querySelector<HTMLElement>('[role=group]')).toHaveTextContent(/(^|\D)0(\D|$)/);
       }
       await expect(names(events, 'data_inconsistency').map((e) => e.props)).toEqual(Array(4).fill({ kind: 'used_exceeds_approved' }));
     } finally {
@@ -149,7 +149,7 @@ export const ExtremeAmount360: Story = {
     for (const { el } of panels(canvasElement)) {
       await expect(el).toHaveTextContent('12,654,322');
       await expect(el).not.toHaveTextContent(/\dM\b/);
-      const card = el.querySelector<HTMLElement>('section')!;
+      const card = el.querySelector<HTMLElement>('[role=group]')!;
       await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
     }
   },

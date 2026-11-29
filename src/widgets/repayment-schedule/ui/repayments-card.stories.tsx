@@ -41,16 +41,16 @@ function panels(canvasElement: HTMLElement) {
 }
 
 export const OverdueFirst: Story = {
-  name: 'Срок платежа прошёл — первым, с меткой и «Написать менеджеру»',
+  name: 'Срок платежа прошёл — выделенная металлическая карточка, «Написать нам», ещё два',
   ...matrix,
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
-      await expect(c.getByRole('heading', { name: t('repayments.title') })).toBeVisible();
+      await expect(c.getByRole('heading', { name: t('home.payments.title') })).toBeVisible();
       const badges = c.getAllByText(t('repayments.overdue'));
       await expect(badges[0]).toBeVisible();
       await expect(c.getByRole('link', { name: t('home.manager.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
-      // Ближайший крупно и ещё два строкой — оплаченный на главной не показывается.
-      await expect(c.getAllByRole('button', { name: new RegExp('10,000') })).toHaveLength(3);
+      // Выделенный и ещё два — оплаченный на главной не показывается (D-105).
+      await expect(c.getAllByRole('listitem')).toHaveLength(3);
       await expect(c.getByRole('button', { name: t('repayments.history') })).toBeVisible();
     }
   },
@@ -63,7 +63,7 @@ export const UpcomingOnly: Story = {
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
       await expect(c.getByText(t('repayments.next'))).toBeVisible();
-      await expect(c.getByText(t('repayments.due_in_days', { count: 12 }))).toBeVisible();
+      await expect(c.getByText(t('repayments.next')).closest('button')).toHaveTextContent(t('repayments.due_in_days', { count: 12 }));
       await expect(c.queryByText(t('repayments.overdue'))).toBeNull();
     }
   },
@@ -75,7 +75,7 @@ export const Empty: Story = {
   args: { schedule: empty },
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
-      await expect(c.getByText(t('repayments.empty'))).toBeVisible();
+      await expect(c.getByText(t('home.payments.empty'))).toBeVisible();
       await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
     }
   },
