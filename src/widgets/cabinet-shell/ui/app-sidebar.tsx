@@ -7,7 +7,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { hasClientHome, limitQuery } from '@/entities/limit';
+import { hasClientHome, homeLimits, limitQuery, limitsQuery } from '@/entities/limit';
 import type { Family } from '@/shared/config';
 import {
   Icon,
@@ -40,8 +40,10 @@ export function AppSidebar({ family, support, account }: AppSidebarProps) {
   // Любой переход (меню, логотип, «Настройки», смена роли) закрывает шторку на телефоне.
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
   // «Home» клиента — по лимиту из кэша (D-098): опрос на «Заявке» обновляет его, пункт появляется без перезагрузки.
+  // «Home» — по лимитам компании; лимит текущей заявки опрашивает «Заявка» (D-035) — пункт появляется без перезагрузки.
+  const limits = useQuery({ ...limitsQuery, enabled: family === 'client' });
   const limit = useQuery({ ...limitQuery, enabled: family === 'client' });
-  const items = navFor(family, { clientHome: hasClientHome(limit.data) });
+  const items = navFor(family, { clientHome: homeLimits(limits.data).length > 0 || hasClientHome(limit.data) });
 
   return (
     <Sidebar variant="inset" mobileTitle={t('nav.mobile_title')} mobileDescription={t('nav.mobile_description')}>

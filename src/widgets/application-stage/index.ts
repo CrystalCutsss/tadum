@@ -4,3 +4,4 @@ export { CancelledLimitCard, LimitAmount, LimitCard, LimitSurface } from './ui/a
 export { ApplicationSummaryCard, ApplicationFacts, type ApplicationFactsProps } from './ui/application-summary';
 export { trackLimitTransition } from './model/limit-events';
 export { LimitOverview, type LimitOverviewProps } from './ui/limit-overview';
+export { LimitCarousel, type LimitCarouselProps } from './ui/limit-carousel';

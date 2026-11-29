@@ -1,18 +1,16 @@
-// Блок «График платежей» на главной (D-102; бенчмарк № 133, 136, 188): компактный, акцент на ближайших платежах —
-// первый взнос крупно (сумма, срок, поставщик), ещё два строками. Просроченные — всегда первыми, с меткой
-// «Срок платежа прошёл» и «Написать менеджеру». «История платежей» — панель со всеми взносами; нажатие на взнос —
-// детали с «Как оплатить». Нет взносов — одна строка о том, когда появится график.
+// Блок «Платежи» на главной (D-102, D-105): общий для всех лимитов; до трёх вертикальных карточек — выделена одна
+// (просроченная, если есть, иначе ближайшая будущая) синей металлической карточкой, остальные приглушены. Оплаченные —
+// только в «Истории платежей» (панель); нажатие на взнос — детали с «Как оплатить» (D-104).
 import { RiWhatsappLine } from '@remixicon/react';
-import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { countBucket, track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
-import { Button, Icon } from '@/shared/ui';
+import { Button, Icon, MetalCard } from '@/shared/ui';
 
-import { InstallmentRow, MoneyText, OverdueBadge, useDueText, useMoneyAndDate } from './parts';
+import { MoneyText, OverdueBadge, useDueText, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -55,10 +53,10 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="scroll-mt-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id={titleId} className="text-base font-semibold">
-          {t('repayments.title')}
+          {t('home.payments.title')}
         </h2>
         {schedule.installments.length > 0 ? (
           <Button type="button" variant="ghost" className="-me-2 min-h-11 shrink-0 px-2" onClick={openHistory}>
@@ -67,52 +65,51 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         ) : null}
       </div>
       {first ? (
-        <div className="mt-3 flex flex-col gap-3">
-          <Featured item={first} company={company} onOpen={() => openDetails(first)} />
-          {rest.length > 0 ? (
-            <ul className="flex flex-col">
-              {rest.map((i) => (
-                <InstallmentRow key={i.id} item={i} onOpen={() => openDetails(i)} />
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <ul className="flex flex-col gap-3">
+          <li>
+            <Featured item={first} company={company} onOpen={() => openDetails(first)} />
+          </li>
+          {rest.map((i) => (
+            <li key={i.id}>
+              <Muted item={i} onOpen={() => openDetails(i)} />
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">{t('repayments.empty')}</p>
+        <p className="text-sm text-muted-foreground">{t('home.payments.empty')}</p>
       )}
       <RepaymentPanel schedule={schedule} company={company} view={view} onViewChange={setView} />
     </section>
   );
 }
 
-/** Ближайший взнос крупно; просроченный — с меткой и «Написать менеджеру». */
+/**
+ * Выделенный взнос (D-105): просроченный, если есть, иначе ближайший — синяя металлическая карточка с бликами,
+ * как бывшая карточка лимита; у просроченного — метка и «Написать нам».
+ */
 function Featured({ item, company, onOpen }: { item: Installment; company: string; onOpen: () => void }) {
   const { t } = useTranslation();
   const { money, date } = useMoneyAndDate();
   const due = useDueText();
   const overdue = item.status === 'overdue';
   return (
-    <div className={cn('flex flex-col gap-3 rounded-lg p-3', overdue ? 'bg-status-rejected-muted' : 'bg-secondary')}>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex flex-col items-start gap-1.5 rounded-md text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        {overdue ? <OverdueBadge /> : <span className="text-xs font-medium">{t('repayments.next')}</span>}
-        <span className="text-2xl font-medium tabular-nums">
+    <MetalCard className="flex flex-col gap-4 p-5">
+      <button type="button" onClick={onOpen} className="flex flex-col items-start gap-2 rounded-md text-start outline-none">
+        {overdue ? <OverdueBadge /> : <span className="text-sm font-medium text-primary-foreground">{t('repayments.next')}</span>}
+        <span className="text-3xl font-medium tabular-nums">
           <MoneyText value={money(item)} />
         </span>
-        <span className="text-sm">
+        <span className="text-sm text-primary-foreground">
           <bdi>{date(item.due_date)}</bdi>
           {' · '}
-          <span className={overdue ? 'font-medium text-status-rejected' : undefined}>{due(item)}</span>
+          {due(item)}
         </span>
-        <span className="text-xs">
+        <span className="text-xs text-primary-foreground">
           <bdi>{item.supplier_name}</bdi>
         </span>
       </button>
       {overdue ? (
-        <Button asChild variant="outline" className="min-h-11 self-start">
+        <Button asChild variant="secondary" className="min-h-11 self-start">
           <a
             href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
             target="_blank"
@@ -124,6 +121,32 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
           </a>
         </Button>
       ) : null}
-    </div>
+    </MetalCard>
+  );
+}
+
+/** Остальные взносы — менее активные карточки: та же информация, мельче и без акцента. */
+function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
+  const { money, date } = useMoneyAndDate();
+  const due = useDueText();
+  const overdue = item.status === 'overdue';
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex min-h-11 w-full items-center gap-3 rounded-lg border p-4 text-start outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm">
+          <bdi>{date(item.due_date)}</bdi>
+        </span>
+        <span className={overdue ? 'truncate text-xs font-medium text-status-rejected' : 'truncate text-xs text-muted-foreground'}>
+          {due(item)} · <bdi>{item.supplier_name}</bdi>
+        </span>
+      </span>
+      <span className="text-sm tabular-nums text-muted-foreground">
+        <MoneyText value={money(item)} />
+      </span>
+    </button>
   );
 }

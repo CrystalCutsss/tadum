@@ -26,6 +26,9 @@ import { NavAccount } from './nav-account';
 
 const SIDEBAR_KEY = 'sidebar:open';
 
+/** Экраны без третьей колонки — контент на всю ширину кабинета (D-105). */
+const WIDE_PATHS: ReadonlySet<string> = new Set(['/c/home']);
+
 export interface CabinetShellProps {
   family: Family;
   children: ReactNode;
@@ -42,6 +45,7 @@ const displayPhone = (phone: string) => `+966 ${formatNationalInput(nationalDigi
 export function CabinetShell({ family, children, languageSwitch, themeToggle, support }: CabinetShellProps) {
   const { i18n } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const wide = WIDE_PATHS.has(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
   const session = useQuery(sessionQuery);
   const families = familiesOf(session.data?.roles ?? []);
   // dual: названия обеих ролей грузятся сразу, чтобы после переключения роли аккаунт не мигал.
@@ -89,13 +93,14 @@ export function CabinetShell({ family, children, languageSwitch, themeToggle, su
             {/* Заголовок экрана (CabinetPageHeader) — над колонками; пустой не занимает места. */}
             <div ref={setHeader} className="min-w-0 empty:hidden" />
             <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
-              <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+              {/* Главная клиента — на всю ширину, без третьей колонки (D-105). */}
+              <div className={wide ? 'flex min-w-0 flex-col gap-4 lg:col-span-3' : 'flex min-w-0 flex-col gap-4 lg:col-span-2'}>
                 <OfflineBanner />
                 <StorageBanner />
                 <AsideSlotContext.Provider value={slots}>{children}</AsideSlotContext.Provider>
               </div>
               {/* Третья колонка (≥1024 px): блоки экрана через CabinetAside. */}
-              <div ref={setAside} className="hidden min-w-0 flex-col gap-4 lg:flex" />
+              {wide ? null : <div ref={setAside} className="hidden min-w-0 flex-col gap-4 lg:flex" />}
             </div>
           </div>
         </div>

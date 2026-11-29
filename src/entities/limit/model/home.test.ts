@@ -1,7 +1,7 @@
 // Главная активного клиента: доступ, доля лимита, разбор суммы (бриф TD-002 §3, §5; A-078, A-079).
 import { describe, expect, it } from 'vitest';
 
-import { availableOf, hasClientHome, limitShare, parseAmount } from './home';
+import { availableOf, hasClientHome, homeLimits, limitShare, parseAmount } from './home';
 
 const sar = (amount_minor: number) => ({ amount_minor, currency: 'SAR' as const });
 
@@ -40,4 +40,17 @@ describe('parseAmount (A-079)', () => {
     ['0.01', 1],
   ])('%s → %d халал', (input, minor) => expect(parseAmount(input)).toEqual(sar(minor)));
   it.each(['', '   ', '0', '0.00', '-5', 'abc', '1.234', '1e5', '12..5'])('%j — не сумма', (input) => expect(parseAmount(input)).toBeNull());
+});
+
+describe('homeLimits (D-105)', () => {
+  it('только лимиты главной, порядок сохраняется', () => {
+    const limits = [
+      { id: 'a', status: 'active' as const, activated_at: '2026-01-01T00:00:00Z' },
+      { id: 'b', status: 'ready' as const },
+      { id: 'c', status: 'cancelled' as const, activated_at: '2026-02-01T00:00:00Z' },
+      { id: 'd', status: 'cancelled' as const },
+    ];
+    expect(homeLimits(limits).map((l) => l.id)).toEqual(['a', 'c']);
+    expect(homeLimits(null)).toEqual([]);
+  });
 });

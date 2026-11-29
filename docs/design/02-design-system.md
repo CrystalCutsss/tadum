@@ -124,6 +124,8 @@ pnpm dlx shadcn@4.23.0 init --preset b1ZQ7Gl9c --base radix --rtl --pointer -y -
 
 **Исправление 2026-11-10:** утилиты `duration-*` в Tailwind v4 берут значения из пространства `--transition-duration-*`. В `@theme` было `--duration-fast/base/slow`, поэтому `duration-fast`, `duration-base`, `duration-slow` не генерировались, и элементы шли с 150 ms по умолчанию. Теперь сопоставление — `--transition-duration-{fast,base,slow,bounce}: var(--motion-*)`; существующие вызовы получили задуманные длительности.
 
+**Полоса прокрутки `scrollbar-none` / `scrollbar-thin`** (`@utility` в `globals.css`, 2026-11-29, TD-002 / D-105): `scrollbar-none` прячет полосу у горизонтальных scroll-snap-лент (слайдер лимитов, карточки покупок; прокрутка касанием, колёсиком/тачпадом и с клавиатуры — контейнер фокусируемый), `scrollbar-thin` — тонкая полоса `--border` на прозрачном треке; рекомендуемая связка `scrollbar-none md:scrollbar-thin` (на десктопе мышь без тачпада видит, что ленту можно прокрутить).
+
 **Раскрытие по высоте** (`@utility` в `globals.css`, 2026-11-10, липкая панель отправки): `grid-rows-collapsed` (`grid-template-rows: 0fr`), `grid-rows-expanded` (`1fr`), `transition-grid-rows` (`transition-property: grid-template-rows`; длительность и кривая — `--tw-duration`/`--tw-ease` с откатом на значения по умолчанию Tailwind, как у встроенных `transition-*`, поэтому работают `duration-bounce ease-bounce`). Разметка: `grid grid-rows-collapsed|expanded transition-grid-rows duration-bounce ease-bounce` на обёртке, `min-h-0 overflow-hidden` на единственном дочернем элементе. Заменяют произвольные `grid-rows-[0fr]` и `transition-[grid-template-rows]`, запрещённые ESLint. При reduced-motion `--motion-bounce` = 0ms, раскрытие мгновенное.
 
 ## 4. Контраст (WCAG 2.2 AA)

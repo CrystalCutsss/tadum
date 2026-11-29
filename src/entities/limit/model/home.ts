@@ -19,6 +19,11 @@ export interface LimitShare {
   inconsistent: boolean;
 }
 
+/** Лимиты, которые показывает главная (D-105): активные и отменённые после активации, от старых к новым. */
+export function homeLimits<L extends Pick<Limit, 'status' | 'activated_at'>>(limits: readonly L[] | null | undefined): L[] {
+  return (limits ?? []).filter((l) => hasClientHome(l));
+}
+
 /** Доля использованного лимита; available = max(approved − used, 0) считается портом и здесь не пересчитывается. */
 export function limitShare(limit: Pick<Limit, 'approved' | 'used'>): LimitShare {
   const approved = limit.approved.amount_minor;

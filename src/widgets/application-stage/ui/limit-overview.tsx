@@ -1,4 +1,4 @@
-// Блок #limit главной (D-099, бриф TD-002 §2–§4; бенчмарк № 110, 159): доступная сумма крупно, полоса доли
+// Блок лимита главной (D-099, D-105; бриф TD-002 §2–§4, §12b): по центру, без карточки; доступная сумма крупно, полоса доли
 // использованного с подписью, «одобрено» и «использовано», «обновлено {time}» (всегда; офлайн — «данные на {time}»).
 // Под суммой одна главная кнопка: «Новая покупка»; лимит выбран полностью — «Написать менеджеру» (SC-07 A2).
 // Лимит отменён после активации — суммы остаются, под блоком нейтральная плашка и «Связаться с нами» (A4, D-086).
@@ -13,7 +13,7 @@ import { supportWhatsappUrl } from '@/shared/config';
 import { formatMoney, formatPercent, formatRelative, formatTime, isLanguage } from '@/shared/i18n';
 import { useNow, useOnline } from '@/shared/lib';
 import { Button, Icon, Ltr, Progress } from '@/shared/ui';
-import { LimitAmount, LimitSurface } from './application-stage-card';
+import { LimitAmount } from './application-stage-card';
 
 const MINUTE = 60_000;
 const NBSP = '\u00a0';
@@ -26,9 +26,11 @@ export interface LimitOverviewProps {
   updatedAt: number;
   /** Офлайн для историй; в приложении — из useOnline. */
   forceOffline?: boolean;
+  /** Подпись над суммой — заявка лимита в слайдере (D-105). */
+  caption?: ReactNode;
 }
 
-export function LimitOverview({ limit, company, updatedAt, forceOffline = false }: LimitOverviewProps) {
+export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption }: LimitOverviewProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
@@ -53,7 +55,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false 
   let action: ReactNode = null;
   if (fullyUsed) {
     action = (
-      <Button asChild size="lg" variant="secondary" className="min-h-11 w-full sm:w-auto">
+      <Button asChild size="lg" className="min-h-11 w-full sm:w-auto">
         <a href={supportWhatsappUrl(t('support.prefill.limit_full', { company }))} target="_blank" rel="noopener noreferrer">
           <Icon icon={RiWhatsappLine} data-icon="inline-start" />
           {t('home.manager.cta')}
@@ -61,42 +63,35 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false 
       </Button>
     );
   } else if (!cancelled) {
-    action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="secondary" />;
+    action = <PurchaseRequest limit={limit} available={available} company={company} />;
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <LimitSurface id="limit" aria-labelledby={titleId} className="scroll-mt-4 gap-5">
-        <div className="flex flex-col gap-3">
+    <div className="flex flex-col items-center gap-3">
+      {/* Блок лимита по центру, без карточки (D-105): сумма крупно, полоса, «одобрено» и «использовано», одна кнопка. */}
+      <section aria-labelledby={titleId} className="flex w-full max-w-md flex-col items-center gap-5 text-center">
+        <div className="flex flex-col items-center gap-2">
+          {caption ? <p className="text-sm text-muted-foreground">{caption}</p> : null}
           <h2 id={titleId} tabIndex={-1} className="font-heading text-base font-medium outline-none">
             {t('limit.available')}
           </h2>
           <LimitAmount value={available} />
         </div>
-        <div className="flex flex-col gap-2">
-          {/* Полоса — от начала строки (Progress зеркалится сам); величина продублирована текстом. Индикатор и дорожка —
-              белые на синей карточке, как текст на ней. */}
-          <Progress
-            value={share.share * 100}
-            aria-label={t('limit.used')}
-            getValueLabel={() => usage}
-            tone="inverse"
-            className="h-2"
-          />
-          <p className="text-sm text-primary-foreground" aria-hidden="true">
+        <div className="flex w-full flex-col gap-2">
+          {/* Полоса — от начала строки (Progress зеркалится сам); величина продублирована текстом. */}
+          <Progress value={share.share * 100} aria-label={t('limit.used')} getValueLabel={() => usage} className="h-2" />
+          <p className="text-sm text-muted-foreground" aria-hidden="true">
             {usage}
           </p>
-          {fullyUsed ? <p className="text-sm text-primary-foreground">{t('limit.fully_used_hint')}</p> : null}
+          {fullyUsed ? <p className="text-sm text-muted-foreground">{t('limit.fully_used_hint')}</p> : null}
         </div>
-        <dl className="flex flex-wrap gap-x-10 gap-y-3">
+        <dl className="flex flex-wrap justify-center gap-x-10 gap-y-3">
           <Amount label={t('limit.approved')} value={money(limit.approved)} />
           <Amount label={t('limit.used')} value={money(limit.used)} />
         </dl>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          {action ? <div>{action}</div> : null}
-          <p className="text-xs text-primary-foreground">{online ? t('limit.updated_at', { time }) : t('common.cached_at', { time: formatTime(updatedAt) })}</p>
-        </div>
-      </LimitSurface>
+        {action ? <div className="flex w-full justify-center">{action}</div> : null}
+        <p className="text-xs text-muted-foreground">{online ? t('limit.updated_at', { time }) : t('common.cached_at', { time: formatTime(updatedAt) })}</p>
+      </section>
       {cancelled ? <CancelledNotice /> : null}
     </div>
   );
@@ -105,7 +100,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false 
 function Amount({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-sm text-primary-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">
         {/* Изолируется только число: валюта остаётся в направлении текста (AR «150,000 ر.س», как у крупной суммы). */}
         {value.split(NBSP).map((part, i) => (
