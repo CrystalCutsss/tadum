@@ -90,8 +90,8 @@ export function ClientHome() {
         <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
       </GlassBackdrop>
       {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
-          карточками, равной ширины, на телефоне друг под другом. */}
-      <div className="mt-4 grid gap-10 md:grid-cols-2 md:gap-6">
+          карточками, в две колонки — только на очень широком экране, иначе друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30). */}
+      <div className="mt-4 grid gap-10 2xl:grid-cols-2 2xl:gap-6">
         {repayments.data ? (
           <RepaymentsCard schedule={repayments.data} company={companyName} />
         ) : repayments.isError ? (
@@ -105,7 +105,7 @@ export function ClientHome() {
           <Skeleton className="h-48 w-full rounded-xl" />
         )}
         {/* Вместо «Покупок» — инструкция «Как оформить покупку» (Кирилл 2026-11-30, A-086). */}
-        <HowToBuyBlock company={companyName} usedShareBucket={usedShareBucket(lim.used, lim.approved)} />
+        <HowToBuyBlock />
       </div>
     </div>
   );
