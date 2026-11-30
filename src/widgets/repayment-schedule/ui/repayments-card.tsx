@@ -117,7 +117,7 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
   const overdue = item.status === 'overdue';
   return (
     <RaysCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex h-75 w-52 shrink-0 snap-start flex-col gap-5 p-4">
-      {/* Текст — в верхней и нижней зонах карточки: лучи горят в средней полосе (контраст белого — там, где текст). */}
+      {/* Контраст текста держат затемнение верхней строки и маска лучей к низу внутри RaysCard (лучи идут от верха). */}
       <button type="button" onClick={onOpen} className="flex flex-1 flex-col items-start justify-between rounded-md text-start outline-none">
         <Head item={item} onRays />
         <BigMoney value={money(item)} className="text-on-rays" />
