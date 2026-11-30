@@ -1,7 +1,7 @@
 // Блок «Как оформить покупку» на главной (Кирилл 2026-11-30, A-086): вместо блока «Покупки» — инструкция из двух шагов
 // белыми карточками без обводки, с иконкой, основным и дополнительным текстом, как у блоков документов: получить
 // квотацию у поставщика и отправить её нам в WhatsApp; кнопка «Написать нам» открывает WhatsApp с готовым текстом.
-import { RiFileList3Line, RiSendPlaneLine, RiWhatsappLine, type RemixiconComponentType } from '@remixicon/react';
+import { RiFileList3Line, RiWhatsappLine, type RemixiconComponentType } from '@remixicon/react';
 import type { ParseKeys } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { Button, Icon } from '@/shared/ui';
 
 const STEPS: readonly { icon: RemixiconComponentType; title: ParseKeys; hint: ParseKeys }[] = [
   { icon: RiFileList3Line, title: 'home.how_to_buy.quote.title', hint: 'home.how_to_buy.quote.hint' },
-  { icon: RiSendPlaneLine, title: 'home.how_to_buy.send.title', hint: 'home.how_to_buy.send.hint' },
+  { icon: RiWhatsappLine, title: 'home.how_to_buy.send.title', hint: 'home.how_to_buy.send.hint' },
 ];
 
 export interface HowToBuyBlockProps {
@@ -27,12 +27,12 @@ export function HowToBuyBlock({ company, usedShareBucket }: HowToBuyBlockProps) 
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
-      <h2 id={titleId} className="-mb-2 font-heading text-xl font-semibold">
+      <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
       <ol className="flex flex-col gap-3">
         {STEPS.map((s) => (
-          <li key={s.title} className="flex items-start gap-3 rounded-xl bg-card p-4 text-card-foreground">
+          <li key={s.title} className="flex items-center gap-3 rounded-xl bg-card p-4 text-card-foreground">
             <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-status-received">
               <Icon icon={s.icon} />
             </span>
