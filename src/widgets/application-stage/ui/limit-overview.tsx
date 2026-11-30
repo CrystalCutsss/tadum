@@ -107,7 +107,8 @@ function LimitActions({ limit, company }: Pick<LimitOverviewProps, 'limit' | 'co
     action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
   }
 
-  return <div className="flex w-full justify-center">{action}</div>;
+  // На телефоне отступ от сумм до кнопки вдвое больше (Кирилл 2026-11-30): gap-8 группы + mt-8.
+  return <div className="mt-8 flex w-full justify-center sm:mt-0">{action}</div>;
 }
 
 function Money({ value }: { value: string }) {
