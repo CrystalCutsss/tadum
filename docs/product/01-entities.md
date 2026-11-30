@@ -1,4 +1,4 @@
-<!-- source: Drive 1Nr1nD4r0HSa_ZdNG6au4YB1wyT1kDjXS, synced: 2026-11-30. Не редактировать — источник в Drive. -->
+<!-- source: Drive 12OpdYn6B81vhbscXwxWzcl5AGHm9Cn9f, synced: 2026-11-30. Не редактировать — источник в Drive. -->
 # 01 · Сущности и данные
 
 **Проект:** Tadum · **Раздел:** Требования к продукту · **Версия:** 1.0 · **Дата:** 2026-11-04 · **Статус:** черновик на согласование
@@ -341,6 +341,7 @@ DocumentHint:                      # то, что реально показыв�
 | `client_active` | client_owner | `approved`, лимит `active` 150 000 SAR, использовано 42 500 | SC-06, SC-07 |
 | `client_first_purchase` | client_owner | `first_purchase`, одна сделка `payment_done` 40 000; четыре взноса по 10 000: оплачен, срок прошёл, два впереди (D-102) | SC-06, SC-07 |
 | `client_repaying` | client_owner | `first_purchase`, два лимита `active` по двум заявкам (D-105): старая заявка — лимит 150 000, сделка 60 000 `payment_done` (два взноса оплачены, у третьего прошёл срок); текущая — лимит 100 000, сделка 30 000 `payment_done` (три взноса впереди) и сделка 15 000 `approved`; использовано 20 000 и 45 000 (D-104, D-105) | SC-07 |
+| `client_on_schedule` | client_owner | `first_purchase`, одна сделка `payment_done` 30 000, оплачена поставщику 20 дней назад; три взноса по 10 000, все впереди, ближайший через 10 дней (A-086) | SC-07 |
 | `client_closed_rejected` | client_contact | `closed` (Rejected by UW), лимит `rejected` | SC-08 |
 | `client_closed_lost` | client_contact | `closed` (Lost) | SC-08 |
 | `supplier_new` | supplier | `docs_required`, 0 клиентов | SP-01, SP-03 |
