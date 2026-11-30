@@ -88,7 +88,7 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
   return (
     <span className="flex w-full items-start justify-between gap-2">
       <span className="flex flex-col gap-0.5 text-sm">
-        <span className={cn('font-medium', onRays ? 'text-on-rays' : overdue ? 'text-status-rejected' : 'text-foreground')}>
+        <span className={cn('text-base font-semibold', onRays ? 'text-on-rays' : overdue ? 'text-status-rejected' : 'text-foreground')}>
           {t(overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming')}
         </span>
         <span className={cn('whitespace-nowrap', onRays ? 'text-on-rays' : 'text-muted-foreground')}>
