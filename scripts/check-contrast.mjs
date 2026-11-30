@@ -106,8 +106,8 @@ export const REQUIRED = [
     })
   ),
   // Стеклянная поверхность GlassBackdrop (2026-11-30): текст --on-glass / --on-glass-muted и полоса Progress inverse —
-  // в верхних ≈ 60 % карточки (небо до --glass-sky-4, край кобальтового пятна); белая кнопка inverse и обводка
-  // фокуса — в любой точке, включая светлый низ (--glass-sky-5, лёд). WebGL-слой без «жидкости» (fluid=false)
+  // в верхних ≈ 60 % карточки (небо до --glass-sky-4, край кобальтовых пятен — одинаковых у обоих нижних краёв с
+  // 2026-11-30); белая кнопка inverse и обводка фокуса — в любой точке, включая кобальт у краёв. WebGL-слой без «жидкости» (fluid=false)
   // фон не осветляет: яркость под текстом задаёт CSS-небо, замер по кадрам — docs/design/02-design-system.md.
   ...[['--glass-sky-1'], ['--glass-sky-2'], ['--glass-sky-3'], ['--glass-sky-4'], ['--glass-sky-3', '--glass-cobalt-edge']].flatMap((on) => {
     const surface = { on: on.slice(0, -1), bg: on.at(-1), bgOpacity: on.length > 1 ? 0.26 : undefined };

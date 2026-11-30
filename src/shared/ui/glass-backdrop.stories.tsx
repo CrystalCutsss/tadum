@@ -46,7 +46,8 @@ function LimitContent() {
 
 /**
  * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2: швы и блики
- * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; в RTL пластины и пятна зеркалятся.
+ * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; оба нижних края — одинаковый активный кобальт, светлое свечение по
+ * центру низа; в RTL зеркалится только наклон пластин.
  */
 export const Default: Story = {
   render: () => (
@@ -57,10 +58,12 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const cards = canvasElement.querySelectorAll<HTMLElement>('[data-slot="glass-backdrop"]');
     await expect(cards).toHaveLength(4);
-    const [light, , dark] = cards;
+    const [light, lightEn, dark] = cards;
     // Небо — CSS-градиент, одинаковый в обеих темах.
     await expect(getComputedStyle(light!).backgroundImage).toContain('linear-gradient');
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(dark!).backgroundImage);
+    // Края неба симметричны (Кирилл 2026-11-30: оба нижних края — одинаковый активный кобальт): в RTL и LTR одно небо.
+    await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(lightEn!).backgroundImage);
     await expect(getComputedStyle(light!).overflow).toBe('hidden');
     if (document.createElement('canvas').getContext('webgl2')) {
       // three.js грузится лениво; после загрузки в слое появляется canvas.
@@ -97,4 +100,26 @@ export const ReducedMotion: Story = {
       <LimitContent />
     </GlassBackdrop>
   ),
+};
+
+/**
+ * Скругление перекрывается className (cn): внешняя карточка блока лимита — rounded-4xl вместо rounded-2xl
+ * по умолчанию.
+ */
+export const Rounded: Story = {
+  render: () => (
+    <GlassBackdrop className="min-h-80 rounded-4xl p-6">
+      <LimitContent />
+    </GlassBackdrop>
+  ),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-slot="glass-backdrop"]')!;
+    await expect(card.className).toContain('rounded-4xl');
+    await expect(card.className).not.toContain('rounded-2xl');
+    const probe = document.createElement('div');
+    probe.className = 'rounded-4xl';
+    card.parentElement!.append(probe);
+    await expect(getComputedStyle(card).borderStartStartRadius).toBe(getComputedStyle(probe).borderStartStartRadius);
+    probe.remove();
+  },
 };

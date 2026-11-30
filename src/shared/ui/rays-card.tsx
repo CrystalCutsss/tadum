@@ -84,7 +84,7 @@ function RaysCard({ as: Tag = "div", tone = "brand", paused = false, className, 
       data-slot="rays-card"
       data-tone={tone}
       data-live={live ? "" : undefined}
-      className={cn("rays-card", className)}
+      className={cn("rays-card rounded-2xl", className)}
       {...props}
     >
       <div data-slot="rays-card-gl" aria-hidden="true">

@@ -13,11 +13,13 @@ import { GlBoundary, hasWebgl2, readTokenColors } from "./gl-support"
 //    поверх неба ложатся только швы и блики пластин. «Жидкости» за стеклом нет (fluid=false, решение Кирилла
 //    2026-11-30: «убери анимацию всплесков на панелях бэкграунда»): ни всплесков автопилота, ни следов; на
 //    указатель не реагирует (interactive=false). Анимация — медленный дрейф пластин и лёгкая волна их краёв.
-//    Цвета палитры (--glass-cobalt, --glass-ice) компонент требует пропсом, без жидкости они не рисуются.
+//    Цвета палитры компонент требует пропсом (оба — --glass-cobalt, как пятна у нижних краёв неба; без жидкости
+//    они не рисуются).
 //    prefers-reduced-motion — один статичный кадр (компонент сам); вне экрана — пауза (IntersectionObserver
 //    в компоненте); скрытая вкладка — rAF не идёт; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
-// Пластины наклонены ~10° от вертикали, как на сайте; в RTL наклон и пятна неба зеркалятся. Ширина пластины —
+// Скругление по умолчанию — rounded-2xl классом корня: className перекрывает его через cn (например rounded-4xl).
+// Пластины наклонены ~10° от вертикали, как на сайте; в RTL наклон зеркалится (небо симметрично). Ширина пластины —
 // как на сайте в пропорции к ширине экрана (≈ 104 px на широкой карточке, ≈ 80 px на телефоне).
 
 type GlassBackdropTag = "div" | "section" | "article" | "aside"
@@ -49,7 +51,7 @@ function GlassBackdrop({ as: Tag = "div", dir, paused = false, className, childr
   useEffect(() => {
     const root = rootRef.current
     if (!root || !hasWebgl2()) return
-    const colors = readTokenColors(root, ["--glass-cobalt", "--glass-ice"])
+    const colors = readTokenColors(root, ["--glass-cobalt", "--glass-cobalt"])
     if (!colors) return
     const measure = () => {
       const width = root.offsetWidth

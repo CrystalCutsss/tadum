@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RiErrorWarningLine } from '@remixicon/react';
 import { useTranslation } from 'react-i18next';
 import { expect, waitFor } from 'storybook/test';
+import { cn } from 'cn';
 
 import { matrix } from '../../../.storybook/decorators';
 import { T } from '../../../.storybook/t';
@@ -23,12 +24,12 @@ const TODAY = '2026-11-30T09:00:00Z';
  * и белая кнопка. Лучи идут от самого верха до ≈ 65 % высоты, без подложки под статусом и датой; к сумме
  * и кнопке слой шейдера приглушён маской.
  */
-function PaymentCard({ tone, due, paused }: { tone: RaysCardTone; due: string; paused?: boolean }) {
+function PaymentCard({ tone, due, paused, className }: { tone: RaysCardTone; due: string; paused?: boolean; className?: string }) {
   const { i18n } = useTranslation();
   const lang = i18n.language as Language;
   const overdue = tone === 'overdue';
   return (
-    <RaysCard as="article" tone={tone} paused={paused} className="flex h-75 w-52 flex-col p-4">
+    <RaysCard as="article" tone={tone} paused={paused} className={cn('flex h-75 w-52 flex-col p-4', className)}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium text-on-rays">
@@ -106,4 +107,19 @@ export const ReducedMotion: Story = {
       <PaymentCard tone="overdue" due="2026-11-20" paused />
     </div>
   ),
+};
+
+/** Скругление перекрывается className (cn): внутренняя карточка — rounded-xl вместо rounded-2xl по умолчанию. */
+export const Rounded: Story = {
+  render: () => <PaymentCard tone="brand" due="2026-12-05" className="rounded-xl" />,
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-slot="rays-card"]')!;
+    await expect(card.className).toContain('rounded-xl');
+    await expect(card.className).not.toContain('rounded-2xl');
+    const probe = document.createElement('div');
+    probe.className = 'rounded-xl';
+    card.parentElement!.append(probe);
+    await expect(getComputedStyle(card).borderStartStartRadius).toBe(getComputedStyle(probe).borderStartStartRadius);
+    probe.remove();
+  },
 };

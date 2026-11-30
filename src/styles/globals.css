@@ -374,23 +374,21 @@
 
 /* Стеклянная поверхность GlassBackdrop (решение Кирилла 2026-11-30): фон как у хэдера tadum.sa. Слой неба —
    палитра сайта (--glass-*, tokens.css), геометрия — как у фоновой текстуры шейдера сайта: вертикальный
-   градиент со стопами 22/40/57/74/89/100 %, три эллипса (кобальт у начала строки на 80 % высоты, лёд у конца
-   строки на 88 %, белое свечение под низом). Он же — запасной вариант без WebGL2 и пока грузится three.js.
+   градиент со стопами 22/40/57/74/89/100 %, три эллипса: два одинаковых пятна активного кобальта у обоих нижних
+   краёв на 80 % высоты (Кирилл 2026-11-30: «края градиента … одинаковым активным синим», вместо льда справа) и
+   белое свечение под низом по центру. Он же — запасной вариант без WebGL2 и пока грузится three.js.
    Поверх неба — WebGL-слой [data-slot=glass-backdrop-gl] (PrismaticSlats: рифлёное стекло — швы и блики
    пластин, без «жидкости»), прозрачный вне пластин; содержимое — над ним (isolate + z-index −1 у слоя).
-   В RTL эллипсы зеркалятся (как сфера на сайте). Текст — --on-glass / --on-glass-muted. */
+   Небо симметрично, поэтому в LTR и RTL одинаково; зеркалится только наклон пластин. Текст — --on-glass / --on-glass-muted. */
 @utility glass-backdrop {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   color: var(--on-glass);
-  --glass-start: 2%;
-  --glass-end: 96%;
-  --glass-center: 46%;
   background-color: var(--glass-sky-1);
   background-image:
     radial-gradient(
-      ellipse 105% 54% at var(--glass-center) 118%,
+      ellipse 105% 54% at 50% 118%,
       color-mix(in srgb, var(--glass-glow) 98%, transparent) 0%,
       color-mix(in srgb, var(--glass-glow) 90%, transparent) 22%,
       color-mix(in srgb, var(--glass-glow) 64%, transparent) 43%,
@@ -399,16 +397,16 @@
       transparent 100%
     ),
     radial-gradient(
-      ellipse 78% 61% at var(--glass-end) 88%,
-      color-mix(in srgb, var(--glass-ice) 95%, transparent) 0%,
-      color-mix(in srgb, var(--glass-ice) 84%, transparent) 24%,
-      color-mix(in srgb, var(--glass-ice-edge) 54%, transparent) 46%,
-      color-mix(in srgb, var(--glass-ice-edge) 23%, transparent) 67%,
-      color-mix(in srgb, var(--glass-ice-edge) 5%, transparent) 85%,
+      ellipse 76% 49% at 98% 80%,
+      color-mix(in srgb, var(--glass-cobalt) 96%, transparent) 0%,
+      color-mix(in srgb, var(--glass-cobalt) 86%, transparent) 22%,
+      color-mix(in srgb, var(--glass-cobalt-edge) 58%, transparent) 44%,
+      color-mix(in srgb, var(--glass-cobalt-edge) 26%, transparent) 66%,
+      color-mix(in srgb, var(--glass-cobalt-edge) 6%, transparent) 84%,
       transparent 100%
     ),
     radial-gradient(
-      ellipse 76% 49% at var(--glass-start) 80%,
+      ellipse 76% 49% at 2% 80%,
       color-mix(in srgb, var(--glass-cobalt) 96%, transparent) 0%,
       color-mix(in srgb, var(--glass-cobalt) 86%, transparent) 22%,
       color-mix(in srgb, var(--glass-cobalt-edge) 58%, transparent) 44%,
@@ -425,11 +423,6 @@
       var(--glass-sky-5) 89%,
       var(--glass-sky-6) 100%
     );
-  &:dir(rtl) {
-    --glass-start: 98%;
-    --glass-end: 4%;
-    --glass-center: 54%;
-  }
   & > [data-slot='glass-backdrop-gl'] {
     position: absolute;
     inset: 0;
@@ -509,9 +502,9 @@
    --rays-mask-bottom*), затем содержимое. Лучи видны до самого верха, без подложки под верхней строкой (Кирилл
    2026-11-30: «убрать тёмную прозрачную подложку сверху»); замер контраста — docs/design/02-design-system.md. Когда шейдер нарисовал
    первый кадр, компонент ставит data-live, и статичные лучи гаснут. Цвета лучей тона — --rays-1 / --rays-2 (их же
-   компонент передаёт шейдеру). Текст — text-on-rays / text-on-rays-muted. */
+   компонент передаёт шейдеру). Текст — text-on-rays / text-on-rays-muted. Скругление (rounded-2xl по умолчанию)
+   ставит компонент классом, а не утилита: так className перекрывает его через cn (как у GlassBackdrop). */
 @utility rays-card {
-  @apply rounded-2xl;
   --rays-1: var(--rays-brand-1);
   --rays-2: var(--rays-brand-2);
   position: relative;
