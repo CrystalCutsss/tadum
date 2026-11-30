@@ -41,15 +41,15 @@
 
 | Файл | Drive ID | Байт | Дата синхронизации |
 | :--- | :--- | ---: | :--- |
-| `00-decision-log.md` | `1BBmaUPN9SJWg2XwDYhXTH9P74iwKaZol` | 78130 | 2026-11-30 |
+| `00-decision-log.md` | `19mIW_jUdva5iV8EDNUrqaTf7qwi7seIr` | 80468 | 2026-11-30 |
 | `00-project-plan.md` | `1bKuGU_8yPYRjrjtCg6dveYTCz6b0jAbt` | 80539 | 2026-11-05 |
 | `00-roadmap.md` | `1G6lT0bt9sdm8n_VM4nnWAkrfETiUvdRh` | 15602 | 2026-11-15 |
 | `01-cabinet-structure.md` | `15VB3iGa-1rE-HnlrTv_OxUG5cy6jzBzk` | 28053 | 2026-11-27 |
-| `01-entities.md` | `1hV403zeL7sp90lyu0dvsS00MIM_Js9HY` | 27677 | 2026-11-29 |
-| `01-nfr-locale-brand.md` | `1uWpEeEPNkJOaZlGgA7Ld-_cCuu1eI8Xz` | 49920 | 2026-11-27 |
+| `01-entities.md` | `1Nr1nD4r0HSa_ZdNG6au4YB1wyT1kDjXS` | 27729 | 2026-11-30 |
+| `01-nfr-locale-brand.md` | `11VXrArPF0pCrqG1ezzUDXIJBC76TegnR` | 49927 | 2026-11-30 |
 | `01-roles.md` | `1lC5-bx9fNZON8t35VC119J-vmg8EwouD` | 18880 | 2026-11-27 |
 | `01-statuses.md` | `1CvqwKNA9Mgl-vbQT_X3Cb4z3vA-ygRhG` | 24754 | 2026-11-25 |
-| `04-metrics-and-events.md` | `1hak6FsKcJl0nzsgFuNOftO6VOeTshjSw` | 30565 | 2026-11-29 |
+| `04-metrics-and-events.md` | `1W-j-uVTiwI2zpHiKaD_coymCiwnFRw6a` | 30608 | 2026-11-30 |
 | `requirements-client.md` | `1RhWLbD8PIPTYq5HcjOaSifV9JgLN2128` | 21795 | 2026-11-05 |
 | `requirements-supplier.md` | `1OlsWI4k2pjxvu-2fqDsNNrsG_XuU6ykr` | 13895 | 2026-11-24 |
 | `scenarios/SC-01-first-login.md` | `1afkiCjuGVV8jju2PukPkQ5Gh7b3OTU4l` | 23830 | 2026-11-27 |
@@ -58,7 +58,7 @@
 | `scenarios/SC-04-more-docs-requested.md` | `1MPGX6sZMM4DKAZTWSoJIHx4LBUXWwB1p` | 13970 | 2026-11-27 |
 | `scenarios/SC-05-under-review.md` | `1fBuhPbsSemDhooBvoSZ8j8XRs2IPERaI` | 14133 | 2026-11-27 |
 | `scenarios/SC-06-approval-and-limit-setup.md` | `1rdRLqJ8m3SLOyvYgf-dq4X57yTtKWmRp` | 24608 | 2026-11-19 |
-| `scenarios/SC-07-limit-active.md` | `1EdxiB9818_u8na8eOQKSZ43t8hev1O1k` | 26784 | 2026-11-30 |
+| `scenarios/SC-07-limit-active.md` | `10s8u2351a4qzHgFx406U_nE2QHX2I-CO` | 26598 | 2026-11-30 |
 | `scenarios/SC-08-application-closed.md` | `1BNvSUhGlbB67aL6lC9w-MqudC5Ab37nh` | 13949 | 2026-11-27 |
 | `scenarios/SC-09-returning-client.md` | `11F1uBqDQqfEziklBs_IbYt8hrg0WJjoV` | 11143 | 2026-11-27 |
 | `scenarios/SC-10-service-scenarios.md` | `12VeurQ1BMCUIRwN7Kq5Lmz8e3vtUgZaa` | 18491 | 2026-11-11 |
