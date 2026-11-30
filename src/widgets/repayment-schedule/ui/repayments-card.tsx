@@ -90,7 +90,7 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
         <span className={cn('font-medium', onRays ? 'text-on-rays' : overdue ? 'text-status-rejected' : 'text-foreground')}>
           {t(overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming')}
         </span>
-        <span className={cn('whitespace-nowrap', onRays ? 'text-on-rays-muted' : 'text-muted-foreground')}>
+        <span className={cn('whitespace-nowrap', onRays ? 'text-on-rays' : 'text-muted-foreground')}>
           <bdi>{shortDate(item.due_date)}</bdi>
         </span>
       </span>
