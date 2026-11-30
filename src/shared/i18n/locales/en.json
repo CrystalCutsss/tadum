@@ -350,6 +350,7 @@
     "not_used_yet": "You haven't used your limit yet. Your full amount is available",
     "updated_at": "Updated {time}",
     "used": "Used",
+    "used_label": "Used {percent}",
     "used_share": "{percent} used"
   },
   "meta": {

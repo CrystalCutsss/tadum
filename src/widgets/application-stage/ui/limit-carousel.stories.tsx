@@ -11,8 +11,8 @@ import { LimitOverview } from './limit-overview';
 const sar = (amount: number) => ({ amount_minor: amount * 100, currency: 'SAR' as const });
 const limit = (approved: number, used: number) => ({ status: 'active' as const, approved: sar(approved), used: sar(used), available: sar(approved - used) });
 const slides = [
-  { key: 'l1', node: <LimitOverview limit={limit(150_000, 20_000)} company="Nakheel" updatedAt={now()} caption="Application from 30 August 2026" /> },
-  { key: 'l2', node: <LimitOverview limit={limit(100_000, 45_000)} company="Nakheel" updatedAt={now()} caption="Application from 30 October 2026" /> },
+  { key: 'l1', node: <LimitOverview limit={limit(150_000, 20_000)} updatedAt={now()} caption="Application from 30 August 2026" /> },
+  { key: 'l2', node: <LimitOverview limit={limit(100_000, 45_000)} updatedAt={now()} caption="Application from 30 October 2026" /> },
 ];
 
 const meta = { title: 'widgets/ApplicationStage/LimitCarousel', component: LimitCarousel, args: { slides, onActiveChange: () => undefined } } satisfies Meta<typeof LimitCarousel>;

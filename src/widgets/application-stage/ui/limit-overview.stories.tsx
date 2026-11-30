@@ -10,7 +10,7 @@ import { createI18n, formatPercent, formatTime } from '@/shared/i18n';
 import { now } from '@/shared/lib';
 import { GlassBackdrop } from '@/shared/ui';
 
-import { LimitOverview, type LimitOverviewProps } from './limit-overview';
+import { LimitActions, LimitOverview, type LimitOverviewProps } from './limit-overview';
 
 const meta = { title: 'widgets/ApplicationStage/LimitOverview', ...matrix } satisfies Meta;
 export default meta;
@@ -23,11 +23,14 @@ const limit = (approved: number, used: number, status: 'active' | 'cancelled' = 
   used: sar(used),
   available: sar(Math.max(approved - used, 0)),
 });
-// На главной блок лежит в стеклянной карточке слайдера (A-084); в историях — статичный кадр (paused) для axe.
+// На главной блок лежит в стеклянной карточке слайдера (A-084), кнопка — под карточкой; фон — статичный кадр для axe.
 const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => (
-  <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
-    <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
-  </GlassBackdrop>
+  <div className="flex flex-col gap-4">
+    <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
+      <LimitOverview updatedAt={now() - 5 * 60_000} {...props} />
+    </GlassBackdrop>
+    <LimitActions limit={props.limit} company="Ufuq Office Furniture" />
+  </div>
 );
 
 function panels(canvasElement: HTMLElement) {
@@ -55,12 +58,10 @@ export const Active: Story = {
       await expect(el).toHaveTextContent('150,000');
       await expect(el).toHaveTextContent('42,500');
       await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuetext', t('limit.used_share', { percent: formatPercent(28, lang) }));
-      // toHaveTextContent сводит неразрывный пробел к обычному в тексте, но не в ожидании.
-      await expect(el).toHaveTextContent(t('limit.used_share', { percent: formatPercent(28, lang) }).replace(/\u00a0/g, ' '));
       await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String((42_500 / 150_000) * 100));
-      // Строки «Обновлено N мин назад» нет (A-084); заголовка «Использовано» на экране нет — только для диктора.
+      // Строки «Обновлено N мин назад» нет (A-084); «Использовано 28%» — подписью над суммой использованного.
       await expect(c.queryByText(t('limit.updated_at', { time: t('relative.minutes_ago', { count: 5 }) }))).toBeNull();
-      await expect(c.getByText(t('limit.used'))).toHaveClass('sr-only');
+      await expect(c.getByText(t('limit.used_label', { percent: formatPercent(28, lang) }).replace(/\u00a0/g, ' '), { normalizer: (s) => s.replace(/\u00a0/g, ' ') })).toBeVisible();
       // Под суммой одна главная кнопка.
       await expect(c.getAllByRole('button')).toHaveLength(1);
       await expect(c.getByRole('button', { name: t('home.purchase.cta') })).toBeVisible();
@@ -73,7 +74,7 @@ export const NotUsedYet: Story = {
   render: () => render({ limit: limit(100_000, 0) }),
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
-      await expect(c.getByText(t('limit.not_used_yet'))).toBeVisible();
+      await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuetext', t('limit.not_used_yet'));
       await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     }
   },
@@ -87,7 +88,7 @@ export const FullyUsed: Story = {
     const { events, restore } = (loaded as { captured: Captured }).captured;
     try {
       for (const { c, t } of panels(canvasElement)) {
-        await expect(c.getByText(t('limit.fully_used'))).toBeVisible();
+        await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuetext', t('limit.fully_used'));
         await expect(c.getByText(t('limit.fully_used_hint'))).toBeVisible();
         await expect(c.queryByRole('button', { name: t('home.purchase.cta') })).toBeNull();
         const manager = c.getByRole('link', { name: t('home.manager.cta') });

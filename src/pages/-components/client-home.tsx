@@ -14,7 +14,7 @@ import { track, usedShareBucket } from '@/shared/analytics';
 import { useStatusPolling, type ClientStatus } from '@/shared/api';
 import { formatDateLong, isLanguage } from '@/shared/i18n';
 import { Button, Skeleton, toast } from '@/shared/ui';
-import { LimitCarousel, LimitOverview } from '@/widgets/application-stage';
+import { LimitActions, LimitCarousel, LimitOverview } from '@/widgets/application-stage';
 import { LoadError } from '@/widgets/cabinet-shell';
 import { PurchasesBlock } from '@/widgets/client-home';
 import { RepaymentsCard } from '@/widgets/repayment-schedule';
@@ -93,7 +93,6 @@ export function ClientHome() {
     node: (
       <LimitOverview
         limit={l}
-        company={companyName}
         updatedAt={limits.dataUpdatedAt}
         caption={shown.length > 1 && l.activated_at ? t('home.limit.application', { date: formatDateLong(l.activated_at, lang) }) : undefined}
       />
@@ -105,6 +104,8 @@ export function ClientHome() {
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('nav.home')}</h1>
       <LimitCarousel slides={slides} initialIndex={shown.length - 1} onActiveChange={onActiveChange} />
+      {/* Кнопка — под карточкой лимита, для лимита, выбранного в слайдере (Кирилл 2026-11-30). */}
+      <LimitActions key={lim.id} limit={lim} company={companyName} />
       {/* «Покупки» — текущего лимита, «Платежи» — общие для всех лимитов (D-105); равной ширины, на телефоне друг под другом. */}
       <div className="grid gap-4 md:grid-cols-2">
         {deals.data ? <PurchasesBlock deals={limitDeals} /> : <Skeleton className="h-48 w-full rounded-xl" />}

@@ -1,9 +1,9 @@
 // Блок лимита главной (D-099, D-105, A-084): содержимое слайда в стеклянной карточке (GlassBackdrop — у слайдера);
-// доступная сумма крупно, полоса доли использованного, под ней «одобрено» и сумма использованного с долей рядом.
+// доступная сумма крупно, полоса доли использованного, под ней «Одобрено» и «Использовано N%» подписями над суммами.
 // Тексты — белые (on-glass) и белые с прозрачностью; строки «обновлено» нет, офлайн — «данные на {time}» (A-084).
-// Одна главная кнопка, белая: «Новая покупка»; лимит выбран полностью — «Написать менеджеру» (SC-07 A2).
-// Лимит отменён после активации — суммы остаются, под ними плашка и «Связаться с нами» (A4, D-086).
-// Текст держится в верхней тёмной части карточки, кнопка — внизу (контраст на светлом низу фона — только у кнопки).
+// Действие — под карточкой (LimitActions, Кирилл 2026-11-30): «Новая покупка»; лимит выбран полностью — «Написать
+// менеджеру» (SC-07 A2); лимит отменён после активации — плашка и «Связаться с нами» (A4, D-086).
+// Текст держится в тёмной части карточки; светлый низ фона остаётся пустым.
 import { RiWhatsappLine } from '@remixicon/react';
 import { Fragment, type ReactNode, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,8 +21,6 @@ const NBSP = '\u00a0';
 
 export interface LimitOverviewProps {
   limit: Pick<Limit, 'status' | 'approved' | 'used' | 'available'>;
-  /** Название компании на языке интерфейса — в готовые тексты WhatsApp. */
-  company: string;
   /** Время последнего успешного получения сумм (dataUpdatedAt запроса). */
   updatedAt: number;
   /** Офлайн для историй; в приложении — из useOnline. */
@@ -31,7 +29,7 @@ export interface LimitOverviewProps {
   caption?: ReactNode;
 }
 
-export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption }: LimitOverviewProps) {
+export function LimitOverview({ limit, updatedAt, forceOffline = false, caption }: LimitOverviewProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
@@ -51,23 +49,9 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
 
   const usage = share.percent === 0 ? t('limit.not_used_yet') : fullyUsed ? t('limit.fully_used') : t('limit.used_share', { percent: formatPercent(share.percent, lang) });
 
-  let action: ReactNode = null;
-  if (fullyUsed) {
-    action = (
-      <Button asChild size="lg" variant="inverse" className="min-h-11 w-full sm:w-auto">
-        <a href={supportWhatsappUrl(t('support.prefill.limit_full', { company }))} target="_blank" rel="noopener noreferrer">
-          <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-          {t('home.manager.cta')}
-        </a>
-      </Button>
-    );
-  } else if (!cancelled) {
-    action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
-  }
-
   return (
     // div, а не section: в слайдере несколько лимитов, область (landmark) — у слайда с подписью «Лимит N из M».
-    <div aria-labelledby={titleId} role="group" className="mx-auto flex min-h-88 w-full max-w-md flex-col items-center gap-5 text-center text-on-glass">
+    <div aria-labelledby={titleId} role="group" className="mx-auto flex w-full max-w-md flex-col items-center gap-8 pt-4 pb-2 text-center text-on-glass">
       <div className="flex flex-col items-center gap-2">
         {caption ? <p className="text-sm text-on-glass-muted">{caption}</p> : null}
         <h2 id={titleId} tabIndex={-1} className="font-heading text-base font-medium outline-none">
@@ -85,22 +69,49 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
               <Money value={money(limit.approved)} />
             </dd>
           </div>
-          {/* Заголовка «Использовано» нет (A-084): доля стоит рядом с суммой; dt — для чтения экранным диктором. */}
+          {/* «Использовано N%» — подписью над суммой, как «Одобрено»; колонка выключена по концу строки (Кирилл 2026-11-30). */}
           <div className="flex flex-col items-end gap-0.5 text-end">
-            <dt className="sr-only">{t('limit.used')}</dt>
-            <dd className="flex flex-wrap items-baseline justify-end gap-x-2">
+            <dt className="text-sm text-on-glass-muted">{t('limit.used_label', { percent: formatPercent(share.percent, lang) })}</dt>
+            <dd>
               <Money value={money(limit.used)} />
-              <span className="text-sm text-on-glass-muted">{usage}</span>
             </dd>
           </div>
         </dl>
         {fullyUsed ? <p className="text-sm text-on-glass-muted">{t('limit.fully_used_hint')}</p> : null}
       </div>
-      {cancelled ? <CancelledNotice /> : null}
-      {action ? <div className="mt-auto flex w-full justify-center">{action}</div> : null}
       {online ? null : <p className="text-xs text-on-glass-muted">{t('common.cached_at', { time: formatTime(updatedAt) })}</p>}
     </div>
   );
+}
+
+export interface LimitActionsProps {
+  limit: Pick<Limit, 'status' | 'approved' | 'used' | 'available'>;
+  /** Название компании на языке интерфейса — в готовые тексты WhatsApp. */
+  company: string;
+}
+
+/** Действие под карточкой лимита — для лимита, выбранного в слайдере. */
+export function LimitActions({ limit, company }: LimitActionsProps) {
+  const { t } = useTranslation();
+  const available = availableOf(limit);
+  const cancelled = limit.status === 'cancelled';
+  const fullyUsed = !cancelled && available.amount_minor === 0;
+  if (cancelled) return <CancelledNotice />;
+  let action: ReactNode;
+  if (fullyUsed) {
+    action = (
+      <Button asChild size="lg" className="min-h-11 w-full sm:w-auto">
+        <a href={supportWhatsappUrl(t('support.prefill.limit_full', { company }))} target="_blank" rel="noopener noreferrer">
+          <Icon icon={RiWhatsappLine} data-icon="inline-start" />
+          {t('home.manager.cta')}
+        </a>
+      </Button>
+    );
+  } else {
+    action = <PurchaseRequest limit={limit} available={available} company={company} />;
+  }
+
+  return <div className="flex justify-center">{action}</div>;
 }
 
 function Money({ value }: { value: string }) {
@@ -122,9 +133,9 @@ function CancelledNotice() {
   const { t } = useTranslation();
   useEffect(() => track('limit_cancelled_viewed', {}), []);
   return (
-    <section role="status" className="flex w-full flex-col items-start gap-3 rounded-xl border border-on-glass-muted/40 p-4 text-start text-sm sm:flex-row sm:items-center sm:justify-between">
+    <section role="status" className="flex flex-col items-start gap-3 rounded-xl bg-muted p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p>{t('limit.cancelled')}</p>
-      <Button asChild variant="inverse" className="min-h-11 shrink-0">
+      <Button asChild variant="outline" className="min-h-11 shrink-0">
         <a href={supportWhatsappUrl()} target="_blank" rel="noopener noreferrer">
           <Icon icon={RiWhatsappLine} data-icon="inline-start" />
           {t('application.cancelled.contact')}

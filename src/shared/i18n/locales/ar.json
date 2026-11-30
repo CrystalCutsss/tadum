@@ -378,6 +378,7 @@
     "not_used_yet": "لم تستخدم حدّك بعد. المبلغ كامل متاح لك",
     "updated_at": "آخر تحديث {time}",
     "used": "المستخدم",
+    "used_label": "المستخدم {percent}",
     "used_share": "تم استخدام {percent}"
   },
   "meta": {
