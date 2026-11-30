@@ -90,8 +90,8 @@ export function ClientHome() {
         <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
       </GlassBackdrop>
       {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
-          карточками, в две колонки — только на очень широком экране, иначе друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30). */}
-      <div className="mt-4 grid gap-10 2xl:grid-cols-2 2xl:gap-6">
+          карточками, в две колонки с 1280 px, уже — друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30). */}
+      <div className="mt-4 grid gap-10 xl:grid-cols-2 xl:gap-6">
         {repayments.data ? (
           <RepaymentsCard schedule={repayments.data} company={companyName} />
         ) : repayments.isError ? (

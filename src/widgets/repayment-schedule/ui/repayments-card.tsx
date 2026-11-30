@@ -65,12 +65,12 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         // с низом белого блока инструкции; сверху и снизу — место под тень подъёма на ховер, чтобы она не обрезалась. Отступы блока со всех сторон — 7 (Кирилл 2026-11-30: заголовки не упираются в скругления).
         <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-7 -my-6 flex flex-1 snap-x snap-mandatory scroll-px-7 gap-3 overflow-x-auto px-7 py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           {/* Все карточки — в одинаковых li: внутренние отступы карточки не входят в долю ширины (равная ширина, Кирилл
-              2026-11-30). Карточки не сжимаются уже 13 rem (на телефоне 15 rem): не помещаются — блоки встают друг под другом (Кирилл 2026-11-30). */}
-          <li className="flex min-h-64 min-w-60 flex-1 basis-0 snap-start md:min-w-52">
+              2026-11-30). Карточки не уже 10 rem (на телефоне 15 rem); уже экрана в 1280 px блоки встают друг под другом (Кирилл 2026-11-30). */}
+          <li className="flex min-h-64 min-w-60 flex-1 basis-0 snap-start md:min-w-40">
             <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           </li>
           {rest.map((i) => (
-            <li key={i.id} className="flex min-h-64 min-w-60 flex-1 basis-0 snap-start md:min-w-52">
+            <li key={i.id} className="flex min-h-64 min-w-60 flex-1 basis-0 snap-start md:min-w-40">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
