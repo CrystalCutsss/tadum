@@ -7,7 +7,7 @@
 // - импорт cn — алиас проекта; убрана директива "use client" (не Next.js);
 // - нет сырых цветов: цвета лучей (colors) и фона (backgroundColor) обязательны — RaysCard читает их из токенов
 //   --rays-*; чтение фона страницы по DOM (readPage, toRgb с hex-заглушкой) убрано, прозрачный фон считается тёмным;
-// - умолчания под карточку: interactive=false (на указатель не реагирует), intro=false, dpr=1.5, speed=0.25;
+// - умолчания под карточку: interactive=false (на указатель не реагирует), intro=false, dpr=1.5 (speed — 0.5, как в оригинале);
 //   powerPreference "low-power" (фон карточки, не главный экран игры);
 // - пропс onReady — первый кадр нарисован (RaysCard гасит статичный CSS-кадр);
 // - убраны императивный ref (wave, replay), children и экспорт по умолчанию — содержимое кладёт RaysCard;
@@ -1090,7 +1090,7 @@ export function BlurredRays({
   style,
   colors,
   backgroundColor,
-  speed = 0.25,
+  speed = 0.5,
   flickerRate = 1,
   rayCount = 25,
   raySpacing = 0.27,

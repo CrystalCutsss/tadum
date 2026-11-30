@@ -326,18 +326,24 @@
   --rays-brand-2: var(--glass-ice);
   --rays-overdue-1: var(--spotlight-overdue);
   --rays-overdue-2: oklch(0.72 0.16 45);
+  /* Тени у RaysCard нет (Кирилл 2026-11-30: «убери тень у карточки активного платежа»). */
   --rays-border: oklch(1 0 0 / 8%);
-  --rays-shadow: 0 18px 40px -20px oklch(0.16 0.035 265 / 45%);
   /* Размытие статичных лучей (запасной CSS-кадр без WebGL2 и пока грузится three.js). */
   --rays-blur: 0.75rem;
-  /* Скрим RaysCard (2026-11-30, лучи до самого верха): плотность цвета поверхности под верхней строкой и под суммой
-     с кнопкой; *-end — до какой доли высоты плотность полная, *-fade — где скрим сошёл на нет. Замер — 02-design-system. */
-  --rays-scrim-top: 72%;
-  --rays-scrim-top-end: 20%;
-  --rays-scrim-top-fade: 38%;
-  --rays-scrim-bottom: 60%;
-  --rays-scrim-bottom-end: 30%;
-  --rays-scrim-bottom-fade: 55%;
+  /* Скрим RaysCard (2026-11-30, лучи до самого верха). Верх: цвет поверхности плотностью --rays-scrim-top до
+     --rays-scrim-top-end высоты, сходит на нет к --rays-scrim-top-fade; по ширине — полная плотность до
+     --rays-scrim-side-end от начала строки, к --rays-scrim-side-fade остаётся доля --rays-scrim-side (у иконки лучи
+     видны до верха). Низ: слой шейдера виден полностью до --rays-scrim-bottom-start, к --rays-scrim-bottom-end —
+     на --rays-scrim-bottom. Замер — 02-design-system. */
+  --rays-scrim-top: 78%;
+  --rays-scrim-top-end: 22%;
+  --rays-scrim-top-fade: 34%;
+  --rays-scrim-side: 40%;
+  --rays-scrim-side-end: 55%;
+  --rays-scrim-side-fade: 90%;
+  --rays-scrim-bottom: 50%;
+  --rays-scrim-bottom-start: 58%;
+  --rays-scrim-bottom-end: 72%;
   --on-rays: oklch(1 0 0);
   --on-rays-muted: oklch(1 0 0 / 75%);
 }
@@ -392,8 +398,6 @@
 
   /* SpotlightCard в тёмной теме: тень темнее — синяя на тёмном фоне не видна. Поверхности те же. */
   --spotlight-shadow: 0 18px 40px -20px oklch(0 0 0 / 60%);
-  /* RaysCard: на тёмном фоне синяя тень не видна — чёрная, как у SpotlightCard. Поверхность та же. */
-  --rays-shadow: 0 18px 40px -20px oklch(0 0 0 / 60%);
 
   /* Плитка в тёмной теме: приглушённый серый --muted пресета (0.275), наведение — на ступень светлее,
      бордер — белый 8 % (как у оригинала React Bits в тёмной теме), вторичный текст — --muted-foreground (6.05).

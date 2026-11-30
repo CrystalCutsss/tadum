@@ -6,15 +6,18 @@ import { GlBoundary, hasWebgl2, readTokenColors } from "./gl-support"
 // Тёмная карточка с размытыми лучами (решение Кирилла 2026-11-30: «Активный платёж тёмный с шейдером внутри»,
 // цвет шейдера — наши оттенки синего). Слои снизу вверх:
 // 1. Поверхность и статичные лучи — CSS @utility rays-card (globals.css): почти чёрный с синевой (--rays-surface),
-//    размытые вертикальные полосы цветов тона в средней полосе. Видно всегда, пока грузится three.js и без WebGL2.
+//    размытые вертикальные полосы цветов тона от верха карточки. Видно всегда, пока грузится three.js и без WebGL2.
 // 2. Шейдер — React Bits Pro «Blurred Rays» (blurred-rays.tsx, three.js), React.lazy только при WebGL2: в первый
 //    чанк не попадает. Цвета лучей — токены тона (--rays-1 / --rays-2: brand — кобальт и лёд, overdue —
 //    тёплый красно-оранжевый), фон — токен поверхности. Когда нарисован первый кадр, статичные лучи гаснут.
-//    На указатель не реагирует (interactive=false), без вступления (intro=false), спокойная скорость, dpr ≤ 1.5;
-//    prefers-reduced-motion — один статичный кадр (компонент сам); вне экрана и в скрытой вкладке — пауза.
-// 3. Содержимое (children) — поверх. Текст — text-on-rays / text-on-rays-muted, кнопка — variant="inverse".
-// Лучи горят в средней полосе (≈ 25–60 % высоты); верх (статус, дата) и низ (сумма, кнопка) тёмные — виньетка
-// шейдера (VIGNETTE ниже), замер кадров — docs/design/02-design-system.md. Карточка рассчитана на ≈ 210 × 300.
+//    На указатель не реагирует (interactive=false), без вступления (intro=false), скорость и мерцание как в
+//    оригинале (правка Кирилла 2026-11-30: «как в React Bits»), dpr ≤ 1.5; prefers-reduced-motion — один
+//    статичный кадр (компонент сам); вне экрана и в скрытой вкладке — пауза.
+// 3. Скрим (::after утилиты) — мягкие градиенты цвета поверхности под верхней строкой и под суммой с кнопкой.
+// 4. Содержимое (children) — поверх. Текст — text-on-rays / text-on-rays-muted, кнопка — variant="inverse".
+// Лучи идут от самого верха (правка Кирилла 2026-11-30: «до самого верха без обрезки»): ярче всего на ≈ 15–35 %
+// высоты, к верхнему краю — чуть слабее, к ≈ 65 % гаснут. Контраст текста держит скрим; замер кадров —
+// docs/design/02-design-system.md. Карточка рассчитана на ≈ 210 × 300.
 
 type RaysCardTag = "div" | "article" | "section" | "li"
 
@@ -31,23 +34,24 @@ export type RaysCardProps = HTMLAttributes<HTMLElement> & {
 
 const BlurredRays = /* @__PURE__ */ lazy(() => import("./blurred-rays").then((module) => ({ default: module.BlurredRays })))
 
-// Геометрия и свет лучей (цвета — из токенов). Подобраны под карточку ≈ 210 × 300 так, чтобы верхние ≈ 22 %
-// и нижние ≈ 40 % оставались тёмными (белый текст ≥ 4.5:1, замер — docs/design/02-design-system.md).
+// Геометрия и свет лучей (цвета — из токенов). Подобраны под карточку ≈ 210 × 300: виньетка (verticalOffset,
+// vignetteTop/Bottom) держит лучи от верхнего края до ≈ 65 % высоты; speed и flickerRate — умолчания оригинала.
+// Менять геометрию — перемерять зоны текста (docs/design/02-design-system.md).
 const RAYS = {
   rayCount: 22,
   raySpacing: 0.3,
   rayThickness: 0.3,
   edgeSoftness: 0.6,
   horizontalScale: 4.6,
-  verticalOffset: -0.28,
-  vignetteTop: 0.45,
-  vignetteBottom: 0.42,
+  verticalOffset: -0.76,
+  vignetteTop: 1.1,
+  vignetteBottom: 0.95,
   vignetteLeft: 3,
   vignetteRight: 3,
   bloom: 3,
   brightness: 1.9,
-  speed: 0.25,
-  flickerRate: 0.6,
+  speed: 0.5,
+  flickerRate: 1,
 } as const
 
 type Palette = { colors: readonly [string, string]; background: string }
