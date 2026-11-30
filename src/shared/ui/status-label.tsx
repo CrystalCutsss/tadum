@@ -24,7 +24,7 @@ export type StatusLabelProps = {
   tone: StatusLabelTone
   /** Иконка статуса (Remix Icon); в RTL не зеркалится. */
   icon?: RemixiconComponentType | undefined
-  /** Текст статуса — уже переведённый (t('…')). */
+  /** Текст статуса — уже переведённый текст. */
   children: ReactNode
   className?: string
 }
