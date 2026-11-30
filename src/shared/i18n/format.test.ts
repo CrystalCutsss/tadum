@@ -5,6 +5,7 @@ import { createI18n } from './config';
 import {
   formatDate,
   formatDateLong,
+  formatDateShort,
   formatFileSize,
   formatMoney,
   formatNumber,
@@ -50,6 +51,14 @@ describe('даты и время (Asia/Riyadh)', () => {
   it('длинная дата: число, месяц на языке интерфейса, год', () => {
     expect(formatDateLong('2026-11-04T10:00:00Z', 'ar')).toBe('4 نوفمبر 2026');
     expect(formatDateLong('2026-11-04T10:00:00Z', 'en')).toBe('4 November 2026');
+  });
+  it('короткая дата карточек: месяц сокращён в EN, год — только если не текущий', () => {
+    const today = '2026-11-30T10:00:00Z';
+    expect(formatDateShort('2026-11-20', 'en', today)).toBe('20 Nov');
+    expect(formatDateShort('2026-09-05', 'en', today)).toBe('5 Sep');
+    expect(formatDateShort('2027-01-19', 'en', today)).toBe('19 Jan 2027');
+    expect(formatDateShort('2026-11-20', 'ar', today)).toBe('20 نوفمبر');
+    expect(formatDateShort('2027-01-19', 'ar', today)).toBe('19 يناير 2027');
   });
   it('время HH:mm, 24 часа', () => {
     expect(formatTime(NOW)).toBe('14:30');

@@ -321,6 +321,10 @@
     },
     "payments": {
       "empty": "ستظهر دفعاتك بعد أن تدفع تدوم لمورّدك قيمة عملية الشراء",
+      "status": {
+        "overdue": "مستحقة",
+        "upcoming": "قادمة"
+      },
       "title": "الدفعات"
     },
     "purchase": {
@@ -340,12 +344,20 @@
       "empty_title": "لا توجد عمليات شراء بعد. إليك كيف تتم عملية الشراء",
       "outstanding": "المتبقي للسداد: {amount}",
       "paid_on": "تم الدفع للمورّد في {date}",
+      "paid_on_short": "تم الدفع في {date}",
       "stage": {
         "approved": "تمت الموافقة",
         "cancelled": "ملغاة",
         "payment_done": "تم الدفع للمورّد",
         "quotation": "تم استلام عرض السعر",
         "repaid": "تم السداد بالكامل"
+      },
+      "status": {
+        "approved": "معتمدة",
+        "cancelled": "ملغاة",
+        "quotation": "عرض سعر",
+        "repaid": "مسدّدة",
+        "repaying": "قيد السداد"
       },
       "title": "عمليات الشراء"
     },

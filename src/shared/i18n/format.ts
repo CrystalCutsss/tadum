@@ -32,6 +32,12 @@ const monthFormats: Record<Language, Intl.DateTimeFormat> = {
   ar: new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { month: 'long', timeZone: TIME_ZONE }),
   en: new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: TIME_ZONE }),
 };
+// Короткие месяцы (TD-002, Кирилл 2026-11-30): EN «Nov» (en-US: «Sep», а не британское «Sept»); в арабском общепринятых
+// сокращений месяцев нет — полное название.
+const shortMonthFormats: Record<Language, Intl.DateTimeFormat> = {
+  ar: monthFormats.ar,
+  en: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: TIME_ZONE }),
+};
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
   hour: '2-digit',
@@ -69,6 +75,18 @@ export function formatDateLong(input: DateInput, lang: Language): string {
   const parts = dayYearFormat.formatToParts(date);
   const month = monthFormats[lang].format(date);
   return clean(`${part(parts, 'day')} ${month} ${part(parts, 'year')}`);
+}
+
+/**
+ * Дата на карточках главной: `20 Nov` / `20 نوفمبر`; год — только если он не текущий (Эр-Рияд): `20 Nov 2025`.
+ */
+export function formatDateShort(input: DateInput, lang: Language, today: DateInput = now()): string {
+  const date = toDate(input);
+  const parts = dayYearFormat.formatToParts(date);
+  const year = part(parts, 'year');
+  const sameYear = year === part(dayYearFormat.formatToParts(toDate(today)), 'year');
+  const month = shortMonthFormats[lang].format(date);
+  return clean(sameYear ? `${part(parts, 'day')} ${month}` : `${part(parts, 'day')} ${month} ${year}`);
 }
 
 /** Время `HH:mm`, 24 часа, Эр-Рияд. */

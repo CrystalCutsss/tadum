@@ -15,6 +15,7 @@ export {
 export {
   formatDate,
   formatDateLong,
+  formatDateShort,
   formatFileSize,
   formatMoney,
   formatNumber,
