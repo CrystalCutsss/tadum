@@ -61,7 +61,8 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
       {first ? (
         // Карточки равной фиксированной ширины (Кирилл 2026-11-30); не помещаются — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
         // Отступы ленты — под тень карточки.
-        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        // Лента — до краёв серого блока, без обрезки внутри отступов (Кирилл 2026-11-30); сверху и снизу — место под тень.
+        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-5 -my-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:-mx-6 md:scroll-px-6 md:px-6">
           <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           {rest.map((i) => (
             <li key={i.id} className="flex h-75 w-52 shrink-0 snap-start">
@@ -98,7 +99,7 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
         className={cn(
           // Тот же квадрат иконки, что в инструкции «Как оформить покупку» и в документах, — разные только цвета.
           'flex size-10 shrink-0 items-center justify-center rounded-lg',
-          onRays ? 'bg-on-rays/15 text-on-rays' : overdue ? 'bg-status-rejected-muted text-status-rejected' : 'bg-secondary text-foreground',
+          onRays ? 'bg-on-rays/10 text-on-rays' : overdue ? 'bg-status-rejected-muted text-status-rejected' : 'bg-secondary text-foreground',
         )}
       >
         <Icon icon={overdue ? RiErrorWarningLine : RiTimeLine} />
@@ -155,7 +156,7 @@ function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full flex-col items-start justify-between rounded-2xl bg-card p-4 pb-6 text-start text-card-foreground shadow-none outline-none transition-shadow duration-base ease-standard hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex w-full flex-col items-start justify-between rounded-2xl bg-card p-4 pb-6 text-start text-card-foreground shadow-none outline-none transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Head item={item} onRays={false} />
       <BigMoney value={money(item)} />

@@ -36,7 +36,7 @@ export function BigMoney({ value, className }: { value: string; className?: stri
             <Ltr>{part}</Ltr>
           </span>
         ) : (
-          <span key={part} className="mt-0.5 text-sm leading-none opacity-75">
+          <span key={part} className="mt-0.5 text-xs leading-none opacity-75">
             {part}
           </span>
         ),

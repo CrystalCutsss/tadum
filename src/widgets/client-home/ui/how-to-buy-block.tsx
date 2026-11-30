@@ -30,30 +30,33 @@ export function HowToBuyBlock({ company, usedShareBucket }: HowToBuyBlockProps) 
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
-      <ol className="flex flex-col gap-3">
-        {STEPS.map((s) => (
-          <li key={s.title} className="flex items-center gap-3 rounded-xl bg-card p-4 text-card-foreground">
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-status-received">
-              <Icon icon={s.icon} />
-            </span>
-            <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-base font-semibold">{t(s.title)}</span>
-              <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <Button asChild size="lg" className="mt-auto min-h-11 self-start max-sm:w-full">
-        <a
-          href={supportWhatsappUrl(t('support.prefill.quotation', { company }))}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track('how_to_buy_whatsapp_clicked', { used_share_bucket: usedShareBucket })}
-        >
-          <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-          {t('home.manager.cta')}
-        </a>
-      </Button>
+      {/* Шаги — одним белым блоком с разделителями; высота блока на компьютере равна высоте карточек платежей, кнопка внизу —
+          на одной линии с кнопкой выделенной карточки (Кирилл 2026-11-30). */}
+      <div className="flex flex-col rounded-2xl bg-card p-4 text-card-foreground md:h-75">
+        <ol className="flex flex-col divide-y">
+          {STEPS.map((s) => (
+            <li key={s.title} className="flex items-start gap-3 py-3 first:pt-0">
+              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-status-received">
+                <Icon icon={s.icon} />
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-base font-semibold">{t(s.title)}</span>
+                <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <Button asChild className="mt-auto min-h-11 self-start max-sm:mt-3 max-sm:w-full">
+          <a
+            href={supportWhatsappUrl(t('support.prefill.quotation', { company }))}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track('how_to_buy_whatsapp_clicked', { used_share_bucket: usedShareBucket })}
+          >
+            {t('home.manager.cta')}
+          </a>
+        </Button>
+      </div>
     </section>
   );
 }
