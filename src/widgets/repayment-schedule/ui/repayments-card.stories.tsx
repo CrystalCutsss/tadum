@@ -41,12 +41,13 @@ function panels(canvasElement: HTMLElement) {
 }
 
 export const OverdueFirst: Story = {
-  name: 'Срок платежа прошёл — выделенная металлическая карточка, «Написать нам», ещё два',
+  name: 'Срок платежа прошёл — выделенная тёплая карточка: статус «Просрочен» и «Написать нам», ещё два',
   ...matrix,
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
       await expect(c.getByRole('heading', { name: t('home.payments.title') })).toBeVisible();
-      const badges = c.getAllByText(t('repayments.overdue'));
+      // О просрочке — только статус одним словом (A-085).
+      const badges = c.getAllByText(t('home.payments.status.overdue'));
       await expect(badges[0]).toBeVisible();
       await expect(c.getByRole('link', { name: t('home.manager.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
       // Выделенный и ещё два — оплаченный на главной не показывается (D-105).
@@ -57,14 +58,16 @@ export const OverdueFirst: Story = {
 };
 
 export const UpcomingOnly: Story = {
-  name: 'Только предстоящие — «Ближайший платёж»',
+  name: 'Только предстоящие — выделенная синяя карточка с «Как оплатить», у остальных статус «Предстоит»',
   ...matrix,
   args: { schedule: onlyUpcoming },
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
-      await expect(c.getByText(t('repayments.next'))).toBeVisible();
-      await expect(c.getByText(t('repayments.next')).closest('button')).toHaveTextContent(t('repayments.due_in_days', { count: 12 }));
-      await expect(c.queryByText(t('repayments.overdue'))).toBeNull();
+      // У выделенной статуса нет — кнопка «Как оплатить» (D-104); срока словами больше нет, только дата (A-085).
+      await expect(c.getByRole('link', { name: t('repayments.how_to_pay.cta') })).toBeVisible();
+      await expect(c.queryByText(t('repayments.due_in_days', { count: 12 }))).toBeNull();
+      await expect(c.queryByText(t('home.payments.status.overdue'))).toBeNull();
+      await expect(c.getAllByText(t('home.payments.status.upcoming')).length).toBeGreaterThan(0);
     }
   },
 };

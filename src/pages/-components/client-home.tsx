@@ -91,9 +91,9 @@ export function ClientHome() {
       <GlassBackdrop className="flex flex-col p-6 sm:p-8">
         <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
       </GlassBackdrop>
-      {/* «Покупки» — текущего лимита, «Платежи» — общие для всех лимитов (D-105); равной ширины, на телефоне друг под другом. */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {deals.data ? <PurchasesBlock deals={limitDeals} /> : <Skeleton className="h-48 w-full rounded-xl" />}
+      {/* «Платежи» — общие для всех лимитов, «Покупки» — текущего лимита (D-105); платежи первыми, без карточек-обёрток,
+          отступ от лимита больше (Кирилл 2026-11-30); равной ширины, на телефоне друг под другом. */}
+      <div className="mt-4 grid gap-10 md:grid-cols-2 md:gap-6">
         {repayments.data ? (
           <RepaymentsCard schedule={repayments.data} company={companyName} />
         ) : repayments.isError ? (
@@ -106,6 +106,7 @@ export function ClientHome() {
         ) : (
           <Skeleton className="h-48 w-full rounded-xl" />
         )}
+        {deals.data ? <PurchasesBlock deals={limitDeals} /> : <Skeleton className="h-48 w-full rounded-xl" />}
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ export const NoPurchasesYet: Story = {
     await expect(canvasElement).toHaveTextContent('107,500');
     await expect(c.getByRole('button', { name: tr('home.purchase.cta') })).toBeVisible();
     await expect(c.getByRole('heading', { name: tr('home.purchases.title') })).toBeVisible();
-    await expect(c.getByText(tr('home.purchases.stage.approved'))).toBeVisible();
+    await expect(c.getByText(tr('home.purchases.status.approved'))).toBeVisible();
     await waitFor(() => expect(c.getByText(tr('home.payments.empty'))).toBeVisible());
     // Ни слайдера (убран, A-084), ни карточки первого визита, ни «Договор и документы» (D-105).
     await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
@@ -54,7 +54,7 @@ export const TwoLimits: Story = {
     const purchases = c.getByRole('heading', { name: tr('home.purchases.title') }).closest('section')!;
     await expect(within(purchases).getAllByRole('listitem')).toHaveLength(2);
     // Платежи — общие: взнос первого лимита со сроком в прошлом выделен первым.
-    await waitFor(() => expect(c.getAllByText(tr('repayments.overdue'))[0]).toBeVisible());
+    await waitFor(() => expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible());
   },
 };
 
@@ -65,7 +65,7 @@ export const FirstPurchase: Story = {
     const c = within(canvasElement);
     await waitFor(() => expect(canvasElement).toHaveTextContent('70,000'));
     await waitFor(() => expect(c.getByRole('heading', { name: tr('home.payments.title') })).toBeVisible());
-    await expect(c.getAllByText(tr('repayments.overdue'))[0]).toBeVisible();
+    await expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible();
   },
 };
 

@@ -35,7 +35,7 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(main.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
   await expect(main.getByRole('heading', { name: tr('en', 'home.purchases.title') })).toBeVisible();
   const purchases = main.getByRole('heading', { name: tr('en', 'home.purchases.title') }).locator('xpath=ancestor::section[1]');
-  await expect(purchases.getByRole('listitem')).toHaveText([new RegExp(tr('en', 'home.purchases.stage.approved'))]);
+  await expect(purchases.getByRole('listitem')).toHaveText([new RegExp(tr('en', 'home.purchases.status.approved'))]);
   await expect(main.getByText(tr('en', 'home.payments.empty'))).toBeVisible();
   await expect(main.getByRole('link', { name: tr('en', 'home.docs_link') })).toHaveCount(0);
   await openSidebar(page, 'en');
@@ -96,7 +96,7 @@ test('@smoke D-105, A-084: два лимита — показан лимит т�
   const purchases = page.getByRole('heading', { name: tr('en', 'home.purchases.title') }).locator('xpath=ancestor::section[1]');
   await expect(purchases.getByRole('listitem')).toHaveCount(2);
   const payments = page.locator('#repayments');
-  await expect(payments.getByText(tr('en', 'repayments.overdue')).first()).toBeVisible();
+  await expect(payments.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
   await expect(payments.getByRole('listitem')).toHaveCount(3);
 });
 
@@ -112,7 +112,7 @@ test('@smoke D-102/D-104: платежи — срок прошёл выделе�
   const block = page.locator('#repayments');
   await expect(block.getByRole('heading', { name: tr('en', 'home.payments.title') })).toBeVisible();
   // Просроченный взнос — выделенная карточка с меткой и «Написать нам»; всего три, без оплаченного.
-  await expect(block.getByText(tr('en', 'repayments.overdue')).first()).toBeVisible();
+  await expect(block.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
   await expect(block.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveAttribute('href', /wa\.me/);
   await expect(block.getByRole('listitem')).toHaveCount(3);
   await block.getByRole('button', { name: tr('en', 'repayments.history') }).click();

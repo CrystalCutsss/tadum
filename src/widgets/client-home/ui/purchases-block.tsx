@@ -1,12 +1,13 @@
-// Блок «Покупки» главной (D-105): сделки текущего лимита — нейтральные карточки с горизонтальной прокруткой
-// (поставщик, сумма, стадия словами, дата оплаты поставщику, остаток у оплаченных); нажатие ничего не открывает.
-// До первой покупки — три шага «Как оформить покупку».
+// Блок «Покупки» главной (D-105, A-085): без карточки-обёртки — заголовок и серые плитки сделок текущего лимита с
+// горизонтальной прокруткой, тот же дизайн, что у карточек платежей: сверху «Оплачено 20 Nov» (год — если не текущий),
+// сумма, внизу статус одним словом; нажатие ничего не открывает. До первой покупки — три шага «Как оформить покупку».
+import { RiErrorWarningLine, type RemixiconComponentType } from '@remixicon/react';
 import { Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Deal } from '@/shared/api';
-import { formatDateLong, formatMoney, isLanguage } from '@/shared/i18n';
-import { Ltr } from '@/shared/ui';
+import { formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
+import { Ltr, RiCheckboxCircleFill, RiProgress4Line, RiTimeLine, StatusLabel, Tile, type StatusLabelProps } from '@/shared/ui';
 
 const NBSP = ' ';
 const STEPS = ['how_to_buy.step1', 'how_to_buy.step2', 'how_to_buy.step3'] as const;
@@ -22,8 +23,8 @@ export function PurchasesBlock({ deals }: { deals: readonly Deal[] }) {
   const titleId = useId();
   const visible = [...deals].sort(byRecent);
   return (
-    <section aria-labelledby={titleId} className="flex h-full min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
-      <h2 id={titleId} className="text-base font-semibold">
+    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4">
+      <h2 id={titleId} className="flex min-h-11 items-center font-heading text-xl font-semibold">
         {t('home.purchases.title')}
       </h2>
       {visible.length === 0 ? (
@@ -45,7 +46,7 @@ export function PurchasesBlock({ deals }: { deals: readonly Deal[] }) {
         <ul
           tabIndex={0}
           aria-labelledby={titleId}
-          className="scrollbar-none md:scrollbar-thin -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {visible.map((d) => (
             <PurchaseCard key={d.id} deal={d} />
@@ -56,26 +57,44 @@ export function PurchasesBlock({ deals }: { deals: readonly Deal[] }) {
   );
 }
 
+type PurchaseStatus = 'quotation' | 'approved' | 'repaying' | 'repaid' | 'cancelled';
+
+/** Статус покупки одним словом: оплаченная поставщику — «погашается», пока есть остаток (Кирилл 2026-11-30). */
+function statusOf(deal: Deal): PurchaseStatus {
+  if (deal.stage === 'payment_done') return deal.outstanding.amount_minor > 0 ? 'repaying' : 'repaid';
+  return deal.stage;
+}
+
+const STATUS_LOOK: Record<PurchaseStatus, { tone: StatusLabelProps['tone']; icon: RemixiconComponentType }> = {
+  quotation: { tone: 'pending', icon: RiTimeLine },
+  approved: { tone: 'approved', icon: RiCheckboxCircleFill },
+  repaying: { tone: 'received', icon: RiProgress4Line },
+  repaid: { tone: 'approved', icon: RiCheckboxCircleFill },
+  cancelled: { tone: 'rejected', icon: RiErrorWarningLine },
+};
+
 function PurchaseCard({ deal }: { deal: Deal }) {
   const { t, i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
-  const money = (m: Deal['amount']) => formatMoney(m.amount_minor / 100, lang, { cents: true });
+  const status = statusOf(deal);
+  const look = STATUS_LOOK[status];
   return (
-    <li className="flex h-60 w-48 shrink-0 snap-start flex-col gap-2 rounded-lg border bg-background p-4">
-      <span className="truncate text-sm font-medium">
-        <bdi>{deal.supplier_name ?? '—'}</bdi>
-      </span>
-      <span className="text-xl font-medium tabular-nums">
-        <Money value={money(deal.amount)} />
-      </span>
-      {/* Оплаченная поставщику — стадия с датой одной строкой; остальные — стадия словами. */}
-      <span className="text-xs font-medium text-muted-foreground">
-        {deal.paid_at ? t('home.purchases.paid_on', { date: formatDateLong(deal.paid_at, lang) }) : t(`home.purchases.stage.${deal.stage}`)}
-      </span>
-      {deal.stage === 'payment_done' && deal.outstanding.amount_minor > 0 ? (
-        <span className="text-xs">{t('home.purchases.outstanding', { amount: money(deal.outstanding) })}</span>
-      ) : null}
-    </li>
+    <Tile asChild className="h-72 w-44 shrink-0 snap-start p-4">
+      <li>
+        {/* Дата сверху — только у оплаченных поставщику; иначе строка пустая, чтобы суммы стояли на одной линии. */}
+        <span className="min-h-5 text-sm font-medium text-on-tile-muted">
+          {deal.paid_at ? <bdi>{t('home.purchases.paid_on_short', { date: formatDateShort(deal.paid_at, lang) })}</bdi> : null}
+        </span>
+        <span className="mt-2 text-2xl font-semibold tabular-nums text-on-tile">
+          <Money value={formatMoney(deal.amount.amount_minor / 100, lang, { cents: true })} />
+        </span>
+        <span className="mt-auto flex min-h-11 items-center">
+          <StatusLabel tone={look.tone} icon={look.icon}>
+            {t(`home.purchases.status.${status}`)}
+          </StatusLabel>
+        </span>
+      </li>
+    </Tile>
   );
 }
 

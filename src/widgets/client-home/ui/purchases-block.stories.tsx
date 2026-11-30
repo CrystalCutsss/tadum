@@ -33,7 +33,7 @@ function panels(canvasElement: HTMLElement) {
 }
 
 export const WithPurchases: Story = {
-  name: 'Покупки — в работе первыми, затем оплаченные; остаток у оплаченных',
+  name: 'Покупки — в работе первыми, затем оплаченные; статусы одним словом, «Оплачено 19 Nov»',
   args: {
     deals: [
       deal('d1', 'payment_done', 30_000, 30_000, '2026-11-19T10:00:00+03:00'),
@@ -45,7 +45,11 @@ export const WithPurchases: Story = {
     for (const { c, t } of panels(canvasElement)) {
       const items = c.getAllByRole('listitem');
       await expect(items).toHaveLength(3);
-      await expect(items[0]).toHaveTextContent(t('home.purchases.stage.approved'));
+      await expect(items[0]).toHaveTextContent(t('home.purchases.status.approved'));
+      // Оплаченная поставщику с остатком — «Погашается», без суммы остатка; полностью погашенная — «Погашено».
+      await expect(items[1]).toHaveTextContent(t('home.purchases.status.repaying'));
+      await expect(items[1]).not.toHaveTextContent(/30,000.*30,000/);
+      await expect(items[2]).toHaveTextContent(t('home.purchases.status.repaid'));
       await expect(c.getByRole('list')).toHaveAttribute('tabindex', '0');
     }
   },

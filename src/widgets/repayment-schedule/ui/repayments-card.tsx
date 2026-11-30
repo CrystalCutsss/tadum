@@ -1,16 +1,18 @@
-// Блок «Платежи» на главной (D-102, D-105): общий для всех лимитов; до трёх вертикальных карточек — выделена одна
-// (просроченная, если есть, иначе ближайшая будущая) синей металлической карточкой, остальные приглушены. Оплаченные —
-// только в «Истории платежей» (панель); нажатие на взнос — детали с «Как оплатить» (D-104).
-import { RiWhatsappLine } from '@remixicon/react';
+// Блок «Платежи» на главной (D-102, D-105, A-085): общий для всех лимитов, без карточки-обёртки — заголовок и до трёх
+// вертикальных карточек. Выделена одна (просроченная, если есть, иначе ближайшая будущая) — SpotlightCard глубокого
+// синего цвета (просроченная — тёплого красно-оранжевого) с кнопкой внизу; остальные — серые плитки со статусом одним
+// словом. На карточке: дата сверху («20 Nov», год — если не текущий), сумма, статус или кнопка внизу. Оплаченные —
+// только в «Истории платежей» (панель); нажатие на дату и сумму — детали с «Как оплатить» (D-104).
+import { RiErrorWarningLine, RiWhatsappLine } from '@remixicon/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { countBucket, track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
-import { Button, Icon, MetalCard } from '@/shared/ui';
+import { Button, Icon, RiTimeLine, SpotlightCard, StatusLabel, Tile } from '@/shared/ui';
 
-import { MoneyText, OverdueBadge, useDueText, useMoneyAndDate } from './parts';
+import { MoneyText, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -53,26 +55,23 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex h-full min-w-0 scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={titleId} className="text-base font-semibold">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 id={titleId} className="font-heading text-xl font-semibold">
           {t('home.payments.title')}
         </h2>
         {schedule.installments.length > 0 ? (
-          <Button type="button" variant="ghost" className="-me-2 min-h-11 shrink-0 px-2" onClick={openHistory}>
+          <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={openHistory}>
             {t('repayments.history')}
           </Button>
         ) : null}
       </div>
       {first ? (
-        // Вертикальные карточки в ряд (решение Кирилла 2026-11-29); на узком экране ряд прокручивается вбок.
-        // Отступы ленты — под тень металлической карточки (overflow иначе её обрезает).
+        // Вертикальные карточки в ряд; на узком экране ряд прокручивается вбок. Отступы ленты — под тень карточки.
         <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <li className="flex h-60 min-w-40 flex-1 snap-start">
-            <Featured item={first} company={company} onOpen={() => openDetails(first)} />
-          </li>
+          <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           {rest.map((i) => (
-            <li key={i.id} className="flex h-60 min-w-36 flex-1 snap-start">
+            <li key={i.id} className="flex h-72 min-w-40 flex-1 snap-start">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
@@ -86,68 +85,78 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
 }
 
 /**
- * Выделенный взнос (D-105): просроченный, если есть, иначе ближайший — синяя металлическая карточка с бликами,
- * как бывшая карточка лимита; у просроченного — метка и «Написать нам».
+ * Выделенный взнос: просроченный, если есть, иначе ближайший. Статуса нет — внизу кнопка «Как оплатить» (D-104);
+ * у просроченного — статус «Просрочен» и «Написать нам» (решение Кирилла 2026-11-30).
  */
 function Featured({ item, company, onOpen }: { item: Installment; company: string; onOpen: () => void }) {
   const { t } = useTranslation();
-  const { money, date } = useMoneyAndDate();
-  const due = useDueText();
+  const { money, shortDate } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <MetalCard className="flex w-full flex-col justify-between gap-3 p-4">
+    <SpotlightCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex h-72 min-w-44 flex-1 snap-start flex-col p-4">
       <button type="button" onClick={onOpen} className="flex flex-col items-start gap-2 rounded-md text-start outline-none">
-        {overdue ? <OverdueBadge /> : <span className="text-xs font-medium text-primary-foreground">{t('repayments.next')}</span>}
-        <span className="text-xl font-medium tabular-nums">
+        <span className="text-sm font-medium text-on-spotlight-muted">
+          <bdi>{shortDate(item.due_date)}</bdi>
+        </span>
+        <span className="text-2xl font-semibold tabular-nums text-on-spotlight">
           <MoneyText value={money(item)} />
         </span>
-        <span className="text-xs text-primary-foreground">
-          <bdi>{date(item.due_date)}</bdi>
-        </span>
-        <span className="text-xs text-primary-foreground">{due(item)}</span>
-        <span className="line-clamp-2 text-xs text-primary-foreground">
-          <bdi>{item.supplier_name}</bdi>
-        </span>
       </button>
-      {overdue ? (
-        <Button asChild size="sm" variant="secondary" className="min-h-11 self-stretch">
-          <a
-            href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track('repayment_overdue_contact_clicked', {})}
-          >
-            <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-            {t('home.manager.cta')}
-          </a>
+      <div className="mt-auto flex flex-col items-stretch gap-3">
+        {overdue ? (
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-on-spotlight">
+            <Icon icon={RiErrorWarningLine} className="size-4" />
+            {t('home.payments.status.overdue')}
+          </span>
+        ) : null}
+        <Button asChild variant="inverse" className="min-h-11 w-full">
+          {overdue ? (
+            <a
+              href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('repayment_overdue_contact_clicked', {})}
+            >
+              <Icon icon={RiWhatsappLine} data-icon="inline-start" />
+              {t('home.manager.cta')}
+            </a>
+          ) : (
+            <a
+              href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('repayment_pay_clicked', { status: 'upcoming' })}
+            >
+              {t('repayments.how_to_pay.cta')}
+            </a>
+          )}
         </Button>
-      ) : null}
-    </MetalCard>
+      </div>
+    </SpotlightCard>
   );
 }
 
-/** Остальные взносы — менее активные карточки: та же информация, мельче и без акцента. */
+/** Остальные взносы — серые плитки: дата, сумма, статус одним словом внизу; нажатие открывает детали. */
 function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
-  const { money, date } = useMoneyAndDate();
-  const due = useDueText();
+  const { t } = useTranslation();
+  const { money, shortDate } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full flex-col items-start gap-2 rounded-lg border p-4 text-start outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      {overdue ? <OverdueBadge /> : null}
-      <span className="text-lg tabular-nums text-muted-foreground">
-        <MoneyText value={money(item)} />
-      </span>
-      <span className="text-xs">
-        <bdi>{date(item.due_date)}</bdi>
-      </span>
-      <span className={overdue ? 'text-xs font-medium text-status-rejected' : 'text-xs text-muted-foreground'}>{due(item)}</span>
-      <span className="line-clamp-2 text-xs text-muted-foreground">
-        <bdi>{item.supplier_name}</bdi>
-      </span>
-    </button>
+    <Tile asChild className="w-full p-4">
+      <button type="button" onClick={onOpen}>
+        <span className="text-sm font-medium text-on-tile-muted">
+          <bdi>{shortDate(item.due_date)}</bdi>
+        </span>
+        <span className="mt-2 text-2xl font-semibold tabular-nums text-on-tile">
+          <MoneyText value={money(item)} />
+        </span>
+        {/* Статус — на месте кнопки выделенной карточки, по одной горизонтали с ней (Кирилл 2026-11-30). */}
+        <span className="mt-auto flex min-h-11 items-center">
+          <StatusLabel tone={overdue ? 'rejected' : 'pending'} icon={overdue ? RiErrorWarningLine : RiTimeLine}>
+            {t(overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming')}
+          </StatusLabel>
+        </span>
+      </button>
+    </Tile>
   );
 }
