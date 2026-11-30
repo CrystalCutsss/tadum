@@ -23,6 +23,7 @@ export * from './label';
 export * from './metal-card';
 export * from './popover';
 export * from './progress';
+export { RaysCard, type RaysCardProps, type RaysCardTone } from './rays-card';
 export * from './pulse-dot';
 export * from './responsive-dialog';
 export * from './segmented-progress';

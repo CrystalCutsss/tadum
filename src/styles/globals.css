@@ -40,6 +40,9 @@
     --color-spotlight-overdue: var(--spotlight-overdue);
     --color-on-spotlight: var(--on-spotlight);
     --color-on-spotlight-muted: var(--on-spotlight-muted);
+    /* RaysCard (2026-11-30): text-on-rays, text-on-rays-muted. */
+    --color-on-rays: var(--on-rays);
+    --color-on-rays-muted: var(--on-rays-muted);
     --color-tile: var(--tile);
     --color-tile-hover: var(--tile-hover);
     --color-on-tile: var(--on-tile);
@@ -492,6 +495,67 @@
   /* Фокус на тёмном тоне: кольцо пресета ring/50 не видно — сплошная белая обводка со смещением (как у inverse). */
   & :focus-visible {
     @apply outline-2 outline-offset-2 outline-solid outline-on-spotlight;
+  }
+  @media (forced-colors: active) {
+    outline: thin solid CanvasText;
+  }
+}
+
+/* Тёмная карточка с лучами RaysCard (2026-11-30, React Bits Pro «Blurred Rays»): поверхность --rays-surface
+   (overdue — --rays-surface-overdue), одинаковая в обеих темах; лёгкий бордер, скругление как у Card.
+   Слои снизу вверх: ::before — статичные размытые лучи (запасной кадр без WebGL2 и пока грузится three.js;
+   вертикальные полосы цветов тона в средней полосе карточки, верх и низ тёмные — как у шейдера), затем
+   WebGL-слой [data-slot=rays-card-gl] (BlurredRays, лениво), затем содержимое. Когда шейдер нарисовал первый
+   кадр, компонент ставит data-live, и статичные лучи гаснут. Цвета лучей тона — --rays-1 / --rays-2 (их же
+   компонент передаёт шейдеру). Текст — text-on-rays / text-on-rays-muted. */
+@utility rays-card {
+  @apply rounded-2xl;
+  --rays-1: var(--rays-brand-1);
+  --rays-2: var(--rays-brand-2);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--on-rays);
+  background-color: var(--rays-surface);
+  border: var(--surface-border-width) solid var(--rays-border);
+  box-shadow: var(--rays-shadow);
+  &[data-tone='overdue'] {
+    --rays-1: var(--rays-overdue-1);
+    --rays-2: var(--rays-overdue-2);
+    background-color: var(--rays-surface-overdue);
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 16% at 50% 44%, color-mix(in srgb, var(--rays-2) 40%, transparent), transparent 75%),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0% 4%,
+        color-mix(in srgb, var(--rays-1) 60%, transparent) 7%,
+        color-mix(in srgb, var(--rays-2) 45%, transparent) 9%,
+        color-mix(in srgb, var(--rays-1) 30%, transparent) 11%,
+        transparent 14% 17%
+      );
+    filter: blur(var(--rays-blur));
+    mask-image: linear-gradient(to bottom, transparent 20%, var(--mask-solid) 38%, var(--mask-solid) 48%, transparent 64%);
+    transition: opacity var(--motion-slow) var(--ease-standard);
+  }
+  &[data-live]::before {
+    opacity: 0;
+  }
+  & > [data-slot='rays-card-gl'] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  /* Фокус на тёмной карточке: кольцо пресета ring/50 не видно — сплошная белая обводка со смещением. */
+  & :focus-visible {
+    @apply outline-2 outline-offset-2 outline-solid outline-on-rays;
   }
   @media (forced-colors: active) {
     outline: thin solid CanvasText;

@@ -144,6 +144,23 @@ export const REQUIRED = [
       { fg: '--primary-inverse', ...surface, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
     ])
   ),
+  // RaysCard (2026-11-30, активный платёж): белый текст и белый 75 % в тёмных зонах карточки (верх — статус и дата,
+  // низ — сумма и кнопка). Лучи горят в средней полосе; край их свечения в зонах текста по замеру кадров шейдера
+  // (docs/design/02-design-system.md) — яркость ≤ 0.017, с запасом моделируется светлым лучом тона 12 % на
+  // поверхности. Белая кнопка inverse и обводка фокуса (--on-rays) видны на поверхности (1.4.11).
+  ...[
+    ['--rays-surface', '--rays-brand-2'],
+    ['--rays-surface-overdue', '--rays-overdue-2'],
+  ].flatMap(([surface, ray]) =>
+    [
+      { on: [], bg: surface, bgOpacity: undefined, where: surface },
+      { on: [surface], bg: ray, bgOpacity: 0.12, where: `${surface} + край луча ${ray} 12 %` },
+    ].flatMap(({ where, ...layer }) => [
+      { fg: '--on-rays', ...layer, min: 4.5, what: `текст на RaysCard: ${where}` },
+      { fg: '--on-rays-muted', ...layer, min: 4.5, what: `вторичный текст на RaysCard: ${where}` },
+      { fg: '--primary-inverse', ...layer, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
+    ])
+  ),
   // Плитка Tile (2026-11-30): основной и вторичный текст и цвет статуса StatusLabel на заливке и на наведении.
   ...['--tile', '--tile-hover'].flatMap((bg) =>
     ['--on-tile', '--on-tile-muted', ...STATUSES.map((s) => `--status-${s}`)].map((fg) => ({
