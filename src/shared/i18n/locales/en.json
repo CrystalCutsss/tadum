@@ -281,6 +281,17 @@
   "home": {
     "docs_link": "Agreement and documents",
     "documents_view": "View",
+    "how_to_buy": {
+      "quote": {
+        "hint": "It should be in your company's name and list the goods and their price",
+        "title": "Get a quotation from your supplier"
+      },
+      "send": {
+        "hint": "Our team will review it. Then Tadum buys the goods from your supplier, and you pay in parts",
+        "title": "Send the quotation to us on WhatsApp"
+      },
+      "title": "How to make a purchase"
+    },
     "limit": {
       "application": "Application from {date}",
       "next": "Next limit",
