@@ -15,6 +15,7 @@ export * from './dialog';
 export * from './dropdown-menu';
 export * from './empty';
 export * from './field';
+export * from './glass-backdrop';
 export * from './input';
 export * from './input-otp';
 export * from './item';

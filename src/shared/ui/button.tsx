@@ -21,6 +21,11 @@ const buttonVariants = /* @__PURE__ */ cva(
         // Tadum (2026-11-06): кнопка WhatsApp — токены --whatsapp / --whatsapp-foreground; текст белый по решению Кирилла 2026-11-06 (с 2026-11-11 заливка = --status-done, как у галочек шкалы; контраст 3.67:1 — исключение из AA).
         whatsapp:
           "bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp/90",
+        // Tadum (2026-11-30): белая кнопка на тёмных поверхностях (GlassBackdrop, bg-metal-deep, bg-primary) —
+        // токены --primary-inverse / --primary-inverse-foreground (почти чёрный текст 19:1). Наведение — заливка
+        // 85 %; фокус — сплошная белая обводка со смещением (кольцо пресета ring/50 на тёмном не видно).
+        inverse:
+          "bg-primary-inverse text-primary-inverse-foreground hover:bg-primary-inverse/85 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary-inverse aria-expanded:bg-primary-inverse/85",
       },
       size: {
         default:

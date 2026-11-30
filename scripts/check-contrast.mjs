@@ -105,6 +105,32 @@ export const REQUIRED = [
       what: `индикатор Progress inverse против дорожки /25 на ${on.join(' + ')} (1.4.11)`,
     })
   ),
+  // Стеклянная поверхность GlassBackdrop (2026-11-30): текст --on-glass / --on-glass-muted и полоса Progress inverse —
+  // в верхней половине карточки (небо до --glass-sky-3, край кобальтового пятна); белая кнопка inverse и обводка
+  // фокуса — в любой точке, включая светлый низ (--glass-sky-5, лёд). Блики WebGL-слоя — замер по кадрам,
+  // docs/design/02-design-system.md.
+  ...[['--glass-sky-1'], ['--glass-sky-2'], ['--glass-sky-3'], ['--glass-sky-3', '--glass-cobalt-edge']].flatMap((on) => {
+    const surface = { on: on.slice(0, -1), bg: on.at(-1), bgOpacity: on.length > 1 ? 0.26 : undefined };
+    const where = on.join(' + ');
+    return [
+      { fg: '--on-glass', ...surface, min: 4.5, what: `текст на стекле: ${where}` },
+      { fg: '--on-glass-muted', ...surface, min: 4.5, what: `вторичный текст на стекле: ${where}` },
+    ];
+  }),
+  ...['--glass-sky-1', '--glass-sky-3', '--glass-sky-4'].map((bg) => ({
+    fg: '--primary-foreground',
+    bg: '--primary-foreground',
+    bgOpacity: 0.25,
+    on: [bg],
+    min: 3,
+    what: `индикатор Progress inverse против дорожки /25 на ${bg} (1.4.11)`,
+  })),
+  ...['--glass-sky-1', '--glass-sky-3', '--glass-sky-4', '--glass-cobalt'].map((bg) => ({
+    fg: '--primary-inverse',
+    bg,
+    min: 3,
+    what: `белая кнопка inverse и обводка фокуса видны на ${bg} (1.4.11)`,
+  })),
 ];
 
 /**
