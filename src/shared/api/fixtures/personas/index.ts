@@ -7,6 +7,7 @@ import { clientApprovedUnsigned } from './client-approved-unsigned';
 import { clientClosedLost } from './client-closed-lost';
 import { clientClosedRejected } from './client-closed-rejected';
 import { clientFirstPurchase } from './client-first-purchase';
+import { clientOnSchedule } from './client-on-schedule';
 import { clientLimitCancelled } from './client-limit-cancelled';
 import { clientMoreDocs } from './client-more-docs';
 import { clientNew } from './client-new';
@@ -33,6 +34,7 @@ export const PERSONAS: Readonly<Record<PersonaId, PersonaFixture>> = {
   client_limit_cancelled: clientLimitCancelled,
   client_active: clientActive,
   client_first_purchase: clientFirstPurchase,
+  client_on_schedule: clientOnSchedule,
   client_repaying: clientRepaying,
   client_closed_rejected: clientClosedRejected,
   client_closed_lost: clientClosedLost,
