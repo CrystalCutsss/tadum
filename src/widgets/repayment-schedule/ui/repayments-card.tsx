@@ -64,9 +64,13 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         // Лента — до краёв серого блока, без обрезки внутри отступов; растягивается по высоте блока, чтобы низ карточек совпадал
         // с низом белого блока инструкции; сверху и снизу — место под тень подъёма на ховер, чтобы она не обрезалась. Скругления: блок 4xl (2 rem) − отступ 5 = xl.
         <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-5 -my-6 flex flex-1 snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <Featured item={first} company={company} onOpen={() => openDetails(first)} />
+          {/* Все карточки — в одинаковых li: внутренние отступы карточки не входят в долю ширины (равная ширина, Кирилл
+              2026-11-30). На телефоне карточки шире и листаются; с md — делят ширину блока поровну. */}
+          <li className="flex min-h-75 min-w-60 flex-1 basis-0 snap-start md:min-w-40">
+            <Featured item={first} company={company} onOpen={() => openDetails(first)} />
+          </li>
           {rest.map((i) => (
-            <li key={i.id} className="flex min-h-75 min-w-40 flex-1 basis-0 snap-start">
+            <li key={i.id} className="flex min-h-75 min-w-60 flex-1 basis-0 snap-start md:min-w-40">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
@@ -119,7 +123,7 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
   const { money } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <RaysCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex min-h-75 min-w-40 flex-1 basis-0 snap-start flex-col gap-5 rounded-xl p-4 transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl">
+    <RaysCard tone={overdue ? 'overdue' : 'brand'} className="flex w-full flex-col gap-5 rounded-xl p-4 transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl">
       {/* Контраст текста держат затемнение верхней строки и маска лучей к низу внутри RaysCard (лучи идут от верха). */}
       <button type="button" onClick={onOpen} className="flex flex-1 flex-col items-start justify-between rounded-md text-start outline-none">
         <Head item={item} onRays />
