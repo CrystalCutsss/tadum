@@ -65,13 +65,13 @@ function statusOf(deal: Deal): PurchaseStatus {
   return deal.stage;
 }
 
-const STATUS_LOOK: Record<PurchaseStatus, { tone: StatusLabelProps['tone']; icon: RemixiconComponentType }> = {
-  quotation: { tone: 'pending', icon: RiTimeLine },
-  approved: { tone: 'approved', icon: RiCheckboxCircleFill },
-  repaying: { tone: 'received', icon: RiProgress4Line },
-  repaid: { tone: 'approved', icon: RiCheckboxCircleFill },
-  cancelled: { tone: 'rejected', icon: RiErrorWarningLine },
-};
+const STATUS_LOOK = {
+  quotation: { label: 'home.purchases.status.quotation', tone: 'pending', icon: RiTimeLine },
+  approved: { label: 'home.purchases.status.approved', tone: 'approved', icon: RiCheckboxCircleFill },
+  repaying: { label: 'home.purchases.status.repaying', tone: 'received', icon: RiProgress4Line },
+  repaid: { label: 'home.purchases.status.repaid', tone: 'approved', icon: RiCheckboxCircleFill },
+  cancelled: { label: 'home.purchases.status.cancelled', tone: 'rejected', icon: RiErrorWarningLine },
+} as const satisfies Record<PurchaseStatus, { label: string; tone: StatusLabelProps['tone']; icon: RemixiconComponentType }>;
 
 function PurchaseCard({ deal }: { deal: Deal }) {
   const { t, i18n } = useTranslation();
@@ -90,7 +90,7 @@ function PurchaseCard({ deal }: { deal: Deal }) {
         </span>
         <span className="mt-auto flex min-h-11 items-center">
           <StatusLabel tone={look.tone} icon={look.icon}>
-            {t(`home.purchases.status.${status}`)}
+            {t(look.label)}
           </StatusLabel>
         </span>
       </li>
