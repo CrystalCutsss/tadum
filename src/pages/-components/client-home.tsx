@@ -86,7 +86,7 @@ export function ClientHome() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('nav.home')}</h1>
-      <GlassBackdrop className="flex flex-col p-6 sm:p-8">
+      <GlassBackdrop className="flex flex-col rounded-4xl p-6 sm:p-8">
         <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
       </GlassBackdrop>
       {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми

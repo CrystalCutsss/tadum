@@ -53,19 +53,20 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-4xl bg-secondary p-5">
       {/* Кнопки «История платежей» на главной нет (Кирилл 2026-11-30). */}
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.payments.title')}
       </h2>
       {first ? (
-        // Карточки равной фиксированной ширины (Кирилл 2026-11-30); не помещаются — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
+        // Карточки равной ширины заполняют блок с равными отступами по краям, не уже 10 rem; не помещаются (Кирилл 2026-11-30) — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
         // Отступы ленты — под тень карточки.
-        // Лента — до краёв серого блока, без обрезки внутри отступов (Кирилл 2026-11-30); сверху и снизу — место под тень.
-        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-5 -my-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:-mx-6 md:scroll-px-6 md:px-6">
+        // Лента — до краёв серого блока, без обрезки внутри отступов; растягивается по высоте блока, чтобы низ карточек совпадал
+        // с низом белого блока инструкции; сверху и снизу — место под тень подъёма на ховер, чтобы она не обрезалась. Скругления: блок 4xl (2 rem) − отступ 5 = xl.
+        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-5 -my-6 flex flex-1 snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           {rest.map((i) => (
-            <li key={i.id} className="flex h-75 w-52 shrink-0 snap-start">
+            <li key={i.id} className="flex min-h-75 min-w-40 flex-1 basis-0 snap-start">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
@@ -117,7 +118,7 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
   const { money } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <RaysCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex h-75 w-52 shrink-0 snap-start flex-col gap-5 p-4">
+    <RaysCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex min-h-75 min-w-40 flex-1 basis-0 snap-start flex-col gap-5 rounded-xl p-4 transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl">
       {/* Контраст текста держат затемнение верхней строки и маска лучей к низу внутри RaysCard (лучи идут от верха). */}
       <button type="button" onClick={onOpen} className="flex flex-1 flex-col items-start justify-between rounded-md text-start outline-none">
         <Head item={item} onRays />
@@ -156,7 +157,7 @@ function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full flex-col items-start justify-between rounded-2xl bg-card p-4 pb-6 text-start text-card-foreground shadow-none outline-none transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex w-full flex-col items-start justify-between rounded-xl bg-card p-4 pb-6 text-start text-card-foreground shadow-none outline-none transition duration-base ease-standard hover:-translate-y-1 hover:shadow-xl focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Head item={item} onRays={false} />
       <BigMoney value={money(item)} />

@@ -282,12 +282,16 @@
     "docs_link": "Agreement and documents",
     "documents_view": "View",
     "how_to_buy": {
+      "pay": {
+        "hint": "Your payments will appear on this page",
+        "title": "Pay in parts on schedule"
+      },
       "quote": {
         "hint": "It should be in your company's name and list the goods and their price",
         "title": "Get a quotation from your supplier"
       },
       "send": {
-        "hint": "Tadum pays your supplier, and you pay in parts",
+        "hint": "Tadum pays your supplier for you",
         "title": "Send the quotation on WhatsApp"
       },
       "title": "How to make a purchase"

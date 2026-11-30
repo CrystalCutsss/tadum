@@ -1,7 +1,7 @@
 // Блок «Как оформить покупку» на главной (Кирилл 2026-11-30, A-086): вместо блока «Покупки» — инструкция из двух шагов
 // белыми карточками без обводки, с иконкой, основным и дополнительным текстом, как у блоков документов: получить
 // квотацию у поставщика и отправить её нам в WhatsApp; кнопка «Написать нам» открывает WhatsApp с готовым текстом.
-import { RiFileList3Line, RiWhatsappLine, type RemixiconComponentType } from '@remixicon/react';
+import { RiCalendarCheckLine, RiFileList3Line, RiWhatsappLine, type RemixiconComponentType } from '@remixicon/react';
 import type { ParseKeys } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,8 @@ import { Button, Icon } from '@/shared/ui';
 const STEPS: readonly { icon: RemixiconComponentType; title: ParseKeys; hint: ParseKeys }[] = [
   { icon: RiFileList3Line, title: 'home.how_to_buy.quote.title', hint: 'home.how_to_buy.quote.hint' },
   { icon: RiWhatsappLine, title: 'home.how_to_buy.send.title', hint: 'home.how_to_buy.send.hint' },
+  // Третий шаг — что дальше: погашение по графику, платежи появятся на этой же странице (Кирилл 2026-11-30).
+  { icon: RiCalendarCheckLine, title: 'home.how_to_buy.pay.title', hint: 'home.how_to_buy.pay.hint' },
 ];
 
 export interface HowToBuyBlockProps {
@@ -26,16 +28,16 @@ export function HowToBuyBlock({ company, usedShareBucket }: HowToBuyBlockProps) 
   const { t } = useTranslation();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
+    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-4xl bg-secondary p-5">
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
       {/* Шаги — одним белым блоком с разделителями; высота блока на компьютере равна высоте карточек платежей, кнопка внизу —
           на одной линии с кнопкой выделенной карточки (Кирилл 2026-11-30). */}
-      <div className="flex flex-col rounded-2xl bg-card p-4 text-card-foreground md:h-75">
+      <div className="flex min-h-75 flex-1 flex-col rounded-xl bg-card p-4 text-card-foreground">
         <ol className="flex flex-col divide-y">
           {STEPS.map((s) => (
-            <li key={s.title} className="flex items-start gap-3 py-3 first:pt-0">
+            <li key={s.title} className="flex items-start gap-3 py-4 first:pt-0">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-status-received">
                 <Icon icon={s.icon} />
               </span>
