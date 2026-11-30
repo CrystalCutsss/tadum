@@ -285,6 +285,22 @@ pnpm dlx shadcn@4.23.0 init --preset b1ZQ7Gl9c --base radix --rtl --pointer -y -
 
 Истории: `shared/ui/GlassBackdrop` — `Default` (play: небо одинаково в обеих темах, canvas появился при WebGL2), `Wide` (≈ 896 × 300), `Phone` (360 × 380), `ReducedMotion` (статичный кадр через `paused`). Бюджет: ленивый чанк three.js + r3f ≈ 248 КБ gzip, весь JS ≈ 677,5 КБ при подключении виджетом; лимит `size-limit` для всего JS поднят Кириллом до 690 КБ (первый чанк не меняется). В `01-nfr-locale-brand.md` §2.2 пока 430 КБ (D-103) — нужна запись в журнале решений через Drive.
 
+### Карточка SpotlightCard, плитка Tile и StatusLabel (2026-11-30)
+
+Решение Кирилла 2026-11-30 (редизайн карточек «Платежи» и «Покупки» на главной клиента): ховер карточки активного платежа — из React Bits «Spotlight Card»; оформление — простая плоская карточка с лёгким бордером, без металла и стекла; цвет — глубокий синий; просроченный платёж — тёплый оранжево-красный; неактивные платежи и покупки — светло-серые.
+
+**SpotlightCard** (`spotlight-card.tsx`, `@utility spotlight-card`): порт бесплатного React Bits «Spotlight Card» (David Haz, MIT + Commons Clause), изменения — в шапке файла. Плоская поверхность тона (`tone="brand" | "overdue"`, атрибут `data-tone`), кольцо-бордер `--spotlight-border` толщиной `--surface-border-width`, тень `--spotlight-shadow`, `rounded-2xl` как у `Card`. Пятно — белое `--spotlight-light`, радиус `--spotlight-size` (15rem, у оригинала 240 px), интенсивность 0.1, свечение бордера 0.5, вспышка при нажатии ×1.5 (пик 15 %), ambient, beam и зерно убраны. Фокус клавиатуры (`:focus-visible`) внутри карточки ведёт пятно к элементу; обводка фокуса — белая сплошная со смещением. `prefers-reduced-motion` — без инерции, затухания и вспышки (как в оригинале). Отступов нет — их задаёт экран.
+
+Токены тонов (в обеих темах одинаковы): `--spotlight-brand` `oklch(0.38 0.17 265)` — тон `--primary` пресета, светлота между `--metal-deep` (0.22) и `--chart-5` (0.424); `--spotlight-overdue` `oklch(0.45 0.155 37)` — глубокий кирпично-красный, тон между `--destructive` (27) и `--status-rejected` (45), темнее обоих. Текст — `text-on-spotlight` (белый) и `text-on-spotlight-muted` (белый 85 %).
+
+**Tile** (`tile.tsx`, `@utility tile`): светло-серая плитка `--tile` (= `--muted`, в тёмной — `--muted` тёмной темы 0.275), бордер `--tile-border` (`--foreground` 8 % / белый 8 % — как у оригинала React Bits), `rounded-2xl`, без пятна. Кликабельная — `asChild` с `button` или `Link`: наведение `--tile-hover` (на ступень темнее; в тёмной — светлее), фокус — кольцо пресета `ring-3 ring-ring/50` + `border-ring`, как у `Button`. Текст — `text-on-tile` и `text-on-tile-muted` (`oklch(0.5 0.021 213.5)`: `--muted-foreground` пресета на `--muted` даёт 4.15 < 4.5; в тёмной — `--muted-foreground`).
+
+**StatusLabel** (`status-label.tsx`): статус одним словом — цветной текст `--status-*` с иконкой, без заливки: заливка `StatusBadge` (`--status-*-muted`, светлота ≈ 0.96) на сером `--tile` (0.963) не видна. Соответствие: Upcoming — `pending`, Overdue — `rejected` (тёплый, в тон `--spotlight-overdue`), Repaying — `received`, Approved и Repaid — `approved`. `StatusBadge` остаётся для белых поверхностей.
+
+**Контраст** (`check:contrast`, обязательные пары): белый на brand 10.48, под пиком пятна 7.05; белый 85 % — 8.00 / 5.61; на overdue — 8.01 / 5.86, белый 85 % — 6.18 / 4.70 (худшая пара). Белая кнопка `inverse` и обводка фокуса на обоих тонах ≥ 5.86 (нужно 3); текст кнопки 19:1 — подходит и для overdue. Плитка: `--on-tile-muted` 5.35 / 4.99 на наведении (светлая), 6.05 / 5.57 (тёмная); статусы на плитке ≥ 5.37 (светлая) и ≥ 6.77 (тёмная). Пятно ярче 0.1 (`intensity`) — только с пересчётом пар.
+
+Истории: `shared/ui/SpotlightCard` — `Default` (карточки 176 × 288 brand и overdue; play: тоны различаются, пятно гаснет без указателя и загорается при фокусе с клавиатуры), `Row`; `shared/ui/Tile` — `Default` (плитки-кнопки со всеми статусами; play: заливка, бордер, темы различаются), `Static`.
+
 ### Ввод кода ячейками CodeSlots (2026-11-11)
 
 Решение Кирилла 2026-11-11: код OTP — 4 отдельные ячейки с анимацией по компоненту «Code Slots» (https://reactbits.dev/micro/code-slots); механика — из исходника, вид — токены shadcn. Новых токенов нет, A-019 не затронут. Зависимость — `motion` (только чанк экрана кода).

@@ -35,6 +35,15 @@
     /* Текст на стеклянной поверхности GlassBackdrop (text-on-glass, text-on-glass-muted). */
     --color-on-glass: var(--on-glass);
     --color-on-glass-muted: var(--on-glass-muted);
+    /* SpotlightCard и плитка Tile (2026-11-30): text-on-spotlight(-muted), text-on-tile(-muted), bg-spotlight-*, bg-tile. */
+    --color-spotlight-brand: var(--spotlight-brand);
+    --color-spotlight-overdue: var(--spotlight-overdue);
+    --color-on-spotlight: var(--on-spotlight);
+    --color-on-spotlight-muted: var(--on-spotlight-muted);
+    --color-tile: var(--tile);
+    --color-tile-hover: var(--tile-hover);
+    --color-on-tile: var(--on-tile);
+    --color-on-tile-muted: var(--on-tile-muted);
     --color-folder-back: var(--folder-back);
     --color-folder-front: var(--folder-front);
     --color-folder-paper: var(--folder-paper);
@@ -430,5 +439,91 @@
   }
   @media (forced-colors: active) {
     outline: thin solid CanvasText;
+  }
+}
+
+/* Карточка со световым пятном SpotlightCard (2026-11-30, порт React Bits «Spotlight Card»): плоская поверхность
+   тона (data-tone: brand — глубокий синий, overdue — тёплый кирпично-красный), лёгкий бордер-кольцо и тень.
+   Слои (компонент): [data-slot=spotlight-card-light] — пятно под содержимым (z −1), [data-slot=spotlight-card-rim]
+   — постоянный бордер, [data-slot=spotlight-card-edge] — свечение бордера у пятна. Градиенты и непрозрачность
+   пятна и свечения ставит компонент (координаты указателя); цвет — --spotlight-light, радиус — --spotlight-size. */
+@utility spotlight-card {
+  @apply rounded-2xl;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--on-spotlight);
+  background-color: var(--spotlight-brand);
+  box-shadow: var(--spotlight-shadow);
+  &[data-tone='overdue'] {
+    background-color: var(--spotlight-overdue);
+  }
+  & > [data-slot='spotlight-card-light'],
+  & > [data-slot='spotlight-card-rim'],
+  & > [data-slot='spotlight-card-edge'] {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  & > [data-slot='spotlight-card-light'] {
+    z-index: -1;
+    opacity: 0;
+  }
+  /* Кольцо толщиной --surface-border-width: маска content-box ⊕ border-box (как у оригинала). */
+  & > [data-slot='spotlight-card-rim'],
+  & > [data-slot='spotlight-card-edge'] {
+    z-index: 1;
+    padding: var(--surface-border-width);
+    -webkit-mask:
+      linear-gradient(var(--mask-solid) 0 0) content-box,
+      linear-gradient(var(--mask-solid) 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(var(--mask-solid) 0 0) content-box exclude,
+      linear-gradient(var(--mask-solid) 0 0);
+  }
+  & > [data-slot='spotlight-card-rim'] {
+    background: var(--spotlight-border);
+  }
+  & > [data-slot='spotlight-card-edge'] {
+    opacity: 0;
+  }
+  /* Фокус на тёмном тоне: кольцо пресета ring/50 не видно — сплошная белая обводка со смещением (как у inverse). */
+  & :focus-visible {
+    @apply outline-2 outline-offset-2 outline-solid outline-on-spotlight;
+  }
+  @media (forced-colors: active) {
+    outline: thin solid CanvasText;
+  }
+}
+
+/* Нейтральная плитка Tile (2026-11-30): светло-серая карточка (в тёмной теме — приглушённый серый) с лёгким
+   бордером и скруглением как у SpotlightCard и Card, без пятна. Кликабельная (button, a, role=button):
+   наведение — заливка на ступень темнее (--tile-hover), фокус — кольцо пресета, как у Button. */
+@utility tile {
+  @apply rounded-2xl text-start outline-none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: var(--on-tile);
+  background-color: var(--tile);
+  border: var(--surface-border-width) solid var(--tile-border);
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+  &:is(button, a, [role='button']) {
+    cursor: pointer;
+  }
+  &:is(button, a, [role='button']):hover {
+    background-color: var(--tile-hover);
+  }
+  &:focus-visible {
+    @apply border-ring ring-3 ring-ring/50;
+  }
+  &:is(button, [role='button']):disabled,
+  &[aria-disabled='true'] {
+    pointer-events: none;
+    opacity: 0.5;
   }
 }

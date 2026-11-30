@@ -131,6 +131,28 @@ export const REQUIRED = [
     min: 3,
     what: `белая кнопка inverse и обводка фокуса видны на ${bg} (1.4.11)`,
   })),
+  // SpotlightCard (2026-11-30, карточки «Платежи»): белый текст и белый 85 % на тонах brand / overdue — на чистой
+  // поверхности и под пиком пятна (--spotlight-light 15 % = intensity 0.1 × вспышка 1.5); белая кнопка inverse и
+  // обводка фокуса (--on-spotlight) видны на тоне (1.4.11).
+  ...['--spotlight-brand', '--spotlight-overdue'].flatMap((tone) =>
+    [
+      { on: [], bg: tone, bgOpacity: undefined, where: tone },
+      { on: [tone], bg: '--spotlight-light', bgOpacity: 0.15, where: `${tone} + пятно 15 %` },
+    ].flatMap(({ where, ...surface }) => [
+      { fg: '--on-spotlight', ...surface, min: 4.5, what: `текст на SpotlightCard: ${where}` },
+      { fg: '--on-spotlight-muted', ...surface, min: 4.5, what: `вторичный текст на SpotlightCard: ${where}` },
+      { fg: '--primary-inverse', ...surface, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
+    ])
+  ),
+  // Плитка Tile (2026-11-30): основной и вторичный текст и цвет статуса StatusLabel на заливке и на наведении.
+  ...['--tile', '--tile-hover'].flatMap((bg) =>
+    ['--on-tile', '--on-tile-muted', ...STATUSES.map((s) => `--status-${s}`)].map((fg) => ({
+      fg,
+      bg,
+      min: 4.5,
+      what: `текст на плитке (${bg})`,
+    }))
+  ),
 ];
 
 /**

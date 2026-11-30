@@ -277,6 +277,40 @@
      светлый низ (лёд, свечение) — под кнопку --primary-inverse, не под мелкий текст. */
   --on-glass: oklch(1 0 0);
   --on-glass-muted: oklch(1 0 0 / 75%);
+
+  /* Карточка со световым пятном SpotlightCard (решение Кирилла 2026-11-30: карточки «Платежи» на главной клиента —
+     простая плоская карточка с лёгким бордером, как React Bits Spotlight Card, без металла и стекла).
+     Поверхности плоские, одинаковы в обеих темах (как --metal-deep и --glass-*: в .dark не переобъявляются).
+     brand — глубокий синий: тон --primary пресета (≈ 265), светлота 0.38 — между --metal-deep (0.22) и тёмным
+     --primary / --chart-5 (0.424); светлее прежней металлической основы, но глубже активного синего.
+     overdue — глубокий тёплый кирпично-красный: тон 37 между --destructive (27) и --status-rejected (45),
+     темнее обоих (0.45), чтобы белый текст держал AA и под пятном. Текст — белый (--on-spotlight) и белый 85 %
+     (--on-spotlight-muted). Пятно — белое (--spotlight-light); в компоненте его пик ≤ 15 % непрозрачности
+     (intensity 0.1 × вспышка при нажатии 1.5). Худший контраст — под пиком пятна, пары в check:contrast. */
+  --spotlight-brand: oklch(0.38 0.17 265);
+  --spotlight-overdue: oklch(0.45 0.155 37);
+  --spotlight-light: oklch(1 0 0);
+  /* Лёгкий бордер (как у оригинала: белый 8 % на тёмной поверхности; здесь 12 % — на синем 8 % почти не виден). */
+  --spotlight-border: oklch(1 0 0 / 12%);
+  --spotlight-shadow:
+    0 1px 2px oklch(0.148 0.004 228.8 / 6%),
+    0 18px 40px -20px oklch(0.22 0.09 268 / 35%);
+  /* Радиус светового пятна (у оригинала 240 px); при нажатии растёт на 20 %. */
+  --spotlight-size: 15rem;
+  --on-spotlight: oklch(1 0 0);
+  --on-spotlight-muted: oklch(1 0 0 / 85%);
+  /* Толщина лёгкого бордера карточек SpotlightCard и Tile. */
+  --surface-border-width: 1px;
+
+  /* Нейтральная плитка Tile (решение Кирилла 2026-11-30: неактивные платежи и покупки — светло-серые карточки).
+     Заливка — --muted пресета, наведение — на ступень темнее (тот же mist-тон), бордер — --foreground 8 %
+     (как у оригинала React Bits в светлой теме). Основной текст — --foreground, вторичный — --on-tile-muted:
+     --muted-foreground пресета на --muted даёт 4.15 (< 4.5), поэтому mist темнее, 0.5. */
+  --tile: var(--muted);
+  --tile-hover: oklch(0.94 0.004 214);
+  --tile-border: oklch(0.148 0.004 228.8 / 8%);
+  --on-tile: var(--foreground);
+  --on-tile-muted: oklch(0.5 0.021 213.5);
 }
 
 .dark {
@@ -326,6 +360,18 @@
 
   --elevation-sm: none;
   --elevation-md: none;
+
+  /* SpotlightCard в тёмной теме: тень темнее — синяя на тёмном фоне не видна. Поверхности те же. */
+  --spotlight-shadow: 0 18px 40px -20px oklch(0 0 0 / 60%);
+
+  /* Плитка в тёмной теме: приглушённый серый --muted пресета (0.275), наведение — на ступень светлее,
+     бордер — белый 8 % (как у оригинала React Bits в тёмной теме), вторичный текст — --muted-foreground (6.05).
+     Ссылки var(--…) переобъявлены: значение из :root вычислено со светлыми токенами и унаследовалось бы. */
+  --tile: var(--muted);
+  --on-tile: var(--foreground);
+  --tile-hover: oklch(0.3 0.011 216.9);
+  --tile-border: oklch(1 0 0 / 8%);
+  --on-tile-muted: var(--muted-foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
