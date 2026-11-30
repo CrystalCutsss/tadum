@@ -1,18 +1,20 @@
-// Блок «Платежи» на главной (D-102, D-105, A-085): общий для всех лимитов, без карточки-обёртки — заголовок и до трёх
-// вертикальных карточек. Выделена одна (просроченная, если есть, иначе ближайшая будущая) — SpotlightCard глубокого
-// синего цвета (просроченная — тёплого красно-оранжевого) с кнопкой внизу; остальные — серые плитки со статусом одним
-// словом. На карточке: дата сверху («20 Nov», год — если не текущий), сумма, статус или кнопка внизу. Оплаченные —
-// только в «Истории платежей» (панель); нажатие на дату и сумму — детали с «Как оплатить» (D-104).
+// Блок «Платежи» на главной (D-102, D-105, A-085): общий для всех лимитов — большая серая карточка с заголовком и до
+// трёх вертикальных карточек платежей (вёрстка — по скриншоту Кирилла 2026-11-30). Сверху статус одним словом и дата
+// («20 Nov», год — если не текущий), в углу круглая иконка статуса, внизу сумма. Выделенный взнос (просроченный, если
+// есть, иначе ближайший) — тёмная RaysCard с лучами React Bits «Blurred Rays» (синие; у просроченного — тёплые) и кнопкой
+// внизу: «Как оплатить» (D-104), у просроченного — «Написать нам». Остальные — белые карточки без обводки. Оплаченные —
+// только в «Истории платежей» (панель); нажатие на карточку — детали с «Как оплатить» (D-104).
 import { RiErrorWarningLine, RiWhatsappLine } from '@remixicon/react';
+import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { countBucket, track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
-import { Button, Icon, RiTimeLine, SpotlightCard, StatusLabel, Tile } from '@/shared/ui';
+import { Button, Icon, RaysCard, RiTimeLine } from '@/shared/ui';
 
-import { MoneyText, useMoneyAndDate } from './parts';
+import { BigMoney, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -55,7 +57,7 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 id={titleId} className="font-heading text-xl font-semibold">
           {t('home.payments.title')}
@@ -67,96 +69,105 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         ) : null}
       </div>
       {first ? (
-        // Вертикальные карточки в ряд; на узком экране ряд прокручивается вбок. Отступы ленты — под тень карточки.
+        // Карточки фиксированной ширины; не помещаются — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
+        // Отступы ленты — под тень карточки.
         <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           {rest.map((i) => (
-            <li key={i.id} className="flex h-72 min-w-40 flex-1 snap-start">
+            <li key={i.id} className="flex h-75 w-44 shrink-0 snap-start">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{t('home.payments.empty')}</p>
+        // На сером фоне блока muted-foreground не дотягивает до 4.5:1 — тон плитки.
+        <p className="text-sm text-on-tile-muted">{t('home.payments.empty')}</p>
       )}
       <RepaymentPanel schedule={schedule} company={company} view={view} onViewChange={setView} />
     </section>
   );
 }
 
-/**
- * Выделенный взнос: просроченный, если есть, иначе ближайший. Статуса нет — внизу кнопка «Как оплатить» (D-104);
- * у просроченного — статус «Просрочен» и «Написать нам» (решение Кирилла 2026-11-30).
- */
-function Featured({ item, company, onOpen }: { item: Installment; company: string; onOpen: () => void }) {
+/** Статус словом и дата сверху, иконка статуса в углу (Кирилл 2026-11-30: иконки — под статусы). */
+function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
   const { t } = useTranslation();
-  const { money, shortDate } = useMoneyAndDate();
+  const { shortDate } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <SpotlightCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex h-72 min-w-44 flex-1 snap-start flex-col p-4">
-      <button type="button" onClick={onOpen} className="flex flex-col items-start gap-2 rounded-md text-start outline-none">
-        <span className="text-sm font-medium text-on-spotlight-muted">
+    <span className="flex w-full items-start justify-between gap-2">
+      <span className="flex flex-col gap-0.5 text-sm">
+        <span className={cn('font-medium', onRays ? 'text-on-rays' : overdue ? 'text-status-rejected' : 'text-foreground')}>
+          {t(overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming')}
+        </span>
+        <span className={cn('whitespace-nowrap', onRays ? 'text-on-rays-muted' : 'text-muted-foreground')}>
           <bdi>{shortDate(item.due_date)}</bdi>
         </span>
-        <span className="text-2xl font-semibold tabular-nums text-on-spotlight">
-          <MoneyText value={money(item)} />
-        </span>
-      </button>
-      <div className="mt-auto flex flex-col items-stretch gap-3">
-        {overdue ? (
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-on-spotlight">
-            <Icon icon={RiErrorWarningLine} className="size-4" />
-            {t('home.payments.status.overdue')}
-          </span>
-        ) : null}
-        <Button asChild variant="inverse" className="min-h-11 w-full">
-          {overdue ? (
-            <a
-              href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track('repayment_overdue_contact_clicked', {})}
-            >
-              <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-              {t('home.manager.cta')}
-            </a>
-          ) : (
-            <a
-              href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track('repayment_pay_clicked', { status: 'upcoming' })}
-            >
-              {t('repayments.how_to_pay.cta')}
-            </a>
-          )}
-        </Button>
-      </div>
-    </SpotlightCard>
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          onRays ? 'bg-on-rays/15 text-on-rays' : overdue ? 'bg-status-rejected-muted text-status-rejected' : 'bg-secondary text-foreground',
+        )}
+      >
+        <Icon icon={overdue ? RiErrorWarningLine : RiTimeLine} className="size-4" />
+      </span>
+    </span>
   );
 }
 
-/** Остальные взносы — серые плитки: дата, сумма, статус одним словом внизу; нажатие открывает детали. */
-function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
+/**
+ * Выделенный взнос: просроченный, если есть, иначе ближайший — тёмная карточка с лучами; внизу сумма и кнопка
+ * «Как оплатить» (D-104), у просроченного — «Написать нам» (решение Кирилла 2026-11-30).
+ */
+function Featured({ item, company, onOpen }: { item: Installment; company: string; onOpen: () => void }) {
   const { t } = useTranslation();
-  const { money, shortDate } = useMoneyAndDate();
+  const { money } = useMoneyAndDate();
   const overdue = item.status === 'overdue';
   return (
-    <Tile asChild className="w-full p-4">
-      <button type="button" onClick={onOpen}>
-        <span className="text-sm font-medium text-on-tile-muted">
-          <bdi>{shortDate(item.due_date)}</bdi>
-        </span>
-        <span className="mt-2 text-2xl font-semibold tabular-nums text-on-tile">
-          <MoneyText value={money(item)} />
-        </span>
-        {/* Статус — на месте кнопки выделенной карточки, по одной горизонтали с ней (Кирилл 2026-11-30). */}
-        <span className="mt-auto flex min-h-11 items-center">
-          <StatusLabel tone={overdue ? 'rejected' : 'pending'} icon={overdue ? RiErrorWarningLine : RiTimeLine}>
-            {t(overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming')}
-          </StatusLabel>
-        </span>
+    <RaysCard as="li" tone={overdue ? 'overdue' : 'brand'} className="flex h-75 w-52 shrink-0 snap-start flex-col gap-3 p-4">
+      {/* Текст — в верхней и нижней зонах карточки: лучи горят в средней полосе (контраст белого — там, где текст). */}
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col items-start justify-between rounded-md text-start outline-none">
+        <Head item={item} onRays />
+        <BigMoney value={money(item)} className="text-on-rays" />
       </button>
-    </Tile>
+      <Button asChild variant="inverse" className="min-h-11 w-full">
+        {overdue ? (
+          <a
+            href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track('repayment_overdue_contact_clicked', {})}
+          >
+            <Icon icon={RiWhatsappLine} data-icon="inline-start" />
+            {t('home.manager.cta')}
+          </a>
+        ) : (
+          <a
+            href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track('repayment_pay_clicked', { status: 'upcoming' })}
+          >
+            {t('repayments.how_to_pay.cta')}
+          </a>
+        )}
+      </Button>
+    </RaysCard>
+  );
+}
+
+/** Остальные взносы — белые карточки без обводки: статус и дата сверху, сумма внизу; нажатие открывает детали. */
+function Muted({ item, onOpen }: { item: Installment; onOpen: () => void }) {
+  const { money } = useMoneyAndDate();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full flex-col items-start justify-between rounded-2xl bg-card p-4 text-start text-card-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <Head item={item} onRays={false} />
+      <BigMoney value={money(item)} />
+    </button>
   );
 }
