@@ -53,7 +53,7 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-4xl bg-secondary p-5">
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-4xl bg-secondary p-7">
       {/* Кнопки «История платежей» на главной нет (Кирилл 2026-11-30). */}
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.payments.title')}
@@ -62,8 +62,8 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         // Карточки равной ширины заполняют блок с равными отступами по краям, не уже 10 rem; не помещаются (Кирилл 2026-11-30) — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
         // Отступы ленты — под тень карточки.
         // Лента — до краёв серого блока, без обрезки внутри отступов; растягивается по высоте блока, чтобы низ карточек совпадал
-        // с низом белого блока инструкции; сверху и снизу — место под тень подъёма на ховер, чтобы она не обрезалась. Скругления: блок 4xl (2 rem) − отступ 5 = xl.
-        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-5 -my-6 flex flex-1 snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        // с низом белого блока инструкции; сверху и снизу — место под тень подъёма на ховер, чтобы она не обрезалась. Отступы блока со всех сторон — 7 (Кирилл 2026-11-30: заголовки не упираются в скругления).
+        <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -mx-7 -my-6 flex flex-1 snap-x snap-mandatory scroll-px-7 gap-3 overflow-x-auto px-7 py-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           {/* Все карточки — в одинаковых li: внутренние отступы карточки не входят в долю ширины (равная ширина, Кирилл
               2026-11-30). На телефоне карточки шире и листаются; с md — делят ширину блока поровну. */}
           <li className="flex min-h-75 min-w-60 flex-1 basis-0 snap-start md:min-w-40">
