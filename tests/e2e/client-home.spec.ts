@@ -33,9 +33,9 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
   // Один лимит — без слайдера; покупка в работе; платежей ещё нет (D-105).
   await expect(main.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
-  // Вместо «Покупок» — инструкция «Как оформить покупку»: два шага и «Написать нам» с готовым текстом (A-086).
+  // Вместо «Покупок» — инструкция «Как оформить покупку»: три шага и «Написать нам» с готовым текстом (A-086).
   const howTo = main.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') }).locator('xpath=ancestor::section[1]');
-  await expect(howTo.getByRole('listitem')).toHaveCount(2);
+  await expect(howTo.getByRole('listitem')).toHaveCount(3);
   await expect(howTo.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveAttribute('href', /wa\.me/);
   await expect(main.getByText(tr('en', 'home.payments.empty'))).toBeVisible();
   await expect(main.getByRole('link', { name: tr('en', 'home.docs_link') })).toHaveCount(0);

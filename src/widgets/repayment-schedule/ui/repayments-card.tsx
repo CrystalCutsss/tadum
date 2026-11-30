@@ -4,7 +4,7 @@
 // есть, иначе ближайший) — тёмная RaysCard с лучами React Bits «Blurred Rays» (синие; у просроченного — тёплые) и кнопкой
 // внизу: «Как оплатить» (D-104), у просроченного — «Написать нам». Остальные — белые карточки без обводки. Оплаченные —
 // только в «Истории платежей» (панель); нажатие на карточку — детали с «Как оплатить» (D-104).
-import { RiErrorWarningLine, RiWhatsappLine } from '@remixicon/react';
+import { RiErrorWarningLine, RiTimerFlashLine, RiWhatsappLine } from '@remixicon/react';
 import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +103,8 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
           onRays ? 'bg-on-rays/10 text-on-rays' : overdue ? 'bg-status-rejected-muted text-status-rejected' : 'bg-secondary text-foreground',
         )}
       >
-        <Icon icon={overdue ? RiErrorWarningLine : RiTimeLine} />
+        {/* Ближайший платёж (на тёмной карточке) — своя иконка, чтобы отличался от остальных (Кирилл 2026-11-30). */}
+        <Icon icon={overdue ? RiErrorWarningLine : onRays ? RiTimerFlashLine : RiTimeLine} />
       </span>
     </span>
   );

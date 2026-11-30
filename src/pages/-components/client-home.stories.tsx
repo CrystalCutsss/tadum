@@ -32,9 +32,9 @@ export const NoPurchasesYet: Story = {
     await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
     await expect(canvasElement).toHaveTextContent('107,500');
     await expect(c.getByRole('button', { name: tr('home.purchase.cta') })).toBeVisible();
-    // Вместо «Покупок» — инструкция из двух шагов и «Написать нам» (A-086).
+    // Вместо «Покупок» — инструкция из трёх шагов и «Написать нам» (A-086).
     const howTo = c.getByRole('heading', { name: tr('home.how_to_buy.title') }).closest('section')!;
-    await expect(within(howTo).getAllByRole('listitem')).toHaveLength(2);
+    await expect(within(howTo).getAllByRole('listitem')).toHaveLength(3);
     await expect(within(howTo).getByRole('link', { name: tr('home.manager.cta') })).toBeVisible();
     await waitFor(() => expect(c.getByText(tr('home.payments.empty'))).toBeVisible());
     // Ни слайдера (убран, A-084), ни карточки первого визита, ни «Договор и документы» (D-105).
