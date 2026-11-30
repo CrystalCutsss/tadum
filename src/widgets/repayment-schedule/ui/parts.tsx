@@ -26,6 +26,25 @@ export function MoneyText({ value }: { value: string }) {
   );
 }
 
+/** Крупная сумма карточки платежа: валюта мелко сверху сбоку (EN до числа, AR после), число крупно (Кирилл 2026-11-30). */
+export function BigMoney({ value, className }: { value: string; className?: string }) {
+  return (
+    <span className={cn('flex items-start gap-1 tabular-nums', className)}>
+      {value.split(NBSP).map((part) =>
+        /\d/.test(part) ? (
+          <span key={part} className="text-3xl leading-none font-semibold">
+            <Ltr>{part}</Ltr>
+          </span>
+        ) : (
+          <span key={part} className="mt-0.5 text-sm leading-none opacity-75">
+            {part}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
 export function useMoneyAndDate() {
   const { i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
