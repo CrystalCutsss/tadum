@@ -107,7 +107,7 @@ test('лимит, отменённый до активации (client_limit_can
   await expect(homeNav(page)).toHaveCount(0);
 });
 
-test('@smoke D-102/D-104: платежи — срок прошёл выделен; история в панели; детали с «Как оплатить»', async ({ page }) => {
+test('@smoke D-102/D-104: платежи — срок прошёл выделен; карточка открывает детали с «Как оплатить»', async ({ page }) => {
   await asPersona(page, 'client_first_purchase');
   const block = page.locator('#repayments');
   await expect(block.getByRole('heading', { name: tr('en', 'home.payments.title') })).toBeVisible();
@@ -115,15 +115,10 @@ test('@smoke D-102/D-104: платежи — срок прошёл выделе�
   await expect(block.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
   await expect(block.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveAttribute('href', /wa\.me/);
   await expect(block.getByRole('listitem')).toHaveCount(3);
-  await block.getByRole('button', { name: tr('en', 'repayments.history') }).click();
-  const panel = page.getByRole('dialog', { name: tr('en', 'repayments.history') });
-  await expect(panel).toBeVisible();
-  await expect(panel.getByRole('heading', { name: tr('en', 'repayments.groups.paid') })).toBeVisible();
-  await expect(panel.getByRole('button', { name: /10,000/ })).toHaveCount(4);
-  await panel.getByRole('button', { name: /10,000/ }).first().click();
+  // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30); детали открываются нажатием на карточку взноса.
+  await expect(block.getByRole('button', { name: tr('en', 'repayments.history') })).toHaveCount(0);
+  await block.getByRole('button', { name: /10,000/ }).first().click();
   const details = page.getByRole('dialog', { name: tr('en', 'repayments.details.title') });
   // «Как оплатить» — только точка входа в WhatsApp с номером платежа (D-104).
   await expect(details.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') })).toHaveAttribute('href', /wa\.me\/.*DEAL-CFP-1-2/);
-  await details.getByRole('button', { name: tr('en', 'repayments.details.back') }).click();
-  await expect(page.getByRole('dialog', { name: tr('en', 'repayments.history') })).toBeVisible();
 });

@@ -47,34 +47,24 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openHistory = () => {
-    track('repayment_history_opened', { has_overdue: hasOverdue });
-    setView({ view: 'history' });
-  };
   const openDetails = (i: Installment) => {
     track('repayment_details_opened', { status: i.status, source: 'home' });
     setView({ view: 'details', id: i.id, from: 'home' });
   };
 
   return (
-    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 id={titleId} className="font-heading text-xl font-semibold">
-          {t('home.payments.title')}
-        </h2>
-        {schedule.installments.length > 0 ? (
-          <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={openHistory}>
-            {t('repayments.history')}
-          </Button>
-        ) : null}
-      </div>
+    <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-2xl bg-secondary p-5 md:p-6">
+      {/* Кнопки «История платежей» на главной нет (Кирилл 2026-11-30); отступ от заголовка до карточек меньше. */}
+      <h2 id={titleId} className="font-heading text-xl font-semibold">
+        {t('home.payments.title')}
+      </h2>
       {first ? (
-        // Карточки фиксированной ширины; не помещаются — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
+        // Карточки равной фиксированной ширины (Кирилл 2026-11-30); не помещаются — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
         // Отступы ленты — под тень карточки.
         <ul tabIndex={0} aria-labelledby={titleId} className="scrollbar-none md:scrollbar-thin -m-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto p-3 pb-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Featured item={first} company={company} onOpen={() => openDetails(first)} />
           {rest.map((i) => (
-            <li key={i.id} className="flex h-75 w-44 shrink-0 snap-start">
+            <li key={i.id} className="flex h-75 w-52 shrink-0 snap-start">
               <Muted item={i} onOpen={() => openDetails(i)} />
             </li>
           ))}
@@ -88,7 +78,7 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
   );
 }
 
-/** Статус словом и дата сверху, иконка статуса в углу (Кирилл 2026-11-30: иконки — под статусы). */
+/** Статус словом и дата сверху, иконка статуса в углу — квадрат, как в блоках документов (Кирилл 2026-11-30). */
 function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
   const { t } = useTranslation();
   const { shortDate } = useMoneyAndDate();
@@ -106,7 +96,7 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          'flex size-10 shrink-0 items-center justify-center rounded-lg',
           onRays ? 'bg-on-rays/15 text-on-rays' : overdue ? 'bg-status-rejected-muted text-status-rejected' : 'bg-secondary text-foreground',
         )}
       >

@@ -32,7 +32,7 @@ export function BigMoney({ value, className }: { value: string; className?: stri
     <span className={cn('flex items-start gap-1 tabular-nums', className)}>
       {value.split(NBSP).map((part) =>
         /\d/.test(part) ? (
-          <span key={part} className="text-3xl leading-none font-semibold">
+          <span key={part} className="text-3xl leading-none font-medium">
             <Ltr>{part}</Ltr>
           </span>
         ) : (

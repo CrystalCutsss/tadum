@@ -52,7 +52,8 @@ export const OverdueFirst: Story = {
       await expect(c.getByRole('link', { name: t('home.manager.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
       // Выделенный и ещё два — оплаченный на главной не показывается (D-105).
       await expect(c.getAllByRole('listitem')).toHaveLength(3);
-      await expect(c.getByRole('button', { name: t('repayments.history') })).toBeVisible();
+      // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30).
+      await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
     }
   },
 };
@@ -85,7 +86,7 @@ export const Empty: Story = {
 };
 
 export const HistoryAndDetails: Story = {
-  name: 'История платежей → детали взноса с «Как оплатить» (точка входа, D-104)',
+  name: 'Карточка взноса → детали с «Как оплатить» (точка входа, D-104)',
   loaders: [
     () => {
       const events: CapturedEvent[] = [];
@@ -96,27 +97,26 @@ export const HistoryAndDetails: Story = {
     const { events, restore } = loaded as { events: CapturedEvent[]; restore: () => void };
     const body = within(document.body);
     try {
-      const history = within(canvasElement).getByRole('button', { name: tr('repayments.history') });
+      // Нажатие на карточку (первая — выделенный просроченный взнос) открывает детали.
+      const card = within(canvasElement).getAllByRole('button', { name: new RegExp('10,000') })[0]!;
       // На телефоне шторка грузится лениво — кликаем, пока окно не откроется.
       const dialog = await waitFor(
         async () => {
-          if (!body.queryByRole('dialog')) await userEvent.click(history);
+          if (!body.queryByRole('dialog')) await userEvent.click(card);
           return body.getByRole('dialog');
         },
         { timeout: 5000 },
       );
       const d = within(dialog);
-      await expect(d.getByRole('heading', { name: tr('repayments.groups.paid') })).toBeVisible();
-      await expect(d.getAllByRole('button', { name: new RegExp('10,000') })).toHaveLength(4);
-      await userEvent.click(d.getAllByRole('button', { name: new RegExp('10,000') })[0]!);
       // «Как оплатить» — точка входа в WhatsApp с номером платежа (D-104), без реквизитов.
       const pay = await d.findByRole('link', { name: tr('repayments.how_to_pay.cta') });
       await expect(decodeURIComponent(pay.getAttribute('href') ?? '')).toContain('DEAL-1-2');
       await expect(dialog).not.toHaveTextContent(/IBAN|SA\d{20}/);
-      await expect(d.getByRole('button', { name: tr('repayments.details.back') })).toBeVisible();
+      // Открыто с главной — без «Назад к истории».
+      await expect(d.queryByRole('button', { name: tr('repayments.details.back') })).toBeNull();
       const names = events.map((e) => e.name);
-      await expect(names).toContain('repayment_history_opened');
-      await expect(events.find((e) => e.name === 'repayment_details_opened')?.props).toEqual({ status: 'overdue', source: 'history' });
+      await expect(names).not.toContain('repayment_history_opened');
+      await expect(events.find((e) => e.name === 'repayment_details_opened')?.props).toEqual({ status: 'overdue', source: 'home' });
     } finally {
       restore();
     }

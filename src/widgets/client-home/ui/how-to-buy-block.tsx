@@ -27,7 +27,7 @@ export function HowToBuyBlock({ company, usedShareBucket }: HowToBuyBlockProps) 
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-2xl bg-secondary p-5 md:p-6">
-      <h2 id={titleId} className="flex min-h-11 items-center font-heading text-xl font-semibold">
+      <h2 id={titleId} className="-mb-2 font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
       <ol className="flex flex-col gap-3">
