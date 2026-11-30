@@ -1,4 +1,4 @@
-<!-- source: Drive 1hak6FsKcJl0nzsgFuNOftO6VOeTshjSw, synced: 2026-11-29. Не редактировать — источник в Drive. -->
+<!-- source: Drive 1W-j-uVTiwI2zpHiKaD_coymCiwnFRw6a, synced: 2026-11-30. Не редактировать — источник в Drive. -->
 # Метрики и словарь событий — Tadum
 
 **Версия:** 1.1 (черновик — живой каркас) · **Дата:** 2026-11-04 · **Статус:** все вопросы закрыты (D-057…D-059).
@@ -190,7 +190,7 @@ O1 KR2  Assessed leads от малых поставщиков: 12 → 30 / 70 / 
 | `home_welcome_viewed` | показана карточка первого визита — не используется с D-105 | `{}` | SC-07 | v4 |
 | `home_welcome_dismissed` | карточка первого визита закрыта — не используется с D-105 | `{}` | SC-07 | v4 |
 | `how_to_buy_toggled` | блок «Как оформить покупку» свёрнут или развёрнут | `{ open: boolean }` | SC-07 | v4 |
-| `home_limit_switched` | на главной перелистнут лимит (D-105) | `{ position: number, count: number }` | SC-07 | v4 |
+| `home_limit_switched` | на главной перелистнут лимит (D-105) — не используется с D-107 | `{ position: number, count: number }` | SC-07 | v4 |
 | `repayments_viewed` | блок «График платежей» в области видимости (D-102) | `{ upcoming_count_bucket, has_overdue: boolean }` | SC-07 | v4 |
 | `repayment_history_opened` | открыта панель «История платежей» | `{ has_overdue: boolean }` | SC-07 | v4 |
 | `repayment_details_opened` | открыты детали взноса | `{ status: 'upcoming' \| 'overdue' \| 'paid', source: 'home' \| 'history' }` | SC-07 | v4 |
