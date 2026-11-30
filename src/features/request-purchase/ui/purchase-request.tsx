@@ -39,7 +39,7 @@ export interface PurchaseRequestProps {
   /** Название компании на языке интерфейса — в текст сообщения. */
   company: string;
   /** Вид главной кнопки: на синей карточке лимита — secondary (белая). */
-  triggerVariant?: "default" | "secondary";
+  triggerVariant?: "default" | "secondary" | "inverse";
   /** Открыть форму сразу (истории). */
   defaultOpen?: boolean;
 }

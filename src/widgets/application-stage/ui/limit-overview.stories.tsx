@@ -8,6 +8,7 @@ import { matrix } from '../../../../.storybook/decorators';
 import { setAnalyticsProviders, type CapturedEvent } from '@/shared/analytics';
 import { createI18n, formatPercent, formatTime } from '@/shared/i18n';
 import { now } from '@/shared/lib';
+import { GlassBackdrop } from '@/shared/ui';
 
 import { LimitOverview, type LimitOverviewProps } from './limit-overview';
 
@@ -22,8 +23,11 @@ const limit = (approved: number, used: number, status: 'active' | 'cancelled' = 
   used: sar(used),
   available: sar(Math.max(approved - used, 0)),
 });
+// На главной блок лежит в стеклянной карточке слайдера (A-084); в историях — статичный кадр (paused) для axe.
 const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => (
-  <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
+  <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
+    <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
+  </GlassBackdrop>
 );
 
 function panels(canvasElement: HTMLElement) {
@@ -54,7 +58,9 @@ export const Active: Story = {
       // toHaveTextContent сводит неразрывный пробел к обычному в тексте, но не в ожидании.
       await expect(el).toHaveTextContent(t('limit.used_share', { percent: formatPercent(28, lang) }).replace(/\u00a0/g, ' '));
       await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String((42_500 / 150_000) * 100));
-      await expect(c.getByText(t('limit.updated_at', { time: t('relative.minutes_ago', { count: 5 }) }))).toBeVisible();
+      // Строки «Обновлено N мин назад» нет (A-084); заголовка «Использовано» на экране нет — только для диктора.
+      await expect(c.queryByText(t('limit.updated_at', { time: t('relative.minutes_ago', { count: 5 }) }))).toBeNull();
+      await expect(c.getByText(t('limit.used'))).toHaveClass('sr-only');
       // Под суммой одна главная кнопка.
       await expect(c.getAllByRole('button')).toHaveLength(1);
       await expect(c.getByRole('button', { name: t('home.purchase.cta') })).toBeVisible();
