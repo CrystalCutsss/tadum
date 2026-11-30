@@ -8,10 +8,12 @@
 // - нет сырых цветов: цвета палитры и фона приходят пропсами (GlassBackdrop читает их из токенов --glass-*),
 //   запасные значения — нулевой THREE.Color вместо hex по умолчанию; colors и backgroundColor обязательны;
 // - указатель слушается только при interactive (у GlassBackdrop interactive выключен — решение Кирилла);
-// - frameloop: "always" только когда есть анимация (видимо, не paused, не prefers-reduced-motion, autoplay или
-//   interactive), иначе "demand" — один статичный кадр без пересчёта жидкости каждый кадр;
+// - frameloop: "always" только когда есть анимация (видимо, не paused, не prefers-reduced-motion; с жидкостью —
+//   autoplay или interactive, без жидкости — дрейф или волна пластин), иначе "demand" — один статичный кадр;
 // - powerPreference "low-power" (фон карточки, не главный экран игры);
-// - пропс wanderBand — полоса высоты, по которой бродит автопилот «жидкости» (по умолчанию как в оригинале);
+// - пропс fluid (по умолчанию true, как в оригинале): false — «жидкости» нет совсем: ни всплесков автопилота, ни
+//   реакции на указатель, симуляция не считается; остаются пластины (швы, блики, дрейф, волна). GlassBackdrop —
+//   fluid=false (решение Кирилла 2026-11-30: «убери анимацию всплесков на панелях бэкграунда»);
 // - children не рендерятся: содержимое кладёт обёртка GlassBackdrop поверх слоя;
 // - экспорт только именованный, тип пропсов внутренний (knip).
 
@@ -54,8 +56,8 @@ interface PrismaticSlatsProps {
   speed?: number;
   paused?: boolean;
   dpr?: number;
-  /** Полоса высоты автопилота жидкости, доли снизу вверх [низ, верх]; по умолчанию [0.13, 0.87] как в оригинале. */
-  wanderBand?: [number, number];
+  /** «Жидкость» за стеклом (всплески автопилота и след указателя). false — только пластины. По умолчанию true. */
+  fluid?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -551,7 +553,7 @@ interface SlatsSettings {
   speed: number;
   paused: boolean;
   reduced: boolean;
-  wanderBand: [number, number];
+  fluid: boolean;
 }
 
 interface SlatsSceneProps {
@@ -825,7 +827,7 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
     let gain = 1;
     let targetX = motion.lastX;
     let targetY = motion.lastY;
-    if (s.interactive && input.inside && input.moved !== motion.lastMoved) {
+    if (s.fluid && s.interactive && input.inside && input.moved !== motion.lastMoved) {
       motion.lastMoved = input.moved;
       motion.idle = 0;
       targetX = input.x;
@@ -839,14 +841,11 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
     } else {
       motion.idle += dt;
     }
-    if (!active && s.autoplay && animate && motion.idle > 1.6) {
+    if (!active && s.autoplay && s.fluid && animate && motion.idle > 1.6) {
       motion.wander += step;
       const w = motion.wander * 0.32;
       targetX = 0.5 + 0.34 * Math.sin(w * 1.3 + 0.4) + 0.08 * Math.sin(w * 3.1);
-      // Tadum: высота — в полосе wanderBand (в оригинале 0.13…0.87 — тот же ход, масштабированный в полосу).
-      const [low, high] = s.wanderBand;
-      const wave = (0.3 * Math.sin(w * 0.9 + 1.7) + 0.07 * Math.cos(w * 2.3)) / 0.74 + 0.5;
-      targetY = low + (high - low) * wave;
+      targetY = 0.5 + 0.3 * Math.sin(w * 0.9 + 1.7) + 0.07 * Math.cos(w * 2.3);
       gain = 0.75;
       active = true;
       if (!motion.hasLast) {
@@ -916,7 +915,8 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
       motion.lastY = targetY;
     }
 
-    if (flowDt > 0) {
+    // Tadum: без жидкости симуляция не считается — краска остаётся нулевой (текстура цели обнулена при создании).
+    if (flowDt > 0 && s.fluid) {
       const curlStrength = clamp(s.swirl, 0, 60);
       if (curlStrength > 0) {
         passes.curl.uniforms.uVelocity.value = fluid.velocity.read.texture;
@@ -1045,7 +1045,7 @@ export const PrismaticSlats = ({
   speed = 1,
   paused = false,
   dpr = 1.5,
-  wanderBand = [0.13, 0.87],
+  fluid = true,
   className,
   style,
 }: PrismaticSlatsProps) => {
@@ -1093,9 +1093,10 @@ export const PrismaticSlats = ({
     speed,
     paused,
     reduced: reducedMotion,
-    wanderBand,
+    fluid,
   };
-  const running = visible && !paused && !reducedMotion && speed > 0 && (autoplay || interactive);
+  const moving = fluid ? autoplay || interactive : drift !== 0 || wave > 0;
+  const running = visible && !paused && !reducedMotion && speed > 0 && moving;
 
   useEffect(() => {
     const node = rootRef.current;
@@ -1110,7 +1111,7 @@ export const PrismaticSlats = ({
 
   useEffect(() => {
     const node = rootRef.current;
-    if (!node || !interactive) return;
+    if (!node || !interactive || !fluid) return;
     const move = (event: PointerEvent) => {
       const box = node.getBoundingClientRect();
       const state = pointerRef.current;
@@ -1137,7 +1138,7 @@ export const PrismaticSlats = ({
       node.removeEventListener("pointercancel", leave);
       node.removeEventListener("pointerup", leave);
     };
-  }, [interactive]);
+  }, [interactive, fluid]);
 
   return (
     <div

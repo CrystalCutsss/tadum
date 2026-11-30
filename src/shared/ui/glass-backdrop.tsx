@@ -8,9 +8,10 @@ import { Direction } from "radix-ui"
 //    текстуры его шейдера. Видно всегда; без WebGL2, до загрузки three.js и при ошибке — это весь фон.
 // 2. Рифлёное стекло — React Bits Pro «Prismatic Slats» (prismatic-slats.tsx, three.js + @react-three/fiber),
 //    грузится лениво (React.lazy) только при WebGL2: в первый чанк не попадает. Фон слоя прозрачный —
-//    поверх неба ложатся блики и тени пластин и «жидкость» кобальт/лёд (цвета — токены --glass-cobalt,
-//    --glass-ice, читаются через getComputedStyle). На указатель не реагирует (interactive=false, решение
-//    Кирилла), анимация — только автопилот: дрейф пластин и течение жидкости, медленнее оригинала.
+//    поверх неба ложатся только швы и блики пластин. «Жидкости» за стеклом нет (fluid=false, решение Кирилла
+//    2026-11-30: «убери анимацию всплесков на панелях бэкграунда»): ни всплесков автопилота, ни следов; на
+//    указатель не реагирует (interactive=false). Анимация — медленный дрейф пластин и лёгкая волна их краёв.
+//    Цвета палитры (--glass-cobalt, --glass-ice) компонент требует пропсом, без жидкости они не рисуются.
 //    prefers-reduced-motion — один статичный кадр (компонент сам); вне экрана — пауза (IntersectionObserver
 //    в компоненте); скрытая вкладка — rAF не идёт; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
@@ -136,12 +137,8 @@ function GlassBackdrop({ as: Tag = "div", dir, paused = false, className, childr
                 highlight={0.35}
                 highlightSoftness={0.35}
                 lightAngle={-90}
-                radius={10}
-                momentum={14}
-                intensity={1.4}
-                trail={2.5}
-                wanderBand={[0, 0.3]}
-                autoplay
+                fluid={false}
+                autoplay={false}
                 interactive={false}
                 grain={0.04}
                 speed={0.6}

@@ -45,8 +45,8 @@ function LimitContent() {
 }
 
 /**
- * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2. На указатель
- * не реагирует. Одинаково тёмная в светлой и тёмной теме; в RTL пластины и пятна зеркалятся.
+ * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2: швы и блики
+ * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; в RTL пластины и пятна зеркалятся.
  */
 export const Default: Story = {
   render: () => (
@@ -69,19 +69,19 @@ export const Default: Story = {
   },
 };
 
-/** Широкая карточка ≈ 900 × 340 (десктоп). */
+/** Широкая карточка ≈ 896 × 300 (десктоп, блок лимита на главной). */
 export const Wide: Story = {
   render: () => (
-    <GlassBackdrop className="h-85 w-full max-w-225 p-8">
+    <GlassBackdrop className="h-75 w-full max-w-224 p-8">
       <LimitContent />
     </GlassBackdrop>
   ),
 };
 
-/** Карточка телефона ≈ 360 × 420. */
+/** Карточка телефона ≈ 360 × 380. */
 export const Phone: Story = {
   render: () => (
-    <GlassBackdrop className="h-105 w-90 p-5">
+    <GlassBackdrop className="h-95 w-90 p-5">
       <LimitContent />
     </GlassBackdrop>
   ),
