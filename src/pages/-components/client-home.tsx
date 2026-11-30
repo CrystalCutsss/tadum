@@ -8,14 +8,14 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { applicationQuery, companyQuery, statusMemory } from '@/entities/application';
-import { dealsQuery, homeLimits, limitsQuery } from '@/entities/limit';
+import { homeLimits, limitsQuery } from '@/entities/limit';
 import { repaymentScheduleQuery } from '@/entities/repayment';
 import { track, usedShareBucket } from '@/shared/analytics';
 import { useStatusPolling, type ClientStatus } from '@/shared/api';
 import { Button, GlassBackdrop, Skeleton, toast } from '@/shared/ui';
 import { LimitOverview } from '@/widgets/application-stage';
 import { LoadError } from '@/widgets/cabinet-shell';
-import { PurchasesBlock } from '@/widgets/client-home';
+import { HowToBuyBlock } from '@/widgets/client-home';
 import { RepaymentsCard } from '@/widgets/repayment-schedule';
 import { SupportBar } from '@/widgets/support-bar';
 
@@ -42,7 +42,6 @@ export function ClientHome() {
   const { t, i18n } = useTranslation();
   const app = useStatusPolling(applicationQuery);
   const limits = useStatusPolling(limitsQuery);
-  const deals = useStatusPolling(dealsQuery);
   const company = useQuery(companyQuery);
   const repayments = useStatusPolling(repaymentScheduleQuery);
   const status = app.data?.client_status;
@@ -83,7 +82,6 @@ export function ClientHome() {
   if (!lim) return <Navigate to="/c/documents" replace />;
 
   const companyName = (i18n.language === 'ar' ? company.data?.name_ar : undefined) ?? company.data?.name ?? '';
-  const limitDeals = (deals.data ?? []).filter((d) => d.application_id === lim.application_id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -91,8 +89,8 @@ export function ClientHome() {
       <GlassBackdrop className="flex flex-col p-6 sm:p-8">
         <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
       </GlassBackdrop>
-      {/* «Платежи» — общие для всех лимитов, «Покупки» — текущего лимита (D-105); платежи первыми, без карточек-обёрток,
-          отступ от лимита больше (Кирилл 2026-11-30); равной ширины, на телефоне друг под другом. */}
+      {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
+          карточками, равной ширины, на телефоне друг под другом. */}
       <div className="mt-4 grid gap-10 md:grid-cols-2 md:gap-6">
         {repayments.data ? (
           <RepaymentsCard schedule={repayments.data} company={companyName} />
@@ -106,7 +104,8 @@ export function ClientHome() {
         ) : (
           <Skeleton className="h-48 w-full rounded-xl" />
         )}
-        {deals.data ? <PurchasesBlock deals={limitDeals} /> : <Skeleton className="h-48 w-full rounded-xl" />}
+        {/* Вместо «Покупок» — инструкция «Как оформить покупку» (Кирилл 2026-11-30, A-086). */}
+        <HowToBuyBlock company={companyName} usedShareBucket={usedShareBucket(lim.used, lim.approved)} />
       </div>
     </div>
   );

@@ -33,9 +33,10 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
   // Один лимит — без слайдера; покупка в работе; платежей ещё нет (D-105).
   await expect(main.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: tr('en', 'home.purchases.title') })).toBeVisible();
-  const purchases = main.getByRole('heading', { name: tr('en', 'home.purchases.title') }).locator('xpath=ancestor::section[1]');
-  await expect(purchases.getByRole('listitem')).toHaveText([new RegExp(tr('en', 'home.purchases.status.approved'))]);
+  // Вместо «Покупок» — инструкция «Как оформить покупку»: два шага и «Написать нам» с готовым текстом (A-086).
+  const howTo = main.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') }).locator('xpath=ancestor::section[1]');
+  await expect(howTo.getByRole('listitem')).toHaveCount(2);
+  await expect(howTo.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveAttribute('href', /wa\.me/);
   await expect(main.getByText(tr('en', 'home.payments.empty'))).toBeVisible();
   await expect(main.getByRole('link', { name: tr('en', 'home.docs_link') })).toHaveCount(0);
   await openSidebar(page, 'en');
@@ -85,7 +86,7 @@ test('@smoke форма покупки: ошибки блокируют отпр
   );
 });
 
-test('@smoke D-105, A-084: два лимита — показан лимит текущей заявки и его покупки, платежи общие', async ({ page }) => {
+test('@smoke D-105, A-084: два лимита — показан лимит текущей заявки, платежи общие, инструкция покупки', async ({ page }) => {
   await asPersona(page, 'client_repaying');
   await expect(limitHeading(page)).toBeVisible();
   // Слайдер убран (Кирилл 2026-11-30): одна карточка — лимит последней заявки (100,000, использовано 45,000).
@@ -93,8 +94,7 @@ test('@smoke D-105, A-084: два лимита — показан лимит т�
   const main = page.getByRole('main');
   await expect(main).toContainText('55,000');
   await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
-  const purchases = page.getByRole('heading', { name: tr('en', 'home.purchases.title') }).locator('xpath=ancestor::section[1]');
-  await expect(purchases.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') })).toBeVisible();
   const payments = page.locator('#repayments');
   await expect(payments.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
   await expect(payments.getByRole('listitem')).toHaveCount(3);

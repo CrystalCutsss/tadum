@@ -1,2 +1,2 @@
-// Публичный API виджета client-home: блок «Покупки» главной активного клиента (D-105, бриф TD-002 §12b).
-export { PurchasesBlock } from './ui/purchases-block';
+// Публичный API виджета client-home: блок «Как оформить покупку» главной активного клиента (A-086).
+export { HowToBuyBlock, type HowToBuyBlockProps } from './ui/how-to-buy-block';

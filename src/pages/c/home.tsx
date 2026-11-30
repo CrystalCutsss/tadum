@@ -4,7 +4,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { applicationQuery, companyQuery } from '@/entities/application';
-import { dealsQuery, homeLimits, limitsQuery } from '@/entities/limit';
+import { homeLimits, limitsQuery } from '@/entities/limit';
 import { repaymentScheduleQuery } from '@/entities/repayment';
 import { ROUTES } from '@/shared/config';
 
@@ -15,7 +15,6 @@ export const Route = createFileRoute('/c/home')({
     void queryClient.prefetchQuery(applicationQuery);
     void queryClient.prefetchQuery(companyQuery);
     void queryClient.prefetchQuery(repaymentScheduleQuery);
-    void queryClient.prefetchQuery(dealsQuery);
     // Главная — если хотя бы один лимит компании активен (D-105). Ошибка лимитов — не редирект: экран покажет «Повторить».
     const limits = await queryClient.ensureQueryData(limitsQuery).catch(() => undefined);
     if (limits !== undefined && homeLimits(limits).length === 0) {
