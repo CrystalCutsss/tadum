@@ -32,12 +32,12 @@ export function HowToBuyBlock({ company, usedShareBucket }: HowToBuyBlockProps) 
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
-      {/* Шаги — одним белым блоком с разделителями; высота блока на компьютере равна высоте карточек платежей, кнопка внизу —
+      {/* Шаги — одним белым блоком, между шагами только отступы; высота блока на компьютере равна высоте карточек платежей, кнопка внизу —
           на одной линии с кнопкой выделенной карточки (Кирилл 2026-11-30). */}
       <div className="flex min-h-75 flex-1 flex-col rounded-xl bg-card p-4 text-card-foreground">
-        <ol className="flex flex-col divide-y">
+        <ol className="flex flex-col gap-5">
           {STEPS.map((s) => (
-            <li key={s.title} className="flex items-start gap-3 py-4 first:pt-0">
+            <li key={s.title} className="flex items-start gap-3">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-status-received">
                 <Icon icon={s.icon} />
               </span>
