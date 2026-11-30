@@ -17,7 +17,8 @@ import { GlBoundary, hasWebgl2, readTokenColors } from "./gl-support"
 // 3. Содержимое (children) — поверх. Текст — text-on-rays / text-on-rays-muted, кнопка — variant="inverse".
 // Лучи видны от самого верха, как в оригинале React Bits, без подложки под верхней строкой (Кирилл 2026-11-30:
 // «до самого верха без обрезки», «убрать тёмную прозрачную подложку сверху»): ярче всего на ≈ 15–35 % высоты,
-// к ≈ 65 % гаснут. Контраст текста сверху ниже AA (замер — docs/design/02-design-system.md), решение — за Кириллом.
+// к ≈ 65 % гаснут. Чтобы ядра лучей не уходили в белое, лучи приглушены в самом шейдере (brightness 0.4, bloom 1 —
+// решение Кирилла 2026-11-30 «приглушить лучи»): белый текст сверху ≥ 4.5:1 (замер — docs/design/02-design-system.md).
 // Карточка рассчитана на ≈ 210 × 300.
 
 type RaysCardTag = "div" | "article" | "section" | "li"
@@ -37,6 +38,8 @@ const BlurredRays = /* @__PURE__ */ lazy(() => import("./blurred-rays").then((mo
 
 // Геометрия и свет лучей (цвета — из токенов). Подобраны под карточку ≈ 210 × 300: виньетка (verticalOffset,
 // vignetteTop/Bottom) держит лучи от верхнего края до ≈ 65 % высоты; speed и flickerRate — умолчания оригинала.
+// brightness 0.4 и bloom 1 (в оригинале 2 и 4) — минимальное приглушение, при котором белый текст сверху держит
+// AA: при 0.42 — 4.79:1 в худшем кадре, при 0.45 — 4.36:1. Повышать — только с новым замером.
 // Менять геометрию — перемерять зоны текста (docs/design/02-design-system.md).
 const RAYS = {
   rayCount: 22,
@@ -49,8 +52,8 @@ const RAYS = {
   vignetteBottom: 0.95,
   vignetteLeft: 3,
   vignetteRight: 3,
-  bloom: 3,
-  brightness: 1.9,
+  bloom: 1,
+  brightness: 0.4,
   speed: 0.5,
   flickerRate: 1,
 } as const

@@ -34,9 +34,9 @@ function PaymentCard({ tone, due, paused }: { tone: RaysCardTone; due: string; p
           <p className="text-sm font-medium text-on-rays">
             <T k={overdue ? 'home.payments.status.overdue' : 'home.payments.status.upcoming'} />
           </p>
-          <p className="text-sm text-on-rays-muted">{formatDateShort(due, lang, TODAY)}</p>
+          <p className="text-sm text-on-rays">{formatDateShort(due, lang, TODAY)}</p>
         </div>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-on-rays/15 text-on-rays">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-on-rays/10 text-on-rays">
           <Icon icon={overdue ? RiErrorWarningLine : RiTimeLine} className="size-4" />
         </span>
       </div>

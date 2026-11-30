@@ -144,12 +144,12 @@ export const REQUIRED = [
       { fg: '--primary-inverse', ...surface, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
     ])
   ),
-  // RaysCard (2026-11-30, активный платёж): белый текст и белый 75 %. Низ (сумма, кнопка): слой шейдера приглушён
-  // маской --rays-mask-bottom*, по замеру кадров (docs/design/02-design-system.md) яркость фона ≤ 0.073 — моделируется
-  // светлым лучом тона 45 % на поверхности (≈ 0.10). Верх (статус, дата): подложки нет (Кирилл 2026-11-30: «убрать
-  // тёмную прозрачную подложку сверху»), текст лежит прямо на лучах; ядро луча моделируется цветом луча тона без
-  // прозрачности (замер кадров ещё жёстче: ядро с bloom доходит до белого, яркость 1.0). Эти пары НЕ проходят AA —
-  // решение (приглушить лучи, сдвинуть текст или принять исключение) за Кириллом; в ACCEPTED не перенесены.
+  // RaysCard (2026-11-30, активный платёж). Низ (сумма, кнопка): слой шейдера приглушён маской --rays-mask-bottom*;
+  // белый и белый 75 % (знак валюты) — на поверхности и под светлым лучом тона 45 % (яркость ≈ 0.10, замер ≤ 0.02).
+  // Верх (статус, дата — обе белые, иконка — белая на bg-on-rays/10): подложки нет (Кирилл 2026-11-30), лучи
+  // приглушены в самом шейдере (brightness 0.4, bloom 1 — решение Кирилла «приглушить лучи»). Замер кадров
+  // (docs/design/02-design-system.md): яркость фона сверху ≤ 0.154 (brand) / 0.127 (overdue) — моделируется лучом тона
+  // 60 % на поверхности (0.167 / 0.132). Белый 75 % сверху не используется.
   // Белая кнопка inverse и обводка фокуса (--on-rays) видны на поверхности (1.4.11).
   ...[
     ['--rays-surface', '--rays-brand-2'],
@@ -163,8 +163,15 @@ export const REQUIRED = [
       { fg: '--on-rays-muted', ...layer, min: 4.5, what: `вторичный текст на RaysCard: ${where}` },
       { fg: '--primary-inverse', ...layer, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
     ]),
-    { fg: '--on-rays', on: [surface], bg: ray, min: 4.5, what: `статус на RaysCard: ядро луча ${ray} (верх, без подложки)` },
-    { fg: '--on-rays-muted', on: [surface], bg: ray, min: 4.5, what: `дата на RaysCard: ядро луча ${ray} (верх, без подложки)` },
+    { fg: '--on-rays', on: [surface], bg: ray, bgOpacity: 0.6, min: 4.5, what: `статус и дата на RaysCard: луч ${ray} 60 % (верх, без подложки)` },
+    {
+      fg: '--on-rays',
+      on: [surface, [ray, 0.6]],
+      bg: '--on-rays',
+      bgOpacity: 0.1,
+      min: 3,
+      what: `иконка статуса на bg-on-rays/10 поверх луча ${ray} 60 % (верх, 1.4.11)`,
+    },
   ]),
   // Плитка Tile (2026-11-30): основной и вторичный текст и цвет статуса StatusLabel на заливке и на наведении.
   ...['--tile', '--tile-hover'].flatMap((bg) =>
@@ -204,7 +211,8 @@ export function check(themes, pairs) {
     const page = color(vars, '--background');
     for (const p of pairs) {
       // on — слои поверхности под парой, снизу вверх, поверх фона страницы.
-      const surface = (p.on ?? []).reduce((acc, name) => color(vars, name, acc), page);
+      // Слой — имя токена или [имя, непрозрачность].
+      const surface = (p.on ?? []).reduce((acc, layer) => (Array.isArray(layer) ? color(vars, layer[0], acc, layer[1]) : color(vars, layer, acc)), page);
       const bg = color(vars, p.bg, surface, p.bgOpacity);
       const fg = color(vars, p.fg, bg);
       const ratio = wcagContrast(fg, bg);
