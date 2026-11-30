@@ -10,7 +10,7 @@ import { createI18n, formatPercent, formatTime } from '@/shared/i18n';
 import { now } from '@/shared/lib';
 import { GlassBackdrop } from '@/shared/ui';
 
-import { LimitActions, LimitOverview, type LimitOverviewProps } from './limit-overview';
+import { LimitOverview, type LimitOverviewProps } from './limit-overview';
 
 const meta = { title: 'widgets/ApplicationStage/LimitOverview', ...matrix } satisfies Meta;
 export default meta;
@@ -23,14 +23,11 @@ const limit = (approved: number, used: number, status: 'active' | 'cancelled' = 
   used: sar(used),
   available: sar(Math.max(approved - used, 0)),
 });
-// На главной блок лежит в стеклянной карточке слайдера (A-084), кнопка — под карточкой; фон — статичный кадр для axe.
+// На главной блок лежит в стеклянной карточке слайдера (A-084), кнопка — внутри; фон — статичный кадр для axe.
 const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => (
-  <div className="flex flex-col gap-4">
-    <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
-      <LimitOverview updatedAt={now() - 5 * 60_000} {...props} />
-    </GlassBackdrop>
-    <LimitActions limit={props.limit} company="Ufuq Office Furniture" />
-  </div>
+  <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
+    <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
+  </GlassBackdrop>
 );
 
 function panels(canvasElement: HTMLElement) {

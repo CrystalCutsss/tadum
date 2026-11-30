@@ -35,19 +35,21 @@ export const NoPurchasesYet: Story = {
     await expect(c.getByRole('heading', { name: tr('home.purchases.title') })).toBeVisible();
     await expect(c.getByText(tr('home.purchases.stage.approved'))).toBeVisible();
     await waitFor(() => expect(c.getByText(tr('home.payments.empty'))).toBeVisible());
-    // Один лимит — без слайдера; ни карточки первого визита, ни «Договор и документы» (D-105).
+    // Ни слайдера (убран, A-084), ни карточки первого визита, ни «Договор и документы» (D-105).
     await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
     await expect(c.queryByRole('link', { name: tr('home.docs_link') })).toBeNull();
   },
 };
 
 export const TwoLimits: Story = {
-  name: 'client_repaying — два лимита: слайдер, покупки текущего лимита, платежи общие',
+  name: 'client_repaying — два лимита: показан лимит текущей заявки, его покупки, платежи общие',
   loaders: [async () => ({ api: await signedIn('client_repaying') })],
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await waitFor(() => expect(c.getByRole('region', { name: tr('home.limit.slides') })).toBeVisible());
-    await expect(c.getAllByRole('button', { name: tr('home.limit.position', { position: 2, total: 2 }) })[0]).toHaveAttribute('aria-current', 'true');
+    // Слайдер убран (A-084): одна карточка — лимит текущей (второй) заявки, доступно 55,000.
+    await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
+    await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
+    await expect(canvasElement).toHaveTextContent('55,000');
     // Покупки текущего (второго) лимита: две сделки.
     const purchases = c.getByRole('heading', { name: tr('home.purchases.title') }).closest('section')!;
     await expect(within(purchases).getAllByRole('listitem')).toHaveLength(2);

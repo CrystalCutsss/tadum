@@ -85,22 +85,18 @@ test('@smoke форма покупки: ошибки блокируют отпр
   );
 });
 
-test('@smoke D-105: два лимита — слайдер на текущем, покупки меняются при листании, платежи общие', async ({ page }) => {
+test('@smoke D-105, A-084: два лимита — показан лимит текущей заявки и его покупки, платежи общие', async ({ page }) => {
   await asPersona(page, 'client_repaying');
-  const slider = page.getByRole('region', { name: tr('en', 'home.limit.slides') });
-  await expect(slider).toBeVisible();
-  const dot = (n: number) => page.getByRole('button', { name: tr('en', 'home.limit.position', { position: n, total: 2 }) }).last();
-  await expect(dot(2)).toHaveAttribute('aria-current', 'true');
+  await expect(limitHeading(page)).toBeVisible();
+  // Слайдер убран (Кирилл 2026-11-30): одна карточка — лимит последней заявки (100,000, использовано 45,000).
+  await expect(page.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('55,000');
+  await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
   const purchases = page.getByRole('heading', { name: tr('en', 'home.purchases.title') }).locator('xpath=ancestor::section[1]');
   await expect(purchases.getByRole('listitem')).toHaveCount(2);
   const payments = page.locator('#repayments');
   await expect(payments.getByText(tr('en', 'repayments.overdue')).first()).toBeVisible();
-  await expect(payments.getByRole('listitem')).toHaveCount(3);
-  await dot(1).click();
-  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
-  // Первый лимит: одна покупка, платежи те же.
-  await expect(purchases.getByRole('listitem')).toHaveCount(1);
-  await expect(purchases).toContainText('Al Noor Trading');
   await expect(payments.getByRole('listitem')).toHaveCount(3);
 });
 
