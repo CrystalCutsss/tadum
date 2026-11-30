@@ -318,7 +318,7 @@
      0.16, между --glass-sky-2 и --glass-sky-3. Лучи brand — кобальт и лёд палитры сайта (как у GlassBackdrop).
      overdue — та же карточка в тёплом: почти чёрный тона 37 (как --spotlight-overdue), лучи — --spotlight-overdue
      и светлый красно-оранжевый того же семейства (тон 45, как --status-rejected). Лучи идут от верха
-     карточки до ≈ 65 % высоты; под верхней строкой (статус, дата) и под суммой с кнопкой — скрим --rays-scrim-* (ниже); замер кадров и пары
+     карточки до ≈ 65 % высоты, без подложки сверху; под суммой с кнопкой слой шейдера приглушён маской --rays-mask-bottom* (ниже); замер кадров и пары
      check:contrast — docs/design/02-design-system.md. Текст — белый (--on-rays) и белый 75 % (--on-rays-muted). */
   --rays-surface: oklch(0.16 0.035 265);
   --rays-surface-overdue: oklch(0.17 0.035 37);
@@ -330,20 +330,11 @@
   --rays-border: oklch(1 0 0 / 8%);
   /* Размытие статичных лучей (запасной CSS-кадр без WebGL2 и пока грузится three.js). */
   --rays-blur: 0.75rem;
-  /* Скрим RaysCard (2026-11-30, лучи до самого верха). Верх: цвет поверхности плотностью --rays-scrim-top до
-     --rays-scrim-top-end высоты, сходит на нет к --rays-scrim-top-fade; по ширине — полная плотность до
-     --rays-scrim-side-end от начала строки, к --rays-scrim-side-fade остаётся доля --rays-scrim-side (у иконки лучи
-     видны до верха). Низ: слой шейдера виден полностью до --rays-scrim-bottom-start, к --rays-scrim-bottom-end —
-     на --rays-scrim-bottom. Замер — 02-design-system. */
-  --rays-scrim-top: 78%;
-  --rays-scrim-top-end: 22%;
-  --rays-scrim-top-fade: 34%;
-  --rays-scrim-side: 40%;
-  --rays-scrim-side-end: 55%;
-  --rays-scrim-side-fade: 90%;
-  --rays-scrim-bottom: 50%;
-  --rays-scrim-bottom-start: 58%;
-  --rays-scrim-bottom-end: 72%;
+  /* Маска слоя шейдера RaysCard к низу (сумма, кнопка): лучи видны полностью до --rays-mask-bottom-start высоты,
+     к --rays-mask-bottom-end и ниже — на --rays-mask-bottom. Подложки сверху нет (Кирилл 2026-11-30). */
+  --rays-mask-bottom: 50%;
+  --rays-mask-bottom-start: 58%;
+  --rays-mask-bottom-end: 72%;
   --on-rays: oklch(1 0 0);
   --on-rays-muted: oklch(1 0 0 / 75%);
 }

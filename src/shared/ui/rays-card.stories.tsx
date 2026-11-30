@@ -20,8 +20,8 @@ const TODAY = '2026-11-30T09:00:00Z';
 
 /**
  * Карточка активного платежа ≈ 210 × 300: сверху статус и дата, в углу круглая иконка статуса, внизу сумма
- * и белая кнопка. Лучи идут от самого верха до ≈ 65 % высоты; под статусом и датой — скрим цвета поверхности
- * (у иконки слабее), к сумме и кнопке слой шейдера приглушён маской.
+ * и белая кнопка. Лучи идут от самого верха до ≈ 65 % высоты, без подложки под статусом и датой; к сумме
+ * и кнопке слой шейдера приглушён маской.
  */
 function PaymentCard({ tone, due, paused }: { tone: RaysCardTone; due: string; paused?: boolean }) {
   const { i18n } = useTranslation();
@@ -71,9 +71,9 @@ export const Default: Story = {
     await expect(getComputedStyle(brand!).backgroundColor).toBe(getComputedStyle(darkBrand!).backgroundColor);
     await expect(getComputedStyle(brand!).backgroundColor).not.toBe(getComputedStyle(overdue!).backgroundColor);
     await expect(getComputedStyle(brand!).overflow).toBe('hidden');
-    // Без тени (Кирилл 2026-11-30); скрим верхней строки — градиент ::after, у слоя шейдера — маска к низу.
+    // Без тени и без подложки сверху (Кирилл 2026-11-30): ::after не рисуется; у слоя шейдера — только маска к низу.
     await expect(getComputedStyle(brand!).boxShadow).toBe('none');
-    await expect(getComputedStyle(brand!, '::after').backgroundImage).toContain('linear-gradient');
+    await expect(getComputedStyle(brand!, '::after').content).toBe('none');
     await expect(getComputedStyle(brand!.querySelector('[data-slot="rays-card-gl"]')!).maskImage).toContain('linear-gradient');
     // Статичные лучи (CSS) видны всегда, пока шейдер не нарисовал кадр.
     await expect(getComputedStyle(brand!, '::before').backgroundImage).toContain('repeating-linear-gradient');

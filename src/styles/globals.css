@@ -505,16 +505,15 @@
    (overdue — --rays-surface-overdue), одинаковая в обеих темах; лёгкий бордер, скругление как у Card, без тени (Кирилл 2026-11-30).
    Слои снизу вверх: ::before — статичные размытые лучи (запасной кадр без WebGL2 и пока грузится three.js;
    вертикальные полосы цветов тона от верха карточки до ≈ 65 % высоты — как у шейдера), затем
-   WebGL-слой [data-slot=rays-card-gl] (BlurredRays, лениво; к низу приглушён маской), затем ::after — скрим
-   верхней строки, затем содержимое. Лучи идут до самого верха (правка Кирилла 2026-11-30), контраст белого текста
-   ≥ 4.5:1 держат скрим и маска (--rays-scrim-*, замер — docs/design/02-design-system.md). Когда шейдер нарисовал
+   WebGL-слой [data-slot=rays-card-gl] (BlurredRays, лениво; к низу под суммой и кнопкой приглушён маской
+   --rays-mask-bottom*), затем содержимое. Лучи видны до самого верха, без подложки под верхней строкой (Кирилл
+   2026-11-30: «убрать тёмную прозрачную подложку сверху»); замер контраста — docs/design/02-design-system.md. Когда шейдер нарисовал
    первый кадр, компонент ставит data-live, и статичные лучи гаснут. Цвета лучей тона — --rays-1 / --rays-2 (их же
    компонент передаёт шейдеру). Текст — text-on-rays / text-on-rays-muted. */
 @utility rays-card {
   @apply rounded-2xl;
   --rays-1: var(--rays-brand-1);
   --rays-2: var(--rays-brand-2);
-  --rays-bg: var(--rays-surface);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -524,7 +523,6 @@
   &[data-tone='overdue'] {
     --rays-1: var(--rays-overdue-1);
     --rays-2: var(--rays-overdue-2);
-    --rays-bg: var(--rays-surface-overdue);
     background-color: var(--rays-surface-overdue);
   }
   &::before {
@@ -558,33 +556,9 @@
     pointer-events: none;
     mask-image: linear-gradient(
       to bottom,
-      var(--mask-solid) var(--rays-scrim-bottom-start),
-      color-mix(in srgb, var(--mask-solid) var(--rays-scrim-bottom), transparent) var(--rays-scrim-bottom-end)
+      var(--mask-solid) var(--rays-mask-bottom-start),
+      color-mix(in srgb, var(--mask-solid) var(--rays-mask-bottom), transparent) var(--rays-mask-bottom-end)
     );
-  }
-  /* Скрим верхней строки: цвет поверхности, плотный под статусом и датой (начало строки), к концу строки (круглая
-     иконка) слабее — там лучи видны до самого верха. Направление маски — по dir. */
-  &::after {
-    --rays-scrim-angle: 90deg;
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--rays-bg) var(--rays-scrim-top), transparent) 0%,
-      color-mix(in oklab, var(--rays-bg) var(--rays-scrim-top), transparent) var(--rays-scrim-top-end),
-      transparent var(--rays-scrim-top-fade)
-    );
-    mask-image: linear-gradient(
-      var(--rays-scrim-angle),
-      var(--mask-solid) var(--rays-scrim-side-end),
-      color-mix(in srgb, var(--mask-solid) var(--rays-scrim-side), transparent) var(--rays-scrim-side-fade)
-    );
-  }
-  &:dir(rtl)::after {
-    --rays-scrim-angle: 270deg;
   }
   /* Фокус на тёмной карточке: кольцо пресета ring/50 не видно — сплошная белая обводка со смещением. */
   & :focus-visible {
