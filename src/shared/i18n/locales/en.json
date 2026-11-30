@@ -293,6 +293,10 @@
     },
     "payments": {
       "empty": "Your payments will appear once we pay your supplier for your purchase",
+      "status": {
+        "overdue": "Overdue",
+        "upcoming": "Upcoming"
+      },
       "title": "Payments"
     },
     "purchase": {
@@ -312,12 +316,20 @@
       "empty_title": "No purchases yet. Here's how to make one",
       "outstanding": "{amount} left to pay",
       "paid_on": "Paid to supplier on {date}",
+      "paid_on_short": "Paid on {date}",
       "stage": {
         "approved": "Approved",
         "cancelled": "Cancelled",
         "payment_done": "Paid to supplier",
         "quotation": "Quotation received",
         "repaid": "Fully repaid"
+      },
+      "status": {
+        "approved": "Approved",
+        "cancelled": "Cancelled",
+        "quotation": "Quotation",
+        "repaid": "Repaid",
+        "repaying": "Repaying"
       },
       "title": "Purchases"
     },
