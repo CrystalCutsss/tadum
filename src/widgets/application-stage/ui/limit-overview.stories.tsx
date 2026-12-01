@@ -23,9 +23,9 @@ const limit = (approved: number, used: number, status: 'active' | 'cancelled' = 
   used: sar(used),
   available: sar(Math.max(approved - used, 0)),
 });
-// На главной блок лежит в стеклянной карточке слайдера (A-084), кнопка — внутри; фон — статичный кадр для axe.
+// На главной блок лежит в стеклянной карточке (A-084, фон — градиент GlassBackdrop), кнопка — внутри.
 const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => (
-  <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
+  <GlassBackdrop className="flex flex-col p-6 sm:p-8">
     <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
   </GlassBackdrop>
 );

@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from "react"
 
-// Общее для поверхностей с ленивым WebGL-слоем (GlassBackdrop, RaysCard): проверка WebGL2, перевод цвета
+// Общее для поверхностей с ленивым WebGL-слоем (RaysCard; GlassBackdrop с 2026-12-01 — только CSS-градиент): проверка WebGL2, перевод цвета
 // токена в #rrggbb для three.js и граница ошибок слоя. Модуль лёгкий (без three.js), в index.ts среза не входит.
 
 let webgl2: boolean | undefined

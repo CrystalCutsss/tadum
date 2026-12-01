@@ -372,14 +372,11 @@
   }
 }
 
-/* Стеклянная поверхность GlassBackdrop (решение Кирилла 2026-11-30): фон как у хэдера tadum.sa. Слой неба —
-   палитра сайта (--glass-*, tokens.css), геометрия — как у фоновой текстуры шейдера сайта: вертикальный
-   градиент со стопами 22/40/57/74/89/100 %, три эллипса: два одинаковых пятна активного кобальта у обоих нижних
-   краёв на 80 % высоты (Кирилл 2026-11-30: «края градиента … одинаковым активным синим», вместо льда справа) и
-   белое свечение под низом по центру. Он же — запасной вариант без WebGL2 и пока грузится three.js.
-   Поверх неба — WebGL-слой [data-slot=glass-backdrop-gl] (PrismaticSlats: рифлёное стекло — швы и блики
-   пластин, без «жидкости»), прозрачный вне пластин; содержимое — над ним (isolate + z-index −1 у слоя).
-   Небо симметрично, поэтому в LTR и RTL одинаково; зеркалится только наклон пластин. Текст — --on-glass / --on-glass-muted. */
+/* Стеклянная поверхность GlassBackdrop (решение Кирилла 2026-11-30, с 2026-12-01 — только градиент: «убери вообще
+   анимацию и панели, оставь только градиент»). Небо — ровно makeBackdrop() прототипа «tadum-fluted-background»:
+   вертикальный градиент --glass-sky-1…6 со стопами 22/40/57/74/89/100 % и три эллипса — кобальт у левого нижнего
+   края (2 % / 80 %), лёд у правого (96 % / 92 %; в прототипе 88 % — опущен ради контраста сумм) и белое свечение под
+   низом (46 % / 118 %). WebGL-слоя нет. Небо в LTR и RTL одно (не зеркалится). Текст — --on-glass / --on-glass-muted. */
 @utility glass-backdrop {
   position: relative;
   isolation: isolate;
@@ -388,7 +385,7 @@
   background-color: var(--glass-sky-1);
   background-image:
     radial-gradient(
-      ellipse 105% 54% at 50% 118%,
+      ellipse 105% 54% at 46% 118%,
       color-mix(in srgb, var(--glass-glow) 98%, transparent) 0%,
       color-mix(in srgb, var(--glass-glow) 90%, transparent) 22%,
       color-mix(in srgb, var(--glass-glow) 64%, transparent) 43%,
@@ -397,20 +394,22 @@
       transparent 100%
     ),
     radial-gradient(
-      ellipse 76% 49% at 98% 80%,
-      color-mix(in srgb, var(--glass-cobalt) 96%, transparent) 0%,
-      color-mix(in srgb, var(--glass-cobalt) 86%, transparent) 22%,
-      color-mix(in srgb, var(--glass-cobalt-edge) 58%, transparent) 44%,
-      color-mix(in srgb, var(--glass-cobalt-edge) 26%, transparent) 66%,
-      color-mix(in srgb, var(--glass-cobalt-edge) 6%, transparent) 84%,
+      /* Центр пятна льда на 92 % высоты, а не на 88 % как в прототипе: на 768 px сумма у конца строки иначе 4.0:1
+         (≥ 4.5 с 91 %, запас — 92 %); форма, размер и цвета — как в прототипе (замер — 02-design-system.md §4a). */
+      ellipse 78% 61% at 96% 92%,
+      color-mix(in srgb, var(--glass-ice) 95%, transparent) 0%,
+      color-mix(in srgb, var(--glass-ice-2) 84%, transparent) 24%,
+      color-mix(in srgb, var(--glass-ice-3) 54%, transparent) 46%,
+      color-mix(in srgb, var(--glass-ice-4) 23%, transparent) 67%,
+      color-mix(in srgb, var(--glass-ice-edge) 5%, transparent) 85%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 76% 49% at 2% 80%,
       color-mix(in srgb, var(--glass-cobalt) 96%, transparent) 0%,
-      color-mix(in srgb, var(--glass-cobalt) 86%, transparent) 22%,
-      color-mix(in srgb, var(--glass-cobalt-edge) 58%, transparent) 44%,
-      color-mix(in srgb, var(--glass-cobalt-edge) 26%, transparent) 66%,
+      color-mix(in srgb, var(--glass-cobalt-2) 86%, transparent) 22%,
+      color-mix(in srgb, var(--glass-cobalt-3) 58%, transparent) 44%,
+      color-mix(in srgb, var(--glass-cobalt-4) 26%, transparent) 66%,
       color-mix(in srgb, var(--glass-cobalt-edge) 6%, transparent) 84%,
       transparent 100%
     ),
@@ -423,12 +422,6 @@
       var(--glass-sky-5) 89%,
       var(--glass-sky-6) 100%
     );
-  & > [data-slot='glass-backdrop-gl'] {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
   /* Фокус на тёмном стекле: кольцо пресета ring/50 не видно — сплошная обводка --on-glass со смещением. */
   & :focus-visible {
     @apply outline-2 outline-offset-2 outline-solid outline-on-glass;
