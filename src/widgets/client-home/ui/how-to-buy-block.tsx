@@ -22,16 +22,25 @@ export function HowToBuyBlock() {
         {t('home.how_to_buy.title')}
       </h2>
       <div className="flex min-h-64 flex-1 flex-col rounded-xl bg-card p-4 text-card-foreground">
-        <ol className="flex flex-1 flex-col justify-between gap-5">
+        {/* Разделители между шагами (Кирилл 2026-12-01): не добавляют высоты — стоят посередине прежнего зазора
+            (минимум 20 px, как был gap-5), ширина — по тексту, начало — от края текста (ps-13 = квадрат 40 px + gap-3). */}
+        <ol className="flex flex-1 flex-col">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="flex items-start gap-3">
-              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received">
-                {i + 1}
+            <li key={s.title} className={i < STEPS.length - 1 ? 'flex flex-auto flex-col' : 'flex flex-col'}>
+              <span className="flex items-start gap-3">
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received">
+                  {i + 1}
+                </span>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-base font-semibold">{t(s.title)}</span>
+                  <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
+                </span>
               </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="text-base font-semibold">{t(s.title)}</span>
-                <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
-              </span>
+              {i < STEPS.length - 1 && (
+                <span aria-hidden="true" className="flex min-h-5 flex-1 items-center ps-13">
+                  <span className="h-px w-full bg-border" />
+                </span>
+              )}
             </li>
           ))}
         </ol>
