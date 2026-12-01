@@ -10,20 +10,21 @@ import { readTokenColors } from "./gl-support"
 // Перенесено как есть: вершинный и фрагментный шейдеры, геометрия (единица — min(w, h) карточки, центр и радиус
 // сферы, шаг рифления), ход времени (t += dt × speed, dt ≤ 0.06 с), предел пикселей 2.7 Мп.
 // Изменено под Tadum:
-// - настройки панели «Оптика» — пропсы с теми же диапазонами и умолчаниями 1: fluteWidth («Ширина рифления»,
-//   0.45…1.85), refraction («Преломление», 0…2.4), sphereSize («Размер сферы», 0.55…1.55), speed («Скорость
-//   движения», 0.15…2.4). Панели, паузы по пробелу, полноэкранного режима, выбора материала, зума колесом и щипком
+// - настройки панели «Оптика» — пропсы с умолчаниями 1: refraction («Преломление», 0…2.4), sphereSize («Размер
+//   сферы», 0.55…1.55), speed («Скорость движения», 0.15…2.4) — диапазоны прототипа; fluteWidth («Ширина рифления»)
+//   — своя шкала: 1 = ширина пластин на проде до 2026-12-01 (Prismatic Slats: ребро 104 px на карточке шире 640 px,
+//   80 px уже), 0.25…1.5 (0.25 ≈ шаг прототипа при 100 %). Панели, паузы по пробелу, полноэкранного режима, выбора материала, зума колесом и щипком
 //   нет; материал — только «Кобальт» (палитра 0 прототипа);
 // - на указатель не реагирует (решение Кирилла 2026-11-30): «рука» uHand прототипа зафиксирована в (.48, .48);
-// - цвета — только токены: небо — --glass-sky-1…6, --glass-cobalt, --glass-cobalt-edge, --glass-glow (те же стопы
+// - цвета — только токены: небо — --glass-sky-1…6, --glass-cobalt…-edge, --glass-ice…-edge, --glass-glow (те же стопы
 //   и эллипсы, что у CSS-неба @utility glass-backdrop — одно небо с запасным слоем); сфера — --glass-orb-ground,
 //   --glass-orb-pigment, --glass-orb-ink, блик — --glass-orb-highlight, свечение рёбер — --glass-flute-glow;
 // - сфера ниже, чем в прототипе (Кирилл 2026-12-01): верхний край — на середине карточки (центр — h/2 + радиус),
-//   по горизонтали как в прототипе; на широкой карточке радиус не меньше 0.185 ширины (диаметр ≥ 37 %, «чуть больше
-//   трети карточки»), на узкой — как в прототипе; свет сферы считается от её центра, зона вертикального преломления рёбер
+//   по горизонтали как в прототипе. Диаметр — от потребителя: sphereSpan (px) + 1.5 ребра («на полторы панели
+//   больше ширины прогресс-бара»); без sphereSpan — геометрия прототипа, на широкой карточке диаметр ≥ 37 % ширины; свет сферы считается от её центра, зона вертикального преломления рёбер
 //   сдвинута вместе с ней (uDrop); свечение рёбер у тёмного верха (sky) привязано к небу и не сдвигается;
-// - читабельность текста поверх сферы (замер — docs/design/02-design-system.md, §4a): блик-«софтбокс» на макушке
-//   приглушён (READABLE ниже), размер сферы не меняется;
+// - читабельность текста (замер — docs/design/02-design-system.md, §4a): потолок яркости над кнопкой и
+//   приглушённый блик-«софтбокс» (READABLE ниже); сфера, её размер и небо не меняются;
 // - в RTL слой стекла зеркалится (наклон и ход рифления, направление преломления и дисперсии), сфера и небо —
 //   нет (mirrored);
 // - prefers-reduced-motion — один статичный кадр (t = 0); вне экрана (IntersectionObserver), в скрытой вкладке и
@@ -32,12 +33,14 @@ import { readTokenColors } from "./gl-support"
 // - программный 2D-рендер прототипа (makeCanvas2D) не перенесён: без WebGL фон — CSS-небо.
 
 export type FlutedGlassProps = {
-  /** «Ширина рифления»: множитель шага рифления, 0.45…1.85. */
+  /** «Ширина рифления»: 1 = ребро 104 px (карточка шире 640 px) / 80 px (уже), 0.25…1.5. */
   fluteWidth: number
   /** «Преломление»: глубина преломления, 0…2.4. */
   refraction: number
   /** «Размер сферы»: множитель радиуса, 0.55…1.55. */
   sphereSize: number
+  /** Ширина (px), которую перекрывает сфера: диаметр = sphereSpan + 1.5 ребра. Нет — геометрия прототипа. */
+  sphereSpan: number | undefined
   /** «Скорость движения»: множитель хода времени, 0.15…2.4. */
   speed: number
   /** Зеркалить слой стекла (RTL). */
@@ -46,26 +49,32 @@ export type FlutedGlassProps = {
   paused: boolean
 }
 
-/** Диапазоны настроек «Оптики» прототипа (умолчание у всех — 1). */
+/** Диапазоны настроек «Оптики» (умолчание у всех — 1; шкала ширины рифления — от ширины пластин прода). */
 const OPTICS = {
-  fluteWidth: { min: 0.45, max: 1.85, step: 0.01 },
+  fluteWidth: { min: 0.25, max: 1.5, step: 0.01 },
   refraction: { min: 0, max: 2.4, step: 0.01 },
   sphereSize: { min: 0.55, max: 1.55, step: 0.01 },
   speed: { min: 0.15, max: 2.4, step: 0.05 },
 } as const
 
-// Приглушение светлых частей сферы ради белого текста поверх неё (1 — как в прототипе). Подобрано замером кадров
-// карточки лимита (360…1440 px, ar/en, 16 моментов анимации): см. docs/design/02-design-system.md, §4a.
-// Сфера опущена (верхний край — середина карточки), макушка с бликом — под полосой и суммами «Одобрено» /
-// «Использовано». Широкая карточка (w > h, диаметр ≥ 37 % ширины): макушка шире колонок сумм — при 0.7 сумма
-// «Одобрено» на 1440 px 3.3:1, при 0.5 — 5.2:1, при 0.45 — 5.8:1. Узкая (телефон): лента под суммой «Одобрено»,
-// при 0.35 — 4.2:1, при 0.3 — 5.0:1. Кромка и дымка — как в прототипе. Повышать — только с новым замером.
+// Читабельность белого текста поверх фона (1 — как в прототипе). Подобрано замером кадров карточки лимита
+// (360…1440 px, ar/en, 16 моментов анимации): см. docs/design/02-design-system.md, §4a.
+// С 2026-12-01 (рёбра 104 / 80 px, сфера = полоса прогресса + 1.5 ребра, небо как в прототипе со льдом справа)
+// подписи и суммы под полосой падают на светлое: лёд справа (без преломления и без сферы — 3.9:1 у суммы справа
+// на 768 px), преломлённую макушку сферы и пятно кобальта. Приглушением блика это не лечится (блик 0 и кромка 0 —
+// всё равно 3.9…4.0:1), поэтому главный инструмент — потолок яркости над кнопкой (ceiling): выше 66 % высоты
+// карточки линейная яркость ≤ 0.095 (мягкое колено), к 95 % потолок плавно уходит — низ неба, лёд и свечение под
+// кнопкой как в прототипе. Подбор: 0.15 — подпись белым 75 % 3.8:1, 0.12 — 4.3:1, 0.095 — ≥ 4.85:1; переход
+// 66→82 % давал заметную «линию горизонта», 66→95 % — плавный. Блик и кромка — как в прошлом замере (выше 66 %
+// их всё равно ограничивает потолок; при блике 1 белая кнопка теряет контур, 1.76:1). Повышать — только с новым
+// замером.
 const READABLE = {
   /** Сила блика-«софтбокса» и ленты на макушке: широкая карточка / узкая. */
   softbox: { wide: 0.5, narrow: 0.3 },
-  /** Сила светлой кромки (side) и вуали по краю сферы. 1 — как в прототипе: после того как сфера опущена,
-   *  кромка не попадает под подписи белым 75 % (при сфере в центре было 0.75). */
+  /** Сила светлой кромки (side) и вуали по краю сферы (1 — как в прототипе). */
   veil: 1,
+  /** Потолок линейной яркости cap до доли высоты from; к to — без потолка. */
+  ceiling: { cap: 0.095, from: 0.66, to: 0.95 },
 } as const
 
 const VERTEX = `
@@ -81,7 +90,7 @@ precision highp float;
 varying vec2 uv;
 uniform vec2 uSize, uOrb;
 uniform vec3 uGround, uPigment, uInk, uHighlight, uGlow;
-uniform float uTime, uRadius, uPitch, uDepth, uMirror, uSoftbox, uVeil, uDrop;
+uniform float uTime, uRadius, uPitch, uDepth, uMirror, uSoftbox, uVeil, uDrop, uCap, uCapFrom, uCapTo;
 uniform sampler2D uBackdrop;
 // Указатель не учитывается: «рука» прототипа неподвижна.
 const vec2 HAND = vec2(.48,.48);
@@ -151,7 +160,15 @@ void main(){
     glass=mix(glass,(porcelain(q+blur,1.)+porcelain(q-blur,1.))*.5,.31);
     glass=mix(glass,uGlow,glow*.62);
     glass-=vec3(fibre*.83,fibre*.77,fibre*.52);
-    vec3 colour=glass;
+    vec3 colour=max(glass,vec3(0.));
+    // Потолок яркости над кнопкой (READABLE.ceiling): до uCapFrom высоты — не выше uCap (линейная яркость), к uCapTo
+    // потолок плавно уходит; мягкое колено от 60 % потолка, оттенок сохраняется.
+    vec3 lin=pow(colour,vec3(2.2));
+    float L=dot(lin,vec3(.2126,.7152,.0722));
+    float cap=mix(uCap,1.,smoothstep(uCapFrom,uCapTo,uv.y));
+    float knee=.6*cap;
+    float Lc=L<knee ? L : knee+(cap-knee)*(1.-exp(-(L-knee)/max(cap-knee,1e-4)));
+    colour=pow(lin*(Lc/max(L,1e-5)),vec3(1./2.2));
     float noise=hash(gl_FragCoord.xy)-.5;
     float second=hash(floor(gl_FragCoord.xy*.5)+vec2(17.,32.))-.5;
     float grain=(noise*.70+second*.30)*.022;
@@ -163,7 +180,15 @@ const SKY = ["--glass-sky-1", "--glass-sky-2", "--glass-sky-3", "--glass-sky-4",
 const TOKENS = [
   ...SKY,
   "--glass-cobalt",
+  "--glass-cobalt-2",
+  "--glass-cobalt-3",
+  "--glass-cobalt-4",
   "--glass-cobalt-edge",
+  "--glass-ice",
+  "--glass-ice-2",
+  "--glass-ice-3",
+  "--glass-ice-4",
+  "--glass-ice-edge",
   "--glass-glow",
   "--glass-orb-ground",
   "--glass-orb-pigment",
@@ -175,21 +200,36 @@ type Token = (typeof TOKENS)[number]
 type Rgb = readonly [number, number, number]
 type Palette = Record<Token, Rgb>
 
-// Стопы неба — как в прототипе и в @utility glass-backdrop (globals.css).
+// Стопы неба — как в makeBackdrop() прототипа и в @utility glass-backdrop (globals.css).
 const SKY_STOPS = [0.22, 0.4, 0.57, 0.74, 0.89, 1] as const
 const SPOT_STOPS = [
   [0, "--glass-cobalt", 0.96],
-  [0.22, "--glass-cobalt", 0.86],
-  [0.44, "--glass-cobalt-edge", 0.58],
-  [0.66, "--glass-cobalt-edge", 0.26],
+  [0.22, "--glass-cobalt-2", 0.86],
+  [0.44, "--glass-cobalt-3", 0.58],
+  [0.66, "--glass-cobalt-4", 0.26],
   [0.84, "--glass-cobalt-edge", 0.06],
   [1, "--glass-cobalt-edge", 0],
+] as const
+const ICE_STOPS = [
+  [0, "--glass-ice", 0.95],
+  [0.24, "--glass-ice-2", 0.84],
+  [0.46, "--glass-ice-3", 0.54],
+  [0.67, "--glass-ice-4", 0.23],
+  [0.85, "--glass-ice-edge", 0.05],
+  [1, "--glass-ice-edge", 0],
 ] as const
 const GLOW_STOPS = [0.98, 0.9, 0.64, 0.3, 0.07, 0] as const
 const GLOW_POSITIONS = [0, 0.22, 0.43, 0.64, 0.83, 1] as const
 const TEXTURE = 512
-// Радиус сферы на широкой карточке — не меньше этой доли ширины (диаметр ≥ 37 % ширины).
+// Радиус сферы на широкой карточке без sphereSpan — не меньше этой доли ширины (диаметр ≥ 37 % ширины).
 const WIDE_SPHERE = 0.185
+// Ширина ребра (период рифления) при fluteWidth = 1, px — как пластины Prismatic Slats на проде до 2026-12-01
+// (Кирилл 2026-12-01: «сделай примерно как сейчас на проде ширину панелей»); узкая — карточка уже 640 px.
+const REED_WIDE = 104
+const REED_NARROW = 80
+const NARROW = 640
+// Сфера шире sphereSpan на столько рёбер (Кирилл 2026-12-01: «на полторы панели больше ширины прогресс-бара»).
+const SPAN_REEDS = 1.5
 // Центр сферы по вертикали в прототипе (доля высоты) — от него считается сдвиг зоны вертикального преломления.
 const PROTOTYPE_ORB_Y = 0.515
 const MAX_DPR = 1.5
@@ -233,12 +273,14 @@ function paintBackdrop(palette: Palette) {
     ctx.fillRect(-1, -1, 2, 2)
     ctx.restore()
   }
-  const spot = SPOT_STOPS.map(([position, name, alpha]) => [position, css(palette[name], alpha)] as const)
-  // Пятна кобальта одинаковы у обоих нижних краёв (решение Кирилла 2026-11-30; в прототипе справа — лёд).
-  ellipse(0.02, 0.8, 0.76, 0.49, spot)
-  ellipse(0.98, 0.8, 0.76, 0.49, spot)
+  const stops = (list: typeof SPOT_STOPS | typeof ICE_STOPS) =>
+    list.map(([position, name, alpha]) => [position, css(palette[name], alpha)] as const)
+  // Как makeBackdrop() прототипа (Кирилл 2026-12-01: «общий градиент … как в архивном файле WebGL»): кобальт слева,
+  // лёд справа, свечение снизу.
+  ellipse(0.02, 0.8, 0.76, 0.49, stops(SPOT_STOPS))
+  ellipse(0.96, 0.88, 0.78, 0.61, stops(ICE_STOPS))
   ellipse(
-    0.5,
+    0.46,
     1.18,
     1.05,
     0.54,
@@ -270,6 +312,9 @@ const UNIFORMS = [
   "Softbox",
   "Veil",
   "Drop",
+  "Cap",
+  "CapFrom",
+  "CapTo",
 ] as const
 
 /** Программа, треугольник на весь экран и текстура неба; null — WebGL недоступен или шейдер не собрался. */
@@ -320,6 +365,10 @@ function createRenderer(canvas: HTMLCanvasElement, palette: Palette) {
   gl.uniform3fv(loc.Ink, unit(palette["--glass-orb-ink"]))
   gl.uniform3fv(loc.Highlight, unit(palette["--glass-orb-highlight"]))
   gl.uniform3fv(loc.Glow, unit(palette["--glass-flute-glow"]))
+  gl.uniform1f(loc.Veil, READABLE.veil)
+  gl.uniform1f(loc.Cap, READABLE.ceiling.cap)
+  gl.uniform1f(loc.CapFrom, READABLE.ceiling.from)
+  gl.uniform1f(loc.CapTo, READABLE.ceiling.to)
 
   return ({ width, height, time, settings }: Frame) => {
     // Геометрия прототипа: единица — меньшая сторона карточки.
@@ -328,22 +377,25 @@ function createRenderer(canvas: HTMLCanvasElement, palette: Palette) {
     const land = width > height
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(loc.Size, size[0], size[1])
-    // Радиус: как в прототипе, но на широкой карточке диаметр не меньше 37 % её ширины (Кирилл 2026-12-01: «чуть
-    // больше трети карточки»); на узкой (телефон, ≈ 80 % ширины) — как в прототипе. sphereSize — множитель сверху.
+    // Ребро в px: 104 / 80 × fluteWidth; в единицах шейдера — делённое на единицу (меньшую сторону карточки).
+    const reed = (width < NARROW ? REED_NARROW : REED_WIDE) * settings.fluteWidth
+    // Радиус: от sphereSpan (диаметр = sphereSpan + 1.5 ребра, Кирилл 2026-12-01); без него — как в прототипе, на
+    // широкой карточке диаметр не меньше 37 % ширины. sphereSize — множитель сверху.
     const base = Math.min(0.407 * size[0], 0.365 * size[1])
-    const radius = (land ? Math.max(base, WIDE_SPHERE * size[0]) : base) * settings.sphereSize
+    const span = settings.sphereSpan
+    const geometric = land ? Math.max(base, WIDE_SPHERE * size[0]) : base
+    const radius = (span !== undefined && span > 0 ? (span + SPAN_REEDS * reed) / 2 / side : geometric) * settings.sphereSize
     // Сфера ниже, чем в прототипе (Кирилл 2026-12-01): верхний край — на середине карточки, центр — h/2 + радиус;
     // по горизонтали — как в прототипе. Свет сферы (блик, лента, кромка, дымка) считается от её центра и радиуса.
     const orbY = 0.5 * size[1] + radius
     gl.uniform2f(loc.Orb, (land ? 0.522 : 0.512) * size[0], orbY)
     gl.uniform1f(loc.Radius, radius)
     gl.uniform1f(loc.Drop, (orbY - PROTOTYPE_ORB_Y * size[1]) / size[1])
-    gl.uniform1f(loc.Pitch, (land ? 0.079 : 0.06) * settings.fluteWidth)
+    gl.uniform1f(loc.Pitch, reed / side)
     gl.uniform1f(loc.Depth, settings.refraction)
     gl.uniform1f(loc.Mirror, settings.mirrored ? 1 : 0)
     gl.uniform1f(loc.Time, time)
     gl.uniform1f(loc.Softbox, land ? READABLE.softbox.wide : READABLE.softbox.narrow)
-    gl.uniform1f(loc.Veil, READABLE.veil)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }
@@ -459,7 +511,7 @@ export function FlutedGlass(props: FlutedGlassProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const settingsRef = useRef(props)
   const wakeRef = useRef<() => void>(() => undefined)
-  const { fluteWidth, refraction, sphereSize, speed, mirrored, paused } = props
+  const { fluteWidth, refraction, sphereSize, sphereSpan, speed, mirrored, paused } = props
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -473,9 +525,9 @@ export function FlutedGlass(props: FlutedGlassProps) {
   }, [])
 
   useEffect(() => {
-    settingsRef.current = { fluteWidth, refraction, sphereSize, speed, mirrored, paused }
+    settingsRef.current = { fluteWidth, refraction, sphereSize, sphereSpan, speed, mirrored, paused }
     wakeRef.current()
-  }, [fluteWidth, refraction, sphereSize, speed, mirrored, paused])
+  }, [fluteWidth, refraction, sphereSize, sphereSpan, speed, mirrored, paused])
 
   return <canvas ref={canvasRef} data-slot="fluted-glass" className="block size-full" />
 }

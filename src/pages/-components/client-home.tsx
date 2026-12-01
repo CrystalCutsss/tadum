@@ -4,7 +4,7 @@
 // гард маршрута ведёт в «Заявку». Статус, лимиты, сделки и платежи опрашиваются (D-035), смена статуса при открытом экране — тост (D-034), баннера нет (A-083).
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { applicationQuery, companyQuery, statusMemory } from '@/entities/application';
@@ -49,6 +49,8 @@ export function ClientHome() {
   const shown = homeLimits(limits.data);
   // Слайдер лимитов пока убран (Кирилл 2026-11-30, A-084): главная показывает лимит текущей (последней) заявки.
   const lim = shown[shown.length - 1];
+  // Ширина ряда с полосой прогресса — диаметр сферы стеклянного фона = она + 1.5 ребра (Кирилл 2026-12-01).
+  const [trackWidth, setTrackWidth] = useState<number>();
 
   useEffect(() => {
     if (!status || !lim) return;
@@ -86,8 +88,8 @@ export function ClientHome() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('nav.home')}</h1>
-      <GlassBackdrop className="flex flex-col rounded-4xl p-6 sm:p-8">
-        <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
+      <GlassBackdrop sphereSpan={trackWidth} className="flex flex-col rounded-4xl p-6 sm:p-8">
+        <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} onTrackWidth={setTrackWidth} />
       </GlassBackdrop>
       {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
           карточками, в две колонки с 1280 px, уже — друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30). */}

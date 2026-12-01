@@ -15,10 +15,11 @@ import { GlBoundary, hasWebgl } from "./gl-support"
 //    сферы приглушены ради белого текста поверх неё (fluted-glass.tsx, READABLE; замер — 02-design-system.md §4a).
 //    prefers-reduced-motion — один статичный кадр; вне экрана и в скрытой вкладке — пауза; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
-// Настройки «Оптики» прототипа — пропсы fluteWidth, refraction, sphereSize, speed (умолчание 1 = 100 %, 1×; ширина
-// рифления — 1.85, правка Кирилла 2026-12-01); сфера ниже, чем в прототипе: верхний край — на середине карточки,
-// на широкой карточке диаметр ≥ 37 % ширины;
-// в Storybook — ползунки. В RTL зеркалится только слой рифления (наклон и ход рёбер), сфера и небо — нет.
+// Настройки «Оптики» — пропсы fluteWidth, refraction, sphereSize, speed (умолчание 1 = 100 %, 1×; у ширины рифления
+// 100 % — ширина пластин прода до 2026-12-01: ребро 104 px, на карточке уже 640 px — 80 px); в Storybook — ползунки.
+// Сфера ниже, чем в прототипе: верхний край — на середине карточки. Диаметр задаёт потребитель через sphereSpan
+// (ширина элемента, который сфера перекрывает, + 1.5 ребра; карточка лимита передаёт ширину ряда с полосой
+// прогресса — Кирилл 2026-12-01); без sphereSpan — геометрия прототипа. В RTL зеркалится только слой рифления (наклон и ход рёбер), сфера и небо — нет.
 // Скругление по умолчанию — rounded-2xl классом корня: className перекрывает его через cn (например rounded-4xl).
 
 type GlassBackdropTag = "div" | "section" | "article" | "aside"
@@ -30,12 +31,16 @@ type GlassBackdropProps = HTMLAttributes<HTMLElement> & {
   dir?: "ltr" | "rtl"
   /** Остановить анимацию (статичный кадр). */
   paused?: boolean
-  /** «Ширина рифления»: 0.45…1.85, по умолчанию 1.85 (185 %, Кирилл 2026-12-01: «увеличь рифление до 185»). */
+  /** «Ширина рифления»: 0.25…1.5, по умолчанию 1 — ребро как пластина на проде до 2026-12-01 (104 px; на карточке
+   *  уже 640 px — 80 px). Кирилл 2026-12-01: «сделай примерно как сейчас на проде ширину панелей». */
   fluteWidth?: number
   /** «Преломление»: 0…2.4, по умолчанию 1 (100 %). */
   refraction?: number
   /** «Размер сферы»: 0.55…1.55, по умолчанию 1 (100 %). */
   sphereSize?: number
+  /** Ширина (px), которую перекрывает сфера: диаметр = sphereSpan + 1.5 ребра (× sphereSize). Не задана —
+   *  геометрия прототипа (на широкой карточке диаметр ≥ 37 % ширины). */
+  sphereSpan?: number | undefined
   /** «Скорость движения»: 0.15…2.4, по умолчанию 1 (1×). */
   speed?: number
 }
@@ -46,9 +51,10 @@ function GlassBackdrop({
   as: Tag = "div",
   dir,
   paused = false,
-  fluteWidth = 1.85,
+  fluteWidth = 1,
   refraction = 1,
   sphereSize = 1,
+  sphereSpan,
   speed = 1,
   className,
   children,
@@ -68,6 +74,7 @@ function GlassBackdrop({
                 fluteWidth={fluteWidth}
                 refraction={refraction}
                 sphereSize={sphereSize}
+                sphereSpan={sphereSpan}
                 speed={speed}
                 mirrored={direction === "rtl"}
                 paused={paused}

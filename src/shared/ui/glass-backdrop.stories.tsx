@@ -10,8 +10,8 @@ import { GlassBackdrop } from './glass-backdrop';
 import { Ltr } from './ltr';
 import { Progress } from './progress';
 
-// Настройки панели «Оптика» прототипа Кирилла (2026-12-01): те же диапазоны и шаги; умолчания 1 (100 %, 1×), кроме
-// ширины рифления — 1.85 (185 %, правка Кирилла 2026-12-01).
+// Настройки панели «Оптика» прототипа Кирилла (2026-12-01), умолчания 1 (100 %, 1×). Преломление, размер сферы и
+// скорость — диапазоны прототипа; ширина рифления — своя шкала: 100 % = ширина пластин прода до 2026-12-01.
 const optic = (name: string, { min, max, step }: { min: number; max: number; step: number }, description: string) => ({
   name,
   description,
@@ -23,12 +23,18 @@ const meta = {
   title: 'shared/ui/GlassBackdrop',
   component: GlassBackdrop,
   ...matrix,
-  args: { fluteWidth: 1.85, refraction: 1, sphereSize: 1, speed: 1, paused: false },
+  args: { fluteWidth: 1, refraction: 1, sphereSize: 1, speed: 1, paused: false },
   argTypes: {
-    fluteWidth: optic('Ширина рифления', { min: 0.45, max: 1.85, step: 0.01 }, 'Множитель шага рифления, 1 = 100 %; в продукте 1.85 (Кирилл 2026-12-01: «увеличь рифление до 185»).'),
+    fluteWidth: optic('Ширина рифления', { min: 0.25, max: 1.5, step: 0.01 }, '100 % — ребро как пластина на проде до 2026-12-01: 104 px, на карточке уже 640 px — 80 px; 25 % ≈ шаг прототипа.'),
     refraction: optic('Преломление', { min: 0, max: 2.4, step: 0.01 }, 'Глубина преломления, 1 = 100 %.'),
     sphereSize: optic('Размер сферы', { min: 0.55, max: 1.55, step: 0.01 }, 'Множитель радиуса сферы, 1 = 100 %.'),
     speed: optic('Скорость движения', { min: 0.15, max: 2.4, step: 0.05 }, 'Множитель хода анимации, 1 = 1×.'),
+    sphereSpan: {
+      name: 'Ширина под сферой, px',
+      description: 'Диаметр сферы = это значение + 1.5 ребра. Пусто — геометрия прототипа. Карточка лимита передаёт ширину ряда с полосой прогресса.',
+      control: { type: 'number' as const, min: 0, step: 8 },
+      table: { category: 'Оптика' },
+    },
     paused: { control: 'boolean' },
     as: { control: false },
     dir: { control: false },
@@ -70,9 +76,9 @@ function LimitContent() {
 /**
  * Стеклянная поверхность в матрице: небо (CSS) всегда, при WebGL — рифлёное стекло со сферой (прототип Кирилла
  * 2026-12-01, лениво): неподвижная кобальтовая сфера в центре, медленно движущиеся рёбра стекла. На указатель не
- * реагирует. Одинаково тёмная в светлой и тёмной теме; оба нижних края — одинаковый активный кобальт, светлое
- * свечение по центру низа; в RTL зеркалится только рифление. Ползунки «Оптика» (Controls) — настройки прототипа:
- * ширина рифления, преломление, размер сферы, скорость.
+ * реагирует. Одинаково тёмная в светлой и тёмной теме; небо как в прототипе: кобальт у левого нижнего края, лёд у
+ * правого, белое свечение снизу; в RTL зеркалится только рифление. Ползунки «Оптика» (Controls): ширина рифления
+ * (100 % — как пластины прода до 2026-12-01), преломление, размер сферы, скорость, ширина под сферой.
  */
 export const Default: Story = {
   render: (args) => (
@@ -87,7 +93,7 @@ export const Default: Story = {
     // Небо — CSS-градиент, одинаковый в обеих темах.
     await expect(getComputedStyle(light!).backgroundImage).toContain('linear-gradient');
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(dark!).backgroundImage);
-    // Края неба симметричны (Кирилл 2026-11-30: оба нижних края — одинаковый активный кобальт): в RTL и LTR одно небо.
+    // Небо не зеркалится (как в прототипе): в RTL и LTR одно небо.
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(lightEn!).backgroundImage);
     await expect(getComputedStyle(light!).overflow).toBe('hidden');
     // Слой WebGL декоративный: скрыт от вспомогательных технологий.
