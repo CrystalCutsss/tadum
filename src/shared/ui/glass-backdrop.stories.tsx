@@ -11,7 +11,7 @@ import { Ltr } from './ltr';
 import { Progress } from './progress';
 
 // Настройки панели «Оптика» прототипа Кирилла (2026-12-01): те же диапазоны и шаги; умолчания 1 (100 %, 1×), кроме
-// ширины рифления — 1.5 (150 %, правка Кирилла 2026-12-01).
+// ширины рифления — 1.85 (185 %, правка Кирилла 2026-12-01).
 const optic = (name: string, { min, max, step }: { min: number; max: number; step: number }, description: string) => ({
   name,
   description,
@@ -23,9 +23,9 @@ const meta = {
   title: 'shared/ui/GlassBackdrop',
   component: GlassBackdrop,
   ...matrix,
-  args: { fluteWidth: 1.5, refraction: 1, sphereSize: 1, speed: 1, paused: false },
+  args: { fluteWidth: 1.85, refraction: 1, sphereSize: 1, speed: 1, paused: false },
   argTypes: {
-    fluteWidth: optic('Ширина рифления', { min: 0.45, max: 1.85, step: 0.01 }, 'Множитель шага рифления, 1 = 100 %; в продукте 1.5 (Кирилл 2026-12-01: «140–160 %»).'),
+    fluteWidth: optic('Ширина рифления', { min: 0.45, max: 1.85, step: 0.01 }, 'Множитель шага рифления, 1 = 100 %; в продукте 1.85 (Кирилл 2026-12-01: «увеличь рифление до 185»).'),
     refraction: optic('Преломление', { min: 0, max: 2.4, step: 0.01 }, 'Глубина преломления, 1 = 100 %.'),
     sphereSize: optic('Размер сферы', { min: 0.55, max: 1.55, step: 0.01 }, 'Множитель радиуса сферы, 1 = 100 %.'),
     speed: optic('Скорость движения', { min: 0.15, max: 2.4, step: 0.05 }, 'Множитель хода анимации, 1 = 1×.'),
