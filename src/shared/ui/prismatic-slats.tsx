@@ -20,7 +20,9 @@
 //   её (решение Кирилла 2026-12-01: «приглуши верхние блики панелей»);
 // - пропс seamShade (по умолчанию 1): множитель затенения шва (альфы блика при прозрачном фоне) без изменения света
 //   блика — тёмные швы на светлом низу неба; GlassBackdrop приглушает их (Кирилл 2026-12-01: «приглуши тени в нижней
-//   части от панелей, в оригинальном файле их почти нет»);
+//   части от панелей, в оригинальном файле их почти нет»); seamShadeBottom (по умолчанию = seamShade) — сила у
+//   нижнего края, переход по кривой неба прототипа (Кирилл 2026-12-01: «увеличь тени, но в нижней части прибери
+//   контраст прямо как в примере»);
 // - экспорт только именованный, тип пропсов внутренний (knip).
 
 import {
@@ -64,10 +66,14 @@ interface PrismaticSlatsProps {
   dpr?: number;
   /** «Жидкость» за стеклом (всплески автопилота и след указателя). false — только пластины. По умолчанию true. */
   fluid?: boolean;
-  /** Яркость света блика шва (множитель добавляемого света, 0…1); затенение шва (альфа) не меняется. По умолчанию 1. */
+  /** Яркость света блика шва (множитель добавляемого света, 0…20; > 1 — ярче оригинала); затенение шва (альфа) не меняется. По умолчанию 1. */
   glintLight?: number;
+  /** Свет блика шва у нижнего края; между верхом и низом — кривая неба прототипа. По умолчанию = glintLight. */
+  glintLightBottom?: number;
   /** Затенение шва при прозрачном фоне (множитель альфы блика, 0…1); свет блика не меняется. По умолчанию 1. */
   seamShade?: number;
+  /** Затенение шва у нижнего края (0…1); между верхом и низом — кривая неба прототипа. По умолчанию = seamShade. */
+  seamShadeBottom?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -321,7 +327,9 @@ uniform float uDrift;
 uniform float uHighlight;
 uniform float uHighlightSoftness;
 uniform float uGlintLight;
+uniform float uGlintLightBottom;
 uniform float uSeamShade;
+uniform float uSeamShadeBottom;
 uniform float uLightAngle;
 uniform float uGrain;
 
@@ -421,17 +429,23 @@ void main() {
   float spread = mix(0.012, 0.16, clamp(uHighlightSoftness, 0.0, 1.0));
   float glint = exp(-pow((f - light * 0.97) / spread, 2.0));
   float cover = max(paintG.a, max(paintR.a, paintB.a));
-  color += vec3(uHighlight) * glint * (0.05 + cover * 0.9) * (1.0 - uLightSurface) * uGlintLight;
+  // Свет и затенение блика шва по высоте: сверху uGlintLight / uSeamShade, снизу uGlintLightBottom / uSeamShadeBottom,
+  // переход — по кривой неба прототипа «tadum-fluted-background» (sky = 1 − smoothstep(.04, .72, y), y — доля высоты
+  // сверху), как у его свечения рёбер glow и тёмного волоска fibre.
+  float seamSky = 1.0 - smoothstep(0.04, 0.72, 1.0 - vUv.y);
+  float seamShade = mix(uSeamShadeBottom, uSeamShade, seamSky);
+  float glintLight = mix(uGlintLightBottom, uGlintLight, seamSky);
+  color += vec3(uHighlight) * glint * (0.05 + cover * 0.9) * (1.0 - uLightSurface) * glintLight;
   float seamShadow = 1.0 - smoothstep(0.0, 0.16, 0.5 - abs(f));
   float roll = 1.0 - 0.05 * lens * lens * 4.0 - 0.08 * seamShadow;
   color *= mix(1.0, roll, uLightSurface * (1.0 - cover * 0.6));
 
   float alpha = 1.0;
-  // Свет блика считается с исходной альфой, затенение шва (альфа слоя) — с множителем uSeamShade.
+  // Свет блика считается с исходной альфой, затенение шва (альфа слоя) — с множителем seamShade.
   float lightAlpha = 1.0;
   if (uTransparent > 0.5) {
     lightAlpha = clamp(max(cover, uHighlight * glint * 0.8), 0.0, 1.0);
-    alpha = clamp(max(cover, uHighlight * glint * 0.8 * uSeamShade), 0.0, 1.0);
+    alpha = clamp(max(cover, uHighlight * glint * 0.8 * seamShade), 0.0, 1.0);
   }
   vec4 encoded = linearToOutputTexel(vec4(max(color, 0.0), 1.0));
   float lum = dot(encoded.rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -558,7 +572,9 @@ interface SlatsSettings {
   highlightSoftness: number;
   lightAngle: number;
   glintLight: number;
+  glintLightBottom: number;
   seamShade: number;
+  seamShadeBottom: number;
   radius: number;
   momentum: number;
   swirl: number;
@@ -746,7 +762,9 @@ const createUniforms = () => ({
   uHighlight: { value: 0.12 },
   uHighlightSoftness: { value: 0.3 },
   uGlintLight: { value: 1 },
+  uGlintLightBottom: { value: 1 },
   uSeamShade: { value: 1 },
+  uSeamShadeBottom: { value: 1 },
   uLightAngle: { value: -90 },
   uGrain: { value: 0.05 },
 });
@@ -1018,8 +1036,10 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
     values.uHighlight.value = clamp(s.highlight, 0, 2);
     values.uHighlightSoftness.value = clamp(s.highlightSoftness, 0, 1);
     values.uLightAngle.value = clamp(s.lightAngle, -180, 180);
-    values.uGlintLight.value = clamp(s.glintLight, 0, 1);
+    values.uGlintLight.value = clamp(s.glintLight, 0, 20);
+    values.uGlintLightBottom.value = clamp(s.glintLightBottom, 0, 20);
     values.uSeamShade.value = clamp(s.seamShade, 0, 1);
+    values.uSeamShadeBottom.value = clamp(s.seamShadeBottom, 0, 1);
     values.uGrain.value = clamp(s.grain, 0, 1);
   });
 
@@ -1056,7 +1076,9 @@ export const PrismaticSlats = ({
   highlightSoftness = 0.3,
   lightAngle = -90,
   glintLight = 1,
+  glintLightBottom,
   seamShade = 1,
+  seamShadeBottom,
   radius = 6.5,
   momentum = 13,
   swirl = 0,
@@ -1106,7 +1128,9 @@ export const PrismaticSlats = ({
     highlightSoftness,
     lightAngle,
     glintLight,
+    glintLightBottom: glintLightBottom ?? glintLight,
     seamShade,
+    seamShadeBottom: seamShadeBottom ?? seamShade,
     radius,
     momentum,
     swirl,
