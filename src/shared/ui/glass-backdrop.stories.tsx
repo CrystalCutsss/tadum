@@ -46,7 +46,7 @@ function LimitContent() {
 
 /**
  * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2: швы и блики
- * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; оба нижних края — одинаковый активный кобальт, светлое свечение по
+ * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; небо как в прототипе (2026-12-01): кобальт у левого нижнего края, лёд у правого, светлое свечение по
  * центру низа; в RTL зеркалится только наклон пластин.
  */
 export const Default: Story = {
@@ -62,7 +62,7 @@ export const Default: Story = {
     // Небо — CSS-градиент, одинаковый в обеих темах.
     await expect(getComputedStyle(light!).backgroundImage).toContain('linear-gradient');
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(dark!).backgroundImage);
-    // Края неба симметричны (Кирилл 2026-11-30: оба нижних края — одинаковый активный кобальт): в RTL и LTR одно небо.
+    // Небо не зеркалится (кобальт слева, лёд справа — как в прототипе): в RTL и LTR одно небо.
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(lightEn!).backgroundImage);
     await expect(getComputedStyle(light!).overflow).toBe('hidden');
     if (document.createElement('canvas').getContext('webgl2')) {

@@ -19,7 +19,7 @@ import { GlBoundary, hasWebgl2, readTokenColors } from "./gl-support"
 //    в компоненте); скрытая вкладка — rAF не идёт; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
 // Скругление по умолчанию — rounded-2xl классом корня: className перекрывает его через cn (например rounded-4xl).
-// Пластины наклонены ~10° от вертикали, как на сайте; в RTL наклон зеркалится (небо симметрично). Ширина пластины —
+// Пластины наклонены ~10° от вертикали, как на сайте; в RTL наклон зеркалится (небо — нет). Ширина пластины —
 // как на сайте в пропорции к ширине экрана (≈ 104 px на широкой карточке, ≈ 80 px на телефоне).
 
 type GlassBackdropTag = "div" | "section" | "article" | "aside"
@@ -37,6 +37,10 @@ const PrismaticSlats = /* @__PURE__ */ lazy(() => import("./prismatic-slats").th
 
 // Параметры стекла (геометрия и движение; цвета — из токенов). Подобраны по скриншоту хэдера tadum.sa.
 const ANGLE = 10
+// Свет блика шва пластины (множитель, 1 — как в React Bits). При прозрачном фоне блик — светлая линия шва, заметная
+// только на тёмном верхе карточки (на светлом низу шов затеняет альфа, она не меняется). 0.35 — видимая добавка
+// света вдвое слабее (sRGB: 0.141 → 0.070 на пике, решение Кирилла 2026-12-01 «приглуши верхние блики панелей»).
+const GLINT_LIGHT = 0.35
 const REED_WIDE = 104
 const REED_NARROW = 80
 const NARROW = 640
@@ -101,6 +105,7 @@ function GlassBackdrop({ as: Tag = "div", dir, paused = false, className, childr
                 drift={0.5}
                 highlight={0.35}
                 highlightSoftness={0.35}
+                glintLight={GLINT_LIGHT}
                 lightAngle={-90}
                 fluid={false}
                 autoplay={false}

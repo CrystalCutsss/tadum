@@ -15,6 +15,9 @@
 //   реакции на указатель, симуляция не считается; остаются пластины (швы, блики, дрейф, волна). GlassBackdrop —
 //   fluid=false (решение Кирилла 2026-11-30: «убери анимацию всплесков на панелях бэкграунда»);
 // - children не рендерятся: содержимое кладёт обёртка GlassBackdrop поверх слоя;
+// - пропс glintLight (по умолчанию 1, как в оригинале): множитель света блика шва без изменения его затенения
+//   (альфы). При прозрачном фоне блик — светлая линия шва на тёмном небе вверху карточки; GlassBackdrop приглушает
+//   её (решение Кирилла 2026-12-01: «приглуши верхние блики панелей»);
 // - экспорт только именованный, тип пропсов внутренний (knip).
 
 import {
@@ -58,6 +61,8 @@ interface PrismaticSlatsProps {
   dpr?: number;
   /** «Жидкость» за стеклом (всплески автопилота и след указателя). false — только пластины. По умолчанию true. */
   fluid?: boolean;
+  /** Яркость света блика шва (множитель добавляемого света, 0…1); затенение шва (альфа) не меняется. По умолчанию 1. */
+  glintLight?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -310,6 +315,7 @@ uniform float uWaveFrequency;
 uniform float uDrift;
 uniform float uHighlight;
 uniform float uHighlightSoftness;
+uniform float uGlintLight;
 uniform float uLightAngle;
 uniform float uGrain;
 
@@ -409,7 +415,7 @@ void main() {
   float spread = mix(0.012, 0.16, clamp(uHighlightSoftness, 0.0, 1.0));
   float glint = exp(-pow((f - light * 0.97) / spread, 2.0));
   float cover = max(paintG.a, max(paintR.a, paintB.a));
-  color += vec3(uHighlight) * glint * (0.05 + cover * 0.9) * (1.0 - uLightSurface);
+  color += vec3(uHighlight) * glint * (0.05 + cover * 0.9) * (1.0 - uLightSurface) * uGlintLight;
   float seamShadow = 1.0 - smoothstep(0.0, 0.16, 0.5 - abs(f));
   float roll = 1.0 - 0.05 * lens * lens * 4.0 - 0.08 * seamShadow;
   color *= mix(1.0, roll, uLightSurface * (1.0 - cover * 0.6));
@@ -542,6 +548,7 @@ interface SlatsSettings {
   highlight: number;
   highlightSoftness: number;
   lightAngle: number;
+  glintLight: number;
   radius: number;
   momentum: number;
   swirl: number;
@@ -728,6 +735,7 @@ const createUniforms = () => ({
   uDrift: { value: 0 },
   uHighlight: { value: 0.12 },
   uHighlightSoftness: { value: 0.3 },
+  uGlintLight: { value: 1 },
   uLightAngle: { value: -90 },
   uGrain: { value: 0.05 },
 });
@@ -999,6 +1007,7 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
     values.uHighlight.value = clamp(s.highlight, 0, 2);
     values.uHighlightSoftness.value = clamp(s.highlightSoftness, 0, 1);
     values.uLightAngle.value = clamp(s.lightAngle, -180, 180);
+    values.uGlintLight.value = clamp(s.glintLight, 0, 1);
     values.uGrain.value = clamp(s.grain, 0, 1);
   });
 
@@ -1034,6 +1043,7 @@ export const PrismaticSlats = ({
   highlight = 0.12,
   highlightSoftness = 0.3,
   lightAngle = -90,
+  glintLight = 1,
   radius = 6.5,
   momentum = 13,
   swirl = 0,
@@ -1082,6 +1092,7 @@ export const PrismaticSlats = ({
     highlight,
     highlightSoftness,
     lightAngle,
+    glintLight,
     radius,
     momentum,
     swirl,
