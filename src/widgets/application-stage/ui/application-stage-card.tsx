@@ -42,10 +42,12 @@ export function LimitAmount({ value, centered = false }: { value: Limit['approve
     const number = parts[numberAt] ?? '';
     const before = parts.slice(0, numberAt).join(NBSP);
     const after = parts.slice(numberAt + 1).join(NBSP);
+    // От 10 000 000 (10 знаков с разделителями) число на кегль меньше: висящая валюта иначе выходит за карточку на 360 px.
+    const size = number.length > 9 ? 'text-4xl' : 'text-5xl';
     return (
       <span className="relative inline-block font-normal tabular-nums">
         {before ? <span className="absolute end-full top-1.5 me-1 text-sm leading-none whitespace-nowrap">{before}</span> : null}
-        <span className="text-5xl leading-none">
+        <span className={`${size} leading-none`}>
           <Ltr>{number}</Ltr>
         </span>
         {after ? <span className="absolute start-full top-1.5 ms-1 text-sm leading-none whitespace-nowrap">{after}</span> : null}
