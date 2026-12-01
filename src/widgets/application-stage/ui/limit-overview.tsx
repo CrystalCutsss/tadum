@@ -96,7 +96,7 @@ function LimitActions({ limit, company }: Pick<LimitOverviewProps, 'limit' | 'co
   let action: ReactNode;
   if (fullyUsed) {
     action = (
-      <Button asChild size="lg" variant="inverse" className="min-h-11 w-full sm:w-auto">
+      <Button asChild size="lg" variant="inverse" className="min-h-11">
         <a href={supportWhatsappUrl(t('support.prefill.limit_full', { company }))} target="_blank" rel="noopener noreferrer">
           <Icon icon={RiWhatsappLine} data-icon="inline-start" />
           {t('home.manager.cta')}
@@ -107,7 +107,8 @@ function LimitActions({ limit, company }: Pick<LimitOverviewProps, 'limit' | 'co
     action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
   }
 
-  // На телефоне отступ от сумм до кнопки вдвое больше (Кирилл 2026-11-30): gap-8 группы + mt-8.
+  // На телефоне отступ от сумм до кнопки вдвое больше (Кирилл 2026-11-30): gap-8 группы + mt-8. Кнопка — по ширине
+  // текста и на телефоне, не во всю карточку (Кирилл 2026-12-01).
   return <div className="mt-8 flex w-full justify-center sm:mt-0">{action}</div>;
 }
 
