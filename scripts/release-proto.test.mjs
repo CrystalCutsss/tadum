@@ -51,11 +51,11 @@ describe('parseReleaseNotes', () => {
 });
 
 describe('метаданные Proto', () => {
-  it('ось «Сценарии и роли» в рамках Proto: вкладки ролей ≤ 12 пунктов, id через дефис, все — персоны мока; первый — обычный вход', () => {
-    // Схема Proto (ADR-0029): у каждого пункта вкладка, не больше 4 вкладок по 12 пунктов.
+  it('ось «Сценарии и роли» в рамках Proto: вкладки ролей ≤ 20 пунктов, id через дефис, все — персоны мока; первый — обычный вход', () => {
+    // Схема Proto (ADR-0029): у каждого пункта вкладка, не больше 4 вкладок по 20 пунктов (с 2026-12-01, PR CrystalCutsss/proto#69).
     const groups = Map.groupBy(PERSONA_ITEMS, (i) => i.group);
     expect([...groups.keys()]).toEqual(['Клиент', 'Поставщик']);
-    for (const items of groups.values()) expect(items.length).toBeLessThanOrEqual(12);
+    for (const items of groups.values()) expect(items.length).toBeLessThanOrEqual(20);
     expect(PERSONA_ITEMS[0].id).toBe('login');
     for (const { id, title, group } of PERSONA_ITEMS) {
       expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -80,6 +80,7 @@ describe('метаданные Proto', () => {
       'client-signing-partial',
       'client-limit-cancelled',
       'client-active',
+      'client-on-schedule',
       'client-repaying',
       'login-new-supplier',
       'supplier-new',

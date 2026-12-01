@@ -47,7 +47,9 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
  * форма; с отметкой «Join as a supplier» после кода — кабинет поставщика (по умолчанию чекбокс снят).
  * v28 (TD-002, D-098…D-104): «Лимит одобрен» открывает главную — пункт переименован в «Home: лимит активен»;
  * «Home: платит по графику» (`client-repaying`) — график платежей во всех состояниях. Вкладка «Клиент» — 12 пунктов,
- * предел Proto.
+ * предел Proto на тот момент.
+ * v28 (Кирилл 2026-12-01): предел Proto поднят до 20 пунктов во вкладке (PR CrystalCutsss/proto#69). Добавлен
+ * «Home: платит по графику» (`client-on-schedule`, ближайший платёж без просрочки); `client-repaying` — «Home: просрочка».
  */
 export const PERSONA_ITEMS = [
   { id: 'login', title: 'Вход по номеру', group: 'Клиент' },
@@ -61,7 +63,8 @@ export const PERSONA_ITEMS = [
   { id: 'client-signing-partial', title: 'Подписание, частично', group: 'Клиент' },
   { id: 'client-limit-cancelled', title: 'Лимит отменён', group: 'Клиент' },
   { id: 'client-active', title: 'Home: лимит активен', group: 'Клиент' },
-  { id: 'client-repaying', title: 'Home: платит по графику', group: 'Клиент' },
+  { id: 'client-on-schedule', title: 'Home: платит по графику', group: 'Клиент' },
+  { id: 'client-repaying', title: 'Home: просрочка', group: 'Клиент' },
   { id: 'login-new-supplier', title: 'Вход: новый поставщик', group: 'Поставщик' },
   { id: 'supplier-new', title: 'Подача документов', group: 'Поставщик' },
   { id: 'supplier-review', title: 'Документы на проверке', group: 'Поставщик' },
