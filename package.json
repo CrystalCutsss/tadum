@@ -53,7 +53,8 @@
       "sharp"
     ],
     "overrides": {
-      "basic-ftp": ">=6.2.1"
+      "basic-ftp": ">=6.2.1",
+      "cross-spawn": "^7.1.2"
     },
     "auditConfig": {
       "ignoreGhsas": [
