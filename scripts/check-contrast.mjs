@@ -107,8 +107,8 @@ export const REQUIRED = [
   ),
   // Стеклянная поверхность GlassBackdrop (2026-11-30): текст --on-glass / --on-glass-muted и полоса Progress inverse —
   // в верхних ≈ 60 % карточки (небо до --glass-sky-4, край кобальтовых пятен — одинаковых у обоих нижних краёв с
-  // 2026-11-30); белая кнопка inverse и обводка фокуса — в любой точке, включая кобальт у краёв. WebGL-слой без «жидкости» (fluid=false)
-  // фон не осветляет: яркость под текстом задаёт CSS-небо, замер по кадрам — docs/design/02-design-system.md.
+  // 2026-11-30); белая кнопка inverse и обводка фокуса — в любой точке, включая кобальт у краёв. С 2026-12-01 WebGL-слой
+  // рисует то же небо и сферу в центре (пары сферы — ниже), замер по кадрам — docs/design/02-design-system.md §4a.
   ...[['--glass-sky-1'], ['--glass-sky-2'], ['--glass-sky-3'], ['--glass-sky-4'], ['--glass-sky-3', '--glass-cobalt-edge']].flatMap((on) => {
     const surface = { on: on.slice(0, -1), bg: on.at(-1), bgOpacity: on.length > 1 ? 0.26 : undefined };
     const where = on.join(' + ');
@@ -131,6 +131,22 @@ export const REQUIRED = [
     min: 3,
     what: `белая кнопка inverse и обводка фокуса видны на ${bg} (1.4.11)`,
   })),
+  // Сфера рифлёного стекла GlassBackdrop (2026-12-01, прототип Кирилла «tadum-fluted-background»): белый и белый 75 %
+  // на теле сферы (освещённый кобальт --glass-orb-pigment и тень --glass-orb-ink); крупная сумма (≥ 3:1) на кобальте
+  // под бликом-«софтбоксом», приглушённым в шейдере до 0.35 (fluted-glass.tsx, READABLE). Модель по токенам; худшие
+  // кадры с рёбрами и кромкой — замер в docs/design/02-design-system.md §4a.
+  ...['--glass-orb-pigment', '--glass-orb-ink'].flatMap((bg) => [
+    { fg: '--on-glass', bg, min: 4.5, what: `текст на сфере стекла: ${bg}` },
+    { fg: '--on-glass-muted', bg, min: 4.5, what: `вторичный текст на сфере стекла: ${bg}` },
+  ]),
+  {
+    fg: '--on-glass',
+    on: ['--glass-orb-pigment'],
+    bg: '--glass-orb-highlight',
+    bgOpacity: 0.35,
+    min: 3,
+    what: 'крупная сумма на сфере под бликом 35 % (софтбокс приглушён)',
+  },
   // SpotlightCard (2026-11-30, карточки «Платежи»): белый текст и белый 85 % на тонах brand / overdue — на чистой
   // поверхности и под пиком пятна (--spotlight-light 15 % = intensity 0.1 × вспышка 1.5); белая кнопка inverse и
   // обводка фокуса (--on-spotlight) видны на тоне (1.4.11).

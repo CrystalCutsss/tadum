@@ -10,7 +10,29 @@ import { GlassBackdrop } from './glass-backdrop';
 import { Ltr } from './ltr';
 import { Progress } from './progress';
 
-const meta = { title: 'shared/ui/GlassBackdrop', component: GlassBackdrop, ...matrix } satisfies Meta<typeof GlassBackdrop>;
+// Настройки панели «Оптика» прототипа Кирилла (2026-12-01): те же диапазоны, шаги и умолчания 1 (100 %, 1×).
+const optic = (name: string, { min, max, step }: { min: number; max: number; step: number }, description: string) => ({
+  name,
+  description,
+  control: { type: 'range' as const, min, max, step },
+  table: { category: 'Оптика' },
+});
+
+const meta = {
+  title: 'shared/ui/GlassBackdrop',
+  component: GlassBackdrop,
+  ...matrix,
+  args: { fluteWidth: 1, refraction: 1, sphereSize: 1, speed: 1, paused: false },
+  argTypes: {
+    fluteWidth: optic('Ширина рифления', { min: 0.45, max: 1.85, step: 0.01 }, 'Множитель шага рифления, 1 = 100 %.'),
+    refraction: optic('Преломление', { min: 0, max: 2.4, step: 0.01 }, 'Глубина преломления, 1 = 100 %.'),
+    sphereSize: optic('Размер сферы', { min: 0.55, max: 1.55, step: 0.01 }, 'Множитель радиуса сферы, 1 = 100 %.'),
+    speed: optic('Скорость движения', { min: 0.15, max: 2.4, step: 0.05 }, 'Множитель хода анимации, 1 = 1×.'),
+    paused: { control: 'boolean' },
+    as: { control: false },
+    dir: { control: false },
+  },
+} satisfies Meta<typeof GlassBackdrop>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -45,13 +67,15 @@ function LimitContent() {
 }
 
 /**
- * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2: швы и блики
- * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; оба нижних края — одинаковый активный кобальт, светлое свечение по
- * центру низа; в RTL зеркалится только наклон пластин.
+ * Стеклянная поверхность в матрице: небо (CSS) всегда, при WebGL — рифлёное стекло со сферой (прототип Кирилла
+ * 2026-12-01, лениво): неподвижная кобальтовая сфера в центре, медленно движущиеся рёбра стекла. На указатель не
+ * реагирует. Одинаково тёмная в светлой и тёмной теме; оба нижних края — одинаковый активный кобальт, светлое
+ * свечение по центру низа; в RTL зеркалится только рифление. Ползунки «Оптика» (Controls) — настройки прототипа:
+ * ширина рифления, преломление, размер сферы, скорость.
  */
 export const Default: Story = {
-  render: () => (
-    <GlassBackdrop className="min-h-80 p-6">
+  render: (args) => (
+    <GlassBackdrop {...args} className="min-h-80 p-6">
       <LimitContent />
     </GlassBackdrop>
   ),
@@ -65,26 +89,28 @@ export const Default: Story = {
     // Края неба симметричны (Кирилл 2026-11-30: оба нижних края — одинаковый активный кобальт): в RTL и LTR одно небо.
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(lightEn!).backgroundImage);
     await expect(getComputedStyle(light!).overflow).toBe('hidden');
-    if (document.createElement('canvas').getContext('webgl2')) {
-      // three.js грузится лениво; после загрузки в слое появляется canvas.
-      await waitFor(() => expect(light!.querySelector('[data-slot="glass-backdrop-gl"] canvas')).not.toBeNull(), { timeout: 10000 });
+    // Слой WebGL декоративный: скрыт от вспомогательных технологий.
+    await expect(light!.querySelector('[data-slot="glass-backdrop-gl"]')!.getAttribute('aria-hidden')).toBe('true');
+    if (document.createElement('canvas').getContext('webgl')) {
+      // Шейдер грузится лениво; после загрузки в слое появляется canvas рифлёного стекла.
+      await waitFor(() => expect(light!.querySelector('[data-slot="glass-backdrop-gl"] [data-slot="fluted-glass"]')).not.toBeNull(), { timeout: 10000 });
     }
   },
 };
 
 /** Широкая карточка ≈ 896 × 300 (десктоп, блок лимита на главной). */
 export const Wide: Story = {
-  render: () => (
-    <GlassBackdrop className="h-75 w-full max-w-224 p-8">
+  render: (args) => (
+    <GlassBackdrop {...args} className="h-75 w-full max-w-224 p-8">
       <LimitContent />
     </GlassBackdrop>
   ),
 };
 
-/** Карточка телефона ≈ 360 × 380. */
+/** Карточка телефона ≈ 360 × 380: сфера во всю ширину, рёбра уже (шаг 0.060 вместо 0.079 у широкой). */
 export const Phone: Story = {
-  render: () => (
-    <GlassBackdrop className="h-95 w-90 p-5">
+  render: (args) => (
+    <GlassBackdrop {...args} className="h-95 w-90 p-5">
       <LimitContent />
     </GlassBackdrop>
   ),
@@ -95,8 +121,9 @@ export const Phone: Story = {
  * и рисует один кадр); здесь — через paused.
  */
 export const ReducedMotion: Story = {
-  render: () => (
-    <GlassBackdrop paused className="min-h-80 p-6">
+  args: { paused: true },
+  render: (args) => (
+    <GlassBackdrop {...args} className="min-h-80 p-6">
       <LimitContent />
     </GlassBackdrop>
   ),
