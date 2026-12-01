@@ -15,7 +15,8 @@ import { GlBoundary, hasWebgl } from "./gl-support"
 //    сферы приглушены ради белого текста поверх неё (fluted-glass.tsx, READABLE; замер — 02-design-system.md §4a).
 //    prefers-reduced-motion — один статичный кадр; вне экрана и в скрытой вкладке — пауза; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
-// Настройки «Оптики» прототипа — пропсы fluteWidth, refraction, sphereSize, speed (умолчание 1 = 100 %, 1×);
+// Настройки «Оптики» прототипа — пропсы fluteWidth, refraction, sphereSize, speed (умолчание 1 = 100 %, 1×; ширина
+// рифления — 1.5, правка Кирилла 2026-12-01); сфера ниже, чем в прототипе: верхний край — на середине карточки;
 // в Storybook — ползунки. В RTL зеркалится только слой рифления (наклон и ход рёбер), сфера и небо — нет.
 // Скругление по умолчанию — rounded-2xl классом корня: className перекрывает его через cn (например rounded-4xl).
 
@@ -28,7 +29,7 @@ type GlassBackdropProps = HTMLAttributes<HTMLElement> & {
   dir?: "ltr" | "rtl"
   /** Остановить анимацию (статичный кадр). */
   paused?: boolean
-  /** «Ширина рифления»: 0.45…1.85, по умолчанию 1 (100 %). */
+  /** «Ширина рифления»: 0.45…1.85, по умолчанию 1.5 (150 %, Кирилл 2026-12-01: «140–160 %»). */
   fluteWidth?: number
   /** «Преломление»: 0…2.4, по умолчанию 1 (100 %). */
   refraction?: number
@@ -44,7 +45,7 @@ function GlassBackdrop({
   as: Tag = "div",
   dir,
   paused = false,
-  fluteWidth = 1,
+  fluteWidth = 1.5,
   refraction = 1,
   sphereSize = 1,
   speed = 1,

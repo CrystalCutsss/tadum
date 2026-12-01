@@ -18,8 +18,11 @@ import { readTokenColors } from "./gl-support"
 // - цвета — только токены: небо — --glass-sky-1…6, --glass-cobalt, --glass-cobalt-edge, --glass-glow (те же стопы
 //   и эллипсы, что у CSS-неба @utility glass-backdrop — одно небо с запасным слоем); сфера — --glass-orb-ground,
 //   --glass-orb-pigment, --glass-orb-ink, блик — --glass-orb-highlight, свечение рёбер — --glass-flute-glow;
+// - сфера ниже, чем в прототипе (Кирилл 2026-12-01): верхний край — на середине карточки (центр — h/2 + радиус),
+//   по горизонтали как в прототипе; свет сферы считается от её центра, зона вертикального преломления рёбер
+//   сдвинута вместе с ней (uDrop); свечение рёбер у тёмного верха (sky) привязано к небу и не сдвигается;
 // - читабельность текста поверх сферы (замер — docs/design/02-design-system.md, §4a): блик-«софтбокс» на макушке
-//   и светлая дымка по краю сферы приглушены (READABLE ниже), сфера и её место не меняются;
+//   приглушён (READABLE ниже), размер сферы не меняется;
 // - в RTL слой стекла зеркалится (наклон и ход рифления, направление преломления и дисперсии), сфера и небо —
 //   нет (mirrored);
 // - prefers-reduced-motion — один статичный кадр (t = 0); вне экрана (IntersectionObserver), в скрытой вкладке и
@@ -52,14 +55,16 @@ const OPTICS = {
 
 // Приглушение светлых частей сферы ради белого текста поверх неё (1 — как в прототипе). Подобрано замером кадров
 // карточки лимита (360…1440 px, ar/en, 16 моментов анимации): см. docs/design/02-design-system.md, §4a.
-// В прототипе блик на макушке сферы доходит до яркости 0.87 — под «Доступно» и крупной суммой белый текст давал
-// 1.3…1.9:1. softbox 0.35 — сумма ≥ 4.4:1, «Доступно» ≥ 5.2:1 (при 0.5 — 3.8:1, не проходит); veil 0.75 —
-// светлая сиреневая кромка справа под подписью белым 75 % на телефоне: 4.45 → 5.1:1. Повышать — только с новым замером.
+// Сфера опущена (верхний край — середина карточки), макушка с бликом — под полосой и суммами «Одобрено» /
+// «Использовано». Широкая карточка (w > h): лента падает между колонками сумм, на 1280+ проходит и без приглушения,
+// на 768 px (472 × 342) при 1 сумма слева — 4.0:1, при 0.7 — 6.0:1. Узкая (телефон): лента под суммой «Одобрено»,
+// при 0.35 — 4.2:1, при 0.3 — 5.0:1. Кромка и дымка — как в прототипе. Повышать — только с новым замером.
 const READABLE = {
-  /** Сила блика-«софтбокса» и ленты на макушке. */
-  softbox: 0.35,
-  /** Сила светлой кромки (side) и вуали по краю сферы. */
-  veil: 0.75,
+  /** Сила блика-«софтбокса» и ленты на макушке: широкая карточка / узкая. */
+  softbox: { wide: 0.7, narrow: 0.3 },
+  /** Сила светлой кромки (side) и вуали по краю сферы. 1 — как в прототипе: после того как сфера опущена,
+   *  кромка не попадает под подписи белым 75 % (при сфере в центре было 0.75). */
+  veil: 1,
 } as const
 
 const VERTEX = `
@@ -75,7 +80,7 @@ precision highp float;
 varying vec2 uv;
 uniform vec2 uSize, uOrb;
 uniform vec3 uGround, uPigment, uInk, uHighlight, uGlow;
-uniform float uTime, uRadius, uPitch, uDepth, uMirror, uSoftbox, uVeil;
+uniform float uTime, uRadius, uPitch, uDepth, uMirror, uSoftbox, uVeil, uDrop;
 uniform sampler2D uBackdrop;
 // Указатель не учитывается: «рука» прототипа неподвижна.
 const vec2 HAND = vec2(.48,.48);
@@ -129,7 +134,9 @@ void main(){
     float beam=exp(-fold*19.);
     float side=uMirror>0. ? -1. : 1.;
     q.x+=side*pitch*bend*(1.03+lens*.96+tilt);
-    q.y-=pitch*bend*(.10+.63*flank+tilt*lens+.17*slow)*(1.-smoothstep(.46,.84,uv.y));
+    // Вертикальный сдвиг преломления гаснет к низу сферы: зона сдвинута вниз вместе со сферой (uDrop — сдвиг центра
+    // сферы от места в прототипе, доля высоты), чтобы макушка за стеклом выглядела как в прототипе.
+    q.y-=pitch*bend*(.10+.63*flank+tilt*lens+.17*slow)*(1.-smoothstep(.46+uDrop,.84+uDrop,uv.y));
     float dispersion=pitch*bend*(.005+.021*pow(abs(lens),2.));
     float sky=1.-smoothstep(.04,.72,uv.y);
     float glow=(.016+.19*sky)*pow(1.-fold,3.) + (.062+.15*sky)*beam;
@@ -180,6 +187,8 @@ const SPOT_STOPS = [
 const GLOW_STOPS = [0.98, 0.9, 0.64, 0.3, 0.07, 0] as const
 const GLOW_POSITIONS = [0, 0.22, 0.43, 0.64, 0.83, 1] as const
 const TEXTURE = 512
+// Центр сферы по вертикали в прототипе (доля высоты) — от него считается сдвиг зоны вертикального преломления.
+const PROTOTYPE_ORB_Y = 0.515
 const MAX_DPR = 1.5
 const MAX_PIXELS = 2_700_000
 const MAX_STEP = 0.06
@@ -257,6 +266,7 @@ const UNIFORMS = [
   "Mirror",
   "Softbox",
   "Veil",
+  "Drop",
 ] as const
 
 /** Программа, треугольник на весь экран и текстура неба; null — WebGL недоступен или шейдер не собрался. */
@@ -307,8 +317,6 @@ function createRenderer(canvas: HTMLCanvasElement, palette: Palette) {
   gl.uniform3fv(loc.Ink, unit(palette["--glass-orb-ink"]))
   gl.uniform3fv(loc.Highlight, unit(palette["--glass-orb-highlight"]))
   gl.uniform3fv(loc.Glow, unit(palette["--glass-flute-glow"]))
-  gl.uniform1f(loc.Softbox, READABLE.softbox)
-  gl.uniform1f(loc.Veil, READABLE.veil)
 
   return ({ width, height, time, settings }: Frame) => {
     // Геометрия прототипа: единица — меньшая сторона карточки.
@@ -317,12 +325,19 @@ function createRenderer(canvas: HTMLCanvasElement, palette: Palette) {
     const land = width > height
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(loc.Size, size[0], size[1])
-    gl.uniform2f(loc.Orb, (land ? 0.522 : 0.512) * size[0], 0.515 * size[1])
-    gl.uniform1f(loc.Radius, Math.min(0.407 * size[0], 0.365 * size[1]) * settings.sphereSize)
+    const radius = Math.min(0.407 * size[0], 0.365 * size[1]) * settings.sphereSize
+    // Сфера ниже, чем в прототипе (Кирилл 2026-12-01): верхний край — на середине карточки, центр — h/2 + радиус;
+    // по горизонтали — как в прототипе. Свет сферы (блик, лента, кромка, дымка) считается от её центра и радиуса.
+    const orbY = 0.5 * size[1] + radius
+    gl.uniform2f(loc.Orb, (land ? 0.522 : 0.512) * size[0], orbY)
+    gl.uniform1f(loc.Radius, radius)
+    gl.uniform1f(loc.Drop, (orbY - PROTOTYPE_ORB_Y * size[1]) / size[1])
     gl.uniform1f(loc.Pitch, (land ? 0.079 : 0.06) * settings.fluteWidth)
     gl.uniform1f(loc.Depth, settings.refraction)
     gl.uniform1f(loc.Mirror, settings.mirrored ? 1 : 0)
     gl.uniform1f(loc.Time, time)
+    gl.uniform1f(loc.Softbox, land ? READABLE.softbox.wide : READABLE.softbox.narrow)
+    gl.uniform1f(loc.Veil, READABLE.veil)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }
