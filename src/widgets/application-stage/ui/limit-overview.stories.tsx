@@ -2,7 +2,6 @@
 // полностью», ошибка данных, отменён после активации, офлайн, крайняя сумма на 360 px — в матрице AR/EN × light/dark.
 import type { ParseKeys } from 'i18next';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
 import { expect, within } from 'storybook/test';
 
 import { matrix } from '../../../../.storybook/decorators';
@@ -24,17 +23,12 @@ const limit = (approved: number, used: number, status: 'active' | 'cancelled' = 
   used: sar(used),
   available: sar(Math.max(approved - used, 0)),
 });
-// На главной блок лежит в стеклянной карточке (A-084), кнопка — внутри; фон — статичный кадр для axe. Диаметр сферы —
-// по ширине ряда с полосой прогресса, как на главной (onTrackWidth → sphereSpan).
-function Card(props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) {
-  const [track, setTrack] = useState<number>();
-  return (
-    <GlassBackdrop paused sphereSpan={track} className="flex flex-col p-6 sm:p-8">
-      <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} onTrackWidth={setTrack} {...props} />
-    </GlassBackdrop>
-  );
-}
-const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => <Card {...props} />;
+// На главной блок лежит в стеклянной карточке слайдера (A-084), кнопка — внутри; фон — статичный кадр для axe.
+const render = (props: Partial<LimitOverviewProps> & Pick<LimitOverviewProps, 'limit'>) => (
+  <GlassBackdrop paused className="flex flex-col p-6 sm:p-8">
+    <LimitOverview company="Ufuq Office Furniture" updatedAt={now() - 5 * 60_000} {...props} />
+  </GlassBackdrop>
+);
 
 function panels(canvasElement: HTMLElement) {
   return Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-matrix]')).map((el) => {

@@ -4,7 +4,7 @@
 // Под суммами, внутри карточки — белая кнопка (Кирилл 2026-11-30): «Новая покупка»; лимит выбран полностью —
 // «Написать менеджеру» (SC-07 A2); лимит отменён после активации — плашка и «Связаться с нами» (A4, D-086).
 import { RiWhatsappLine } from '@remixicon/react';
-import { Fragment, type ReactNode, useEffect, useId, useRef } from 'react';
+import { Fragment, type ReactNode, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { availableOf, limitShare, type Limit } from '@/entities/limit';
@@ -28,11 +28,9 @@ export interface LimitOverviewProps {
   forceOffline?: boolean;
   /** Подпись над суммой — заявка лимита в слайдере (D-105). */
   caption?: ReactNode;
-  /** Ширина ряда с полосой прогресса (px) при каждом изменении — по ней экран задаёт диаметр сферы фона (GlassBackdrop sphereSpan). */
-  onTrackWidth?: (width: number) => void;
 }
 
-export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption, onTrackWidth }: LimitOverviewProps) {
+export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption }: LimitOverviewProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
@@ -42,7 +40,6 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
   const cancelled = limit.status === 'cancelled';
   const fullyUsed = !cancelled && available.amount_minor === 0;
   const money = (m: Limit['approved']) => formatMoney(m.amount_minor / 100, lang);
-  const trackRef = useTrackWidth(onTrackWidth);
 
   useEffect(() => {
     if (share.inconsistent) track('data_inconsistency', { kind: 'used_exceeds_approved' });
@@ -63,7 +60,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
         </h2>
         <LimitAmount value={available} centered />
       </div>
-      <div ref={trackRef} className="flex w-full flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         {/* Полоса — от начала строки (Progress зеркалится сам); величина продублирована текстом у суммы использованного. */}
         <Progress tone="inverse" value={share.share * 100} aria-label={t('limit.used')} getValueLabel={() => usage} className="h-2" />
         <dl className="flex items-end justify-between gap-4 text-start">
@@ -87,26 +84,6 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
       {online ? null : <p className="text-xs text-on-glass-muted">{t('common.cached_at', { time: formatTime(updatedAt) })}</p>}
     </div>
   );
-}
-
-/** Сообщает ширину ряда с полосой прогресса (ResizeObserver); без колбэка не наблюдает. */
-function useTrackWidth(onWidth: ((width: number) => void) | undefined) {
-  const ref = useRef<HTMLDivElement>(null);
-  const callback = useRef(onWidth);
-  useEffect(() => {
-    callback.current = onWidth;
-  });
-  const observe = Boolean(onWidth);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || !observe) return;
-    const report = () => callback.current?.(Math.round(node.getBoundingClientRect().width));
-    report();
-    const observer = new ResizeObserver(report);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [observe]);
-  return ref;
 }
 
 /** Действие под суммами карточки лимита. */

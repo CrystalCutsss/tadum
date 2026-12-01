@@ -1,23 +1,9 @@
 import { Component, type ReactNode } from "react"
 
-// Общее для поверхностей с ленивым WebGL-слоем (GlassBackdrop, RaysCard): проверка WebGL и WebGL2, перевод цвета
-// токена в #rrggbb и граница ошибок слоя. Модуль лёгкий (без three.js), в index.ts среза не входит.
+// Общее для поверхностей с ленивым WebGL-слоем (GlassBackdrop, RaysCard): проверка WebGL2, перевод цвета
+// токена в #rrggbb для three.js и граница ошибок слоя. Модуль лёгкий (без three.js), в index.ts среза не входит.
 
 let webgl2: boolean | undefined
-let webgl1: boolean | undefined
-
-/** WebGL1 доступен (рифлёное стекло GlassBackdrop — чистый WebGL1). Проверка один раз, контекст сразу освобождается. */
-export function hasWebgl() {
-  if (webgl1 !== undefined) return webgl1
-  try {
-    const gl = document.createElement("canvas").getContext("webgl")
-    webgl1 = Boolean(gl)
-    gl?.getExtension("WEBGL_lose_context")?.loseContext()
-  } catch {
-    webgl1 = false
-  }
-  return webgl1
-}
 
 /** WebGL2 доступен (three.js r163+ требует WebGL2). Проверка один раз, контекст сразу освобождается. */
 export function hasWebgl2() {
@@ -32,7 +18,7 @@ export function hasWebgl2() {
   return webgl2
 }
 
-/** Цвет CSS (любой синтаксис) → #rrggbb через 2D-canvas: THREE.Color и шейдеры не разбирают rgb() без запятых и oklch. */
+/** Цвет CSS (любой синтаксис) → #rrggbb через 2D-canvas: THREE.Color не разбирает rgb() без запятых и oklch. */
 function toHex(value: string) {
   const probe = document.createElement("canvas")
   probe.width = 1

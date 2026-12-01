@@ -1,83 +1,114 @@
-import { lazy, Suspense, useState, type HTMLAttributes } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type HTMLAttributes } from "react"
 import { cn } from "cn"
 import { Direction } from "radix-ui"
 
-import { GlBoundary, hasWebgl } from "./gl-support"
+import { GlBoundary, hasWebgl2, readTokenColors } from "./gl-support"
 
-// Tadum: стеклянная поверхность (блок лимита на главной клиента). С 2026-12-01 фон — прототип Кирилла
-// «tadum-fluted-background»: неподвижная кобальтовая сфера в центре за медленно движущимся рифлёным стеклом
-// (вместо React Bits Pro «Prismatic Slats»). Слои снизу вверх:
-// 1. Небо — CSS @utility glass-backdrop (globals.css): палитра --glass-*, геометрия фоновой текстуры шейдера.
-//    Видно всегда; без WebGL, до загрузки слоя и при ошибке — это весь фон.
-// 2. Рифлёное стекло со сферой — FlutedGlass (fluted-glass.tsx, чистый WebGL1 без библиотек), грузится лениво
-//    (React.lazy) только при WebGL: в первый чанк не попадает. Рисует то же небо, сферу и стекло поверх;
-//    на указатель не реагирует (решение Кирилла 2026-11-30: только лёгкая цикличная анимация). Светлые части
-//    сферы приглушены ради белого текста поверх неё (fluted-glass.tsx, READABLE; замер — 02-design-system.md §4a).
-//    prefers-reduced-motion — один статичный кадр; вне экрана и в скрытой вкладке — пауза; dpr ≤ 1.5.
+// Tadum (решение Кирилла 2026-11-30): стеклянная поверхность — фон как у хэдера tadum.sa (тёмный верх, синие
+// наклонные пластины стекла, светлое свечение снизу). Слои снизу вверх:
+// 1. Небо — CSS @utility glass-backdrop (globals.css): палитра сайта из токенов --glass-*, геометрия фоновой
+//    текстуры его шейдера. Видно всегда; без WebGL2, до загрузки three.js и при ошибке — это весь фон.
+// 2. Рифлёное стекло — React Bits Pro «Prismatic Slats» (prismatic-slats.tsx, three.js + @react-three/fiber),
+//    грузится лениво (React.lazy) только при WebGL2: в первый чанк не попадает. Фон слоя прозрачный —
+//    поверх неба ложатся только швы и блики пластин. «Жидкости» за стеклом нет (fluid=false, решение Кирилла
+//    2026-11-30: «убери анимацию всплесков на панелях бэкграунда»): ни всплесков автопилота, ни следов; на
+//    указатель не реагирует (interactive=false). Анимация — медленный дрейф пластин и лёгкая волна их краёв.
+//    Цвета палитры компонент требует пропсом (оба — --glass-cobalt, как пятна у нижних краёв неба; без жидкости
+//    они не рисуются).
+//    prefers-reduced-motion — один статичный кадр (компонент сам); вне экрана — пауза (IntersectionObserver
+//    в компоненте); скрытая вкладка — rAF не идёт; dpr ≤ 1.5.
 // 3. Содержимое (children) — поверх. Текст — text-on-glass / text-on-glass-muted, кнопка — variant="inverse".
-// Настройки «Оптики» — пропсы fluteWidth, refraction, sphereSize, speed (умолчание 1 = 100 %, 1×; у ширины рифления
-// 100 % — ширина пластин прода до 2026-12-01: ребро 104 px, на карточке уже 640 px — 80 px); в Storybook — ползунки.
-// Сфера ниже, чем в прототипе: верхний край — на середине карточки. Диаметр задаёт потребитель через sphereSpan
-// (ширина элемента, который сфера перекрывает, + 1.5 ребра; карточка лимита передаёт ширину ряда с полосой
-// прогресса — Кирилл 2026-12-01); без sphereSpan — геометрия прототипа. В RTL зеркалится только слой рифления (наклон и ход рёбер), сфера и небо — нет.
 // Скругление по умолчанию — rounded-2xl классом корня: className перекрывает его через cn (например rounded-4xl).
+// Пластины наклонены ~10° от вертикали, как на сайте; в RTL наклон зеркалится (небо симметрично). Ширина пластины —
+// как на сайте в пропорции к ширине экрана (≈ 104 px на широкой карточке, ≈ 80 px на телефоне).
 
 type GlassBackdropTag = "div" | "section" | "article" | "aside"
 
 type GlassBackdropProps = HTMLAttributes<HTMLElement> & {
   /** Тег корня. По умолчанию div. */
   as?: GlassBackdropTag
-  /** Направление, если отличается от Direction.Provider: зеркалит слой рифления. */
+  /** Направление, если отличается от Direction.Provider: зеркалит наклон пластин. */
   dir?: "ltr" | "rtl"
   /** Остановить анимацию (статичный кадр). */
   paused?: boolean
-  /** «Ширина рифления»: 0.25…1.5, по умолчанию 1 — ребро как пластина на проде до 2026-12-01 (104 px; на карточке
-   *  уже 640 px — 80 px). Кирилл 2026-12-01: «сделай примерно как сейчас на проде ширину панелей». */
-  fluteWidth?: number
-  /** «Преломление»: 0…2.4, по умолчанию 1 (100 %). */
-  refraction?: number
-  /** «Размер сферы»: 0.55…1.55, по умолчанию 1 (100 %). */
-  sphereSize?: number
-  /** Ширина (px), которую перекрывает сфера: диаметр = sphereSpan + 1.5 ребра (× sphereSize). Не задана —
-   *  геометрия прототипа (на широкой карточке диаметр ≥ 37 % ширины). */
-  sphereSpan?: number | undefined
-  /** «Скорость движения»: 0.15…2.4, по умолчанию 1 (1×). */
-  speed?: number
 }
 
-const FlutedGlass = /* @__PURE__ */ lazy(() => import("./fluted-glass").then((module) => ({ default: module.FlutedGlass })))
+const PrismaticSlats = /* @__PURE__ */ lazy(() => import("./prismatic-slats").then((module) => ({ default: module.PrismaticSlats })))
 
-function GlassBackdrop({
-  as: Tag = "div",
-  dir,
-  paused = false,
-  fluteWidth = 1,
-  refraction = 1,
-  sphereSize = 1,
-  sphereSpan,
-  speed = 1,
-  className,
-  children,
-  ...props
-}: GlassBackdropProps) {
+// Параметры стекла (геометрия и движение; цвета — из токенов). Подобраны по скриншоту хэдера tadum.sa.
+const ANGLE = 10
+const REED_WIDE = 104
+const REED_NARROW = 80
+const NARROW = 640
+
+type Surface = { colors: string[]; width: number; height: number }
+
+function GlassBackdrop({ as: Tag = "div", dir, paused = false, className, children, ...props }: GlassBackdropProps) {
+  const rootRef = useRef<HTMLElement | null>(null)
   const direction = Direction.useDirection(dir)
-  // Проверка WebGL — один раз на экземпляр (результат кэширует gl-support).
-  const [webgl] = useState(hasWebgl)
+  const [surface, setSurface] = useState<Surface | null>(null)
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || !hasWebgl2()) return
+    const colors = readTokenColors(root, ["--glass-cobalt", "--glass-cobalt"])
+    if (!colors) return
+    const measure = () => {
+      const width = root.offsetWidth
+      const height = root.offsetHeight
+      setSurface((current) =>
+        current && current.width === width && current.height === height
+          ? current
+          : { colors, width, height },
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
+
+  // Число пластин — от длинной стороны (так считает ширину пластины компонент), ширина пластины — по ширине.
+  const reed = surface && surface.width < NARROW ? REED_NARROW : REED_WIDE
+  const flutes = surface ? Math.max(3, Math.max(surface.width, surface.height) / reed) : 0
 
   return (
-    <Tag data-slot="glass-backdrop" dir={dir} className={cn("glass-backdrop rounded-2xl", className)} {...props}>
+    <Tag
+      ref={(node: HTMLElement | null) => {
+        rootRef.current = node
+      }}
+      data-slot="glass-backdrop"
+      dir={dir}
+      className={cn("glass-backdrop rounded-2xl", className)}
+      {...props}
+    >
       <div data-slot="glass-backdrop-gl" aria-hidden="true">
-        {webgl ? (
+        {surface && surface.width > 0 && surface.height > 0 ? (
           <GlBoundary>
             <Suspense fallback={null}>
-              <FlutedGlass
-                fluteWidth={fluteWidth}
-                refraction={refraction}
-                sphereSize={sphereSize}
-                sphereSpan={sphereSpan}
-                speed={speed}
-                mirrored={direction === "rtl"}
+              <PrismaticSlats
+                className="size-full"
+                backgroundColor="transparent"
+                colors={surface.colors}
+                angle={direction === "rtl" ? -ANGLE : ANGLE}
+                flutes={flutes}
+                texture={0}
+                refraction={4}
+                aberration={0.35}
+                softness={0.55}
+                wave={0.04}
+                waveFrequency={1.2}
+                drift={0.5}
+                highlight={0.35}
+                highlightSoftness={0.35}
+                lightAngle={-90}
+                fluid={false}
+                autoplay={false}
+                interactive={false}
+                grain={0.04}
+                speed={0.6}
                 paused={paused}
+                dpr={1.5}
               />
             </Suspense>
           </GlBoundary>
