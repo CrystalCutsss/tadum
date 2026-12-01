@@ -279,13 +279,109 @@
     "version": "Version {version}"
   },
   "home": {
-    "documents_summary_one": "1 document sent",
-    "documents_summary_other": "{count} documents sent",
-    "documents_view": "View"
+    "docs_link": "Agreement and documents",
+    "documents_view": "View",
+    "how_to_buy": {
+      "pay": {
+        "hint": "Your payments will appear on this page",
+        "title": "Pay in parts on schedule"
+      },
+      "quote": {
+        "hint": "It should be in your company's name and list the goods and their price",
+        "title": "Get a quotation from your supplier"
+      },
+      "send": {
+        "hint": "Tadum pays your supplier for you",
+        "title": "Send the quotation on WhatsApp"
+      },
+      "title": "How to make a purchase"
+    },
+    "limit": {
+      "application": "Application from {date}",
+      "next": "Next limit",
+      "position": "Limit {position} of {total}",
+      "prev": "Previous limit",
+      "slides": "Your trade limits"
+    },
+    "manager": {
+      "cta": "Message us"
+    },
+    "payments": {
+      "empty": "Your payments will appear once we pay your supplier for your purchase",
+      "status": {
+        "overdue": "Overdue",
+        "upcoming": "Upcoming"
+      },
+      "title": "Payments"
+    },
+    "purchase": {
+      "amount": "Amount",
+      "amount_error": "Enter the purchase amount",
+      "amount_hint": "You have {amount} available",
+      "amount_invalid": "Enter an amount greater than 0",
+      "amount_over": "This is more than your available amount. Enter up to {amount}",
+      "cta": "New purchase",
+      "submit": "Send on WhatsApp",
+      "supplier": "Supplier",
+      "supplier_error": "Enter the supplier's name",
+      "supplier_short": "Enter at least 2 characters",
+      "title": "New purchase"
+    },
+    "purchases": {
+      "empty_title": "No purchases yet. Here's how to make one",
+      "outstanding": "{amount} left to pay",
+      "paid_on": "Paid to supplier on {date}",
+      "paid_on_short": "Paid on {date}",
+      "stage": {
+        "approved": "Approved",
+        "cancelled": "Cancelled",
+        "payment_done": "Paid to supplier",
+        "quotation": "Quotation received",
+        "repaid": "Fully repaid"
+      },
+      "status": {
+        "approved": "Approved",
+        "cancelled": "Cancelled",
+        "quotation": "Quotation",
+        "repaid": "Repaid",
+        "repaying": "Repaying"
+      },
+      "title": "Purchases"
+    },
+    "welcome": {
+      "dismiss": "Got it",
+      "item1": "See how much is available for your next purchase",
+      "item2": "Start a purchase from your supplier in a few taps",
+      "item3": "Find your agreement and documents in Application",
+      "title": "Your trade limit is active"
+    }
+  },
+  "how_to_buy": {
+    "hide": "Hide",
+    "show": "How to make a purchase",
+    "step1": "Agree on the goods and price with your supplier",
+    "step2": "Ask the supplier for a quotation in your company's name",
+    "step3": "Tap New purchase and send the details on WhatsApp. Tadum buys the goods from your supplier, and you pay in parts",
+    "title": "How to make a purchase"
   },
   "lang": {
     "switch_to_ar": "العربية",
     "switch_to_en": "English"
+  },
+  "limit": {
+    "approved": "Approved",
+    "available": "Available",
+    "cancelled": "Your trade limit is not active right now",
+    "fully_used": "Your limit is fully used",
+    "fully_used_hint": "As payments are made, the available amount will grow again",
+    "not_used_yet": "You haven't used your limit yet. Your full amount is available",
+    "updated_at": "Updated {time}",
+    "used": "Used",
+    "used_label": "Used {percent}",
+    "used_share": "{percent} used"
+  },
+  "meta": {
+    "title": "{page} — Tadum"
   },
   "nav": {
     "account": "Account",
@@ -387,6 +483,36 @@
     "hours_ago_other": "{count} hours ago",
     "minutes_ago_one": "{count} minute ago",
     "minutes_ago_other": "{count} minutes ago"
+  },
+  "repayments": {
+    "details": {
+      "back": "Back to payment history",
+      "due_date": "Payment date",
+      "reference": "Payment number",
+      "supplier": "Supplier",
+      "title": "Payment"
+    },
+    "due_in_days_one": "Tomorrow",
+    "due_in_days_other": "In {count} days",
+    "due_today": "Due today",
+    "empty": "Your payment schedule will appear once we pay your supplier for your purchase",
+    "groups": {
+      "overdue": "Past payment date",
+      "paid": "Paid",
+      "upcoming": "Upcoming"
+    },
+    "history": "Payment history",
+    "history_empty": "No payments yet",
+    "how_to_pay": {
+      "cta": "How to pay"
+    },
+    "next": "Next payment",
+    "overdue": "Payment date has passed",
+    "overdue_days_one": "{count} day ago",
+    "overdue_days_other": "{count} days ago",
+    "overdue_hint": "If you've already paid, nothing else is needed from you. If you have a question, message us",
+    "paid_on": "Paid on {date}",
+    "title": "Payment schedule"
   },
   "role": {
     "client": "Client",
@@ -541,7 +667,11 @@
     "email": "Email",
     "prefill": {
       "closed": "Hello, I have a question about my Tadum application for {company}.",
+      "limit_full": "Hello, the trade limit for {company} is fully used. I'd like to discuss my next purchase.",
+      "purchase_request": "Hello, I'd like to make a purchase through Tadum for {company}. Supplier: {supplier}. Amount: {amount}.",
       "quotation": "Hello, I'd like to make a purchase through Tadum for {company}. Here is the quotation:",
+      "repayment": "Hello, I have a question about payment {reference} for {company}.",
+      "repayment_pay": "Hello, I'd like to make payment {reference} for {company}.",
       "under_review": "Hello, I have a question about my Tadum application for {company}."
     },
     "whatsapp": "WhatsApp"

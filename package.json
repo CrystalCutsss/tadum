@@ -53,7 +53,8 @@
       "sharp"
     ],
     "overrides": {
-      "basic-ftp": ">=6.2.1"
+      "basic-ftp": ">=6.2.1",
+      "cross-spawn": "^7.1.2"
     },
     "auditConfig": {
       "ignoreGhsas": [
@@ -64,6 +65,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "5.3.0",
+    "@react-three/fiber": "9.8.2",
     "@remixicon/react": "4.9.0",
     "@tanstack/react-query": "5.106.0",
     "@tanstack/react-router": "1.170.46",
@@ -78,6 +80,7 @@
     "react-i18next": "17.1.12",
     "shadcn": "4.23.0",
     "sonner": "2.0.8",
+    "three": "0.187.0",
     "tw-animate-css": "1.4.0",
     "uqr": "0.1.3",
     "vaul": "1.1.2",
@@ -102,6 +105,7 @@
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "5.2.0",
     "@vitest/browser": "5.1.0",
     "@vitest/browser-playwright": "5.1.0",

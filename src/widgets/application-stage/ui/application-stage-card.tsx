@@ -31,10 +31,29 @@ export function LimitSurface({ className, ...props }: ComponentProps<'section'>)
  * У обеих частей leading-none, поэтому разница — верхний свес строки над цифрами; компенсируем отступом валюты сверху
  * (6 px — подобрано по скриншоту). Порядок частей — из formatMoney (EN: SAR 150,000, AR: 150,000 ر.س).
  */
-export function LimitAmount({ value }: { value: Limit['approved'] }) {
+/** Крупная сумма лимита. centered — число по центру блока, валюта висит сбоку и в расчёт середины не входит
+ *  (блок лимита главной, Кирилл 2026-11-30); сторона валюты — по порядку частей formatMoney (EN до числа, AR после). */
+export function LimitAmount({ value, centered = false }: { value: Limit['approved']; centered?: boolean }) {
   const { i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
   const parts = formatMoney(value.amount_minor / 100, lang).split(NBSP);
+  if (centered) {
+    const numberAt = parts.findIndex((p) => /\d/.test(p));
+    const number = parts[numberAt] ?? '';
+    const before = parts.slice(0, numberAt).join(NBSP);
+    const after = parts.slice(numberAt + 1).join(NBSP);
+    // От 10 000 000 (10 знаков с разделителями) число на кегль меньше: висящая валюта иначе выходит за карточку на 360 px.
+    const size = number.length > 9 ? 'text-4xl' : 'text-5xl';
+    return (
+      <span className="relative inline-block font-normal tabular-nums">
+        {before ? <span className="absolute end-full top-1.5 me-1 text-sm leading-none whitespace-nowrap">{before}</span> : null}
+        <span className={`${size} leading-none`}>
+          <Ltr>{number}</Ltr>
+        </span>
+        {after ? <span className="absolute start-full top-1.5 ms-1 text-sm leading-none whitespace-nowrap">{after}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="flex items-start gap-1 font-normal tabular-nums">
       {parts.map((part) =>

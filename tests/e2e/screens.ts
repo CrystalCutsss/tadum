@@ -60,8 +60,23 @@ export const SCREENS: readonly Screen[] = [
       await heading('notfound.title')(page, lang);
     },
   },
-  // /c/home до проработки разделов — заглушка (Кирилл 2026-11-06, A-055); состояния главной — в историях ClientHome.
-  persona('client.home', 'client_new', '/', heading('stub.coming_soon.title')),
+  // /c/home — главная активного клиента (D-098, TD-002); клиент без активного лимита попадает в «Заявку».
+  persona('client.home', 'client_active', '/', heading('limit.available')),
+  // Два лимита (D-105): слайдер, «Покупки» текущего лимита, «Платежи» общие; детали взноса в панели (D-102, D-104).
+  persona('client.home.repayments', 'client_repaying', '/', heading('home.payments.title')),
+  persona('client.home.repayment_details', 'client_first_purchase', '/c/home', async (page, lang) => {
+    await page.locator('#repayments').getByRole('listitem').first().getByRole('button').first().click();
+    const panel = page.getByRole('dialog', { name: tr(lang, 'repayments.details.title') });
+    await expect(panel.getByRole('link', { name: tr(lang, 'repayments.how_to_pay.cta') })).toBeVisible();
+    await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  }),
+  persona('client.home.purchase', 'client_active', '/c/home', async (page, lang) => {
+    await page.getByRole('button', { name: tr(lang, 'home.purchase.cta') }).click();
+    const dialog = page.getByRole('dialog', { name: tr(lang, 'home.purchase.title') });
+    await expect(dialog).toBeVisible();
+    // Снимок — после анимации появления (на 768 окно иначе снималось полупрозрачным).
+    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  }),
   persona('client.documents', 'client_new', '/c/documents', heading('documents.title')),
   // Этапы «Заявки» после одобрения (A-063): «Решение», «Подписание», «Лимит одобрен» и подробности заявки.
   persona('client.application.decision', 'client_offer_pending', '/c/documents', heading('documents.title')),

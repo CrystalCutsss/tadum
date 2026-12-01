@@ -1,4 +1,4 @@
-<!-- source: Drive 1uWX0ONK8n99fCk-vF8a943kEi-gsSyno, synced: 2026-11-25. Не редактировать — источник в Drive. -->
+<!-- source: Drive 12OpdYn6B81vhbscXwxWzcl5AGHm9Cn9f, synced: 2026-11-30. Не редактировать — источник в Drive. -->
 # 01 · Сущности и данные
 
 **Проект:** Tadum · **Раздел:** Требования к продукту · **Версия:** 1.0 · **Дата:** 2026-11-04 · **Статус:** черновик на согласование
@@ -140,6 +140,8 @@ Limit:
   # term_months намеренно отсутствует: срок с продажами клиенту в MVP не показываем (D-036); вернуть в фазе 2
   checklist: OnboardingChecklist
   activated_at?: datetime
+# Лимит — один на заявку; у компании может быть несколько лимитов по разным заявкам (D-105). Главная показывает лимит
+# текущей заявки из LimitPort.list (листание — позже, D-107), экран «Заявка» — лимит текущей заявки (LimitPort.get).
 ```
 
 ### 2.8 OnboardingChecklist
@@ -168,8 +170,32 @@ Deal:
   stage: 'quotation' | 'approved' | 'payment_done' | 'repaid' | 'cancelled'   # internal
   outstanding: Money               # непогашенный остаток; для Limit.used
   paid_at?: datetime
+  supplier_name?: string           # название поставщика — для карточки покупки на главной (D-105)
 # Правила (D-012): в turnover поставщика входят сделки со stage ∈ {payment_done, repaid};
 # в Limit.used — сделки с outstanding > 0.
+```
+
+### 2.9a Installment и RepaymentSchedule (график платежей, D-102)
+
+Взносы клиента по оплаченным сделкам текущей заявки; на главной — блок «График платежей», полный список — в боковой панели «История платежей».
+
+```yaml
+Installment:                       # взнос по сделке
+  id: string
+  deal_id: string
+  reference: string                # номер платежа — клиент указывает его в назначении перевода
+  supplier_name: string            # название поставщика сделки — для строки графика
+  due_date: date                   # дата платежа (Asia/Riyadh)
+  amount: Money
+  status: 'upcoming' | 'overdue' | 'paid'   # присылает бэкенд (Odoo)
+  paid_at?: datetime               # для paid
+RepaymentSchedule:
+  installments: Installment[]      # все взносы по сделкам текущей заявки, по due_date
+# Способ оплаты не прорабатывается (D-104): реквизитов в данных нет; «Как оплатить» в деталях — точка входа в WhatsApp.
+# Правила: сначала overdue (по due_date), затем ближайшие upcoming; paid — только в истории.
+# Σ amount по overdue и upcoming = Σ Deal.outstanding по сделкам, оплаченным поставщику (stage = payment_done) (D-104);
+# расхождение — data_inconsistency {kind: repayments_mismatch}.
+# До оплаты первой сделки поставщику взносов нет — installments пустой.
 ```
 
 ### 2.10 Supplier
@@ -313,7 +339,9 @@ DocumentHint:                      # то, что реально показыв�
 | `client_signing_partial` | client_owner | `approved`, лимит `ready`, SPA `done`, вексель `pending` | SC-06 |
 | `client_limit_cancelled` | client_owner | `approved`, лимит `cancelled` | SC-06 A7 |
 | `client_active` | client_owner | `approved`, лимит `active` 150 000 SAR, использовано 42 500 | SC-06, SC-07 |
-| `client_first_purchase` | client_owner | `first_purchase`, одна сделка `payment_done` | SC-06, SC-07 |
+| `client_first_purchase` | client_owner | `first_purchase`, одна сделка `payment_done` 40 000; четыре взноса по 10 000: оплачен, срок прошёл, два впереди (D-102) | SC-06, SC-07 |
+| `client_repaying` | client_owner | `first_purchase`, два лимита `active` по двум заявкам (D-105): старая заявка — лимит 150 000, сделка 60 000 `payment_done` (два взноса оплачены, у третьего прошёл срок); текущая — лимит 100 000, сделка 30 000 `payment_done` (три взноса впереди) и сделка 15 000 `approved`; использовано 20 000 и 45 000 (D-104, D-105) | SC-07 |
+| `client_on_schedule` | client_owner | `first_purchase`, одна сделка `payment_done` 30 000, оплачена поставщику 20 дней назад; три взноса по 10 000, все впереди, ближайший через 10 дней (A-086) | SC-07 |
 | `client_closed_rejected` | client_contact | `closed` (Rejected by UW), лимит `rejected` | SC-08 |
 | `client_closed_lost` | client_contact | `closed` (Lost) | SC-08 |
 | `supplier_new` | supplier | `docs_required`, 0 клиентов | SP-01, SP-03 |

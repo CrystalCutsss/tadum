@@ -5,7 +5,7 @@
 import { MOCK_LATENCY, MOCK_REVIEW_DELAY_MS, OTP, SESSION_TTL_MS } from '@/shared/config';
 import { now as clockNow, storage, toDate } from '@/shared/lib';
 
-import { CLIENT_BASE_KEYS, checklist } from '../../fixtures/build';
+import { CLIENT_BASE_KEYS, checklist, installmentsFor } from '../../fixtures/build';
 import { PERSONAS } from '../../fixtures/personas';
 import { PersonaGraphSchema } from '../../fixtures/schema';
 import { PERSONA_IDS, type PersonaGraph, type PersonaId } from '../../fixtures/types';
@@ -26,12 +26,14 @@ import {
   MAX_FILES_PER_DOCUMENT,
   SupplierProfilePatchSchema,
   type Application,
+  type Deal,
   type Document,
   type DocumentSet,
   type FileAsset,
   type Limit,
   type OnboardingChecklist,
   type PrevalidationResult,
+  type RepaymentSchedule,
   type Role,
   type Session,
 } from '../../ports/schemas';
@@ -48,11 +50,14 @@ import { hash, hashRange, sha256Hex } from './hash';
  * 7 — сброс после демо-автоподписи договора: у `client_approved_unsigned` в браузере оставался «подписан» (2026-11-18).
  * 8 — поставщик: номер CR вместо файла `sup_cr` (D-093); в браузере у `supplier_new` оставался файл CR рядом с блоком
  * номера (2026-11-24).
+ * 9 — график платежей (D-102): у `client_first_purchase` появились взносы, сохранённое состояние без них сбрасывается.
  */
-export const MOCK_SCHEMA_VERSION = 8;
+export const MOCK_SCHEMA_VERSION = 9;
 
 /** Код OTP, который мок принимает (D-021). */
 const MOCK_OTP_CODE = '0000';
+/** Поставщик сделок, созданных демо-действием createDeal (в Deal только supplier_id). */
+const DEMO_SUPPLIER_NAME = 'Al Noor Trading';
 
 export interface MockApiOptions {
   domain: MockDomain;
@@ -609,12 +614,38 @@ export function createMockApi(options: MockApiOptions): Api {
         }),
     },
 
+    repayment: {
+      getSchedule: () =>
+        io('repayment.getSchedule', (): RepaymentSchedule => {
+          const g = fresh(asClient().state);
+          // Платежи общие для всех лимитов компании (D-105): взносы по сделкам всех её заявок.
+          const apps = new Set(g.applications.map((a) => a.id));
+          const deals = new Set(g.deals.filter((x) => apps.has(x.application_id)).map((x) => x.id));
+          const installments = (g.installments ?? []).filter((i) => deals.has(i.deal_id)).sort((a, b) => a.due_date.localeCompare(b.due_date));
+          return { installments };
+        }),
+    },
+    deals: {
+      list: () =>
+        io('deals.list', (): Deal[] => {
+          const g = fresh(asClient().state);
+          const apps = new Set(g.applications.map((a) => a.id));
+          return g.deals.filter((x) => apps.has(x.application_id));
+        }),
+    },
     limit: {
       get: () =>
         io('limit.get', () => {
           const limit = currentLimit(fresh(asClient().state));
           if (!limit) throw new NotFound('limit');
           return limit;
+        }),
+      list: () =>
+        io('limit.list', (): Limit[] => {
+          // Лимиты компании по её заявкам, от старых к новым (D-105).
+          const g = fresh(asClient().state);
+          const apps = g.applications.map((a) => a.id);
+          return apps.flatMap((id) => g.limits.filter((l) => l.application_id === id));
         }),
       getChecklist: () =>
         io('limit.getChecklist', (): OnboardingChecklist => {
@@ -872,7 +903,7 @@ export function createMockApi(options: MockApiOptions): Api {
         // available никогда не уходит ниже 0 (01-statuses.md §10).
         if (amount.amount_minor > limit.available.amount_minor) throw new DomainError('limit_exceeded');
         const id = nextId(state, 'deal');
-        g.deals.push({ id, application_id: app.id, supplier_id: supplierId, amount, stage: 'approved', outstanding: amount });
+        g.deals.push({ id, application_id: app.id, supplier_id: supplierId, supplier_name: DEMO_SUPPLIER_NAME, amount, stage: 'approved', outstanding: amount });
         return id;
       }),
     payDeal: (dealId) =>
@@ -882,6 +913,8 @@ export function createMockApi(options: MockApiOptions): Api {
         if (!deal || deal.application_id !== app.id || deal.stage !== 'approved') throw new DomainError('not_allowed');
         deal.stage = 'payment_done';
         deal.paid_at = iso(clockNow());
+        // График платежей (D-102): три помесячных взноса от даты оплаты поставщику.
+        g.installments = [...(g.installments ?? []), ...installmentsFor(deal, DEMO_SUPPLIER_NAME, clockNow())];
         if (app.odoo_stage === 'Client Approved') app.odoo_stage = 'Payment done';
         touch(app);
       }),

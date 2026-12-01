@@ -9,7 +9,9 @@ import type {
   AuthPort,
   DocumentSetOwner,
   DocumentsPort,
+  DealPort,
   LimitPort,
+  RepaymentPort,
   ReferredClientsPort,
   ReferredClientsQuery,
   SupplierPort,
@@ -77,8 +79,23 @@ const limit: LimitPort = {
   async get() {
     return todo('limit', 'get');
   },
+  async list() {
+    return todo('limit', 'list');
+  },
   async getChecklist() {
     return todo('limit', 'getChecklist');
+  },
+};
+
+const deals: DealPort = {
+  async list() {
+    return todo('deals', 'list');
+  },
+};
+
+const repayment: RepaymentPort = {
+  async getSchedule() {
+    return todo('repayment', 'getSchedule');
   },
 };
 
@@ -109,6 +126,8 @@ export function createHttpApi(): Api {
     application,
     documents,
     limit,
+    deals,
+    repayment,
     supplier,
     referredClients,
     offer: { get: () => Promise.resolve(loadOfferContent()) },

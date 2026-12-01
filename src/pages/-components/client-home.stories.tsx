@@ -1,10 +1,12 @@
-// /c/home против мока (SC-05 §6): under-review / with-eta / overdue, баннер смены статуса, закрытая заявка.
+// /c/home против мока (D-105, бриф TD-002 §12b): лимит по центру, «Покупки» и «Платежи»; два лимита (client_repaying),
+// первая покупка, покупок нет (client_active), загрузка и ошибка. Экран целиком — одна копия (язык и тема из глобалов);
+// блоки в матрице — в историях виджетов.
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { signedIn, tr } from '../../../.storybook/story-helpers';
 import { withRouter } from '../../../.storybook/decorators';
-import { now, setClock, storage } from '@/shared/lib';
+import { storage } from '@/shared/lib';
 
 import { ClientHome } from './client-home';
 
@@ -16,98 +18,99 @@ const meta = {
     async () => {
       storage.remove('status:last_seen');
       storage.remove('status:banner_dismissed');
-      return { api: await signedIn('client_submitted') };
+      return { api: await signedIn('client_active') };
     },
   ],
 } satisfies Meta<typeof ClientHome>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const UnderReviewWithEta: Story = {
-  name: 'under_review — срок из данных, без элементов загрузки',
+export const NoPurchasesYet: Story = {
+  name: 'client_active — один лимит, покупка не оплачена: «Покупки» с картой, платежей ещё нет',
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await waitFor(() => expect(c.getByText(tr('next_step.under_review_eta', { count: 24, hours: 24 }))).toBeVisible());
-    await expect(c.getByText(tr('home.documents_summary', { count: 7 }))).toBeVisible();
-    await expect(c.queryByRole('button', { name: /upload|ارفع/i })).toBeNull();
-    await expect(c.getByRole('link', { name: /WhatsApp|واتساب/ }).getAttribute('href')).toContain('?text=');
+    await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
+    await expect(canvasElement).toHaveTextContent('107,500');
+    await expect(c.getByRole('button', { name: tr('home.purchase.cta') })).toBeVisible();
+    // Вместо «Покупок» — инструкция из трёх шагов (A-086).
+    const howTo = c.getByRole('heading', { name: tr('home.how_to_buy.title') }).closest('section')!;
+    await expect(within(howTo).getAllByRole('listitem')).toHaveLength(3);
+    // Кнопки в инструкции нет (Кирилл 2026-11-30).
+    await expect(within(howTo).queryByRole('link')).toBeNull();
+    await waitFor(() => expect(c.getByText(tr('home.payments.empty'))).toBeVisible());
+    // Ни слайдера (убран, A-084), ни карточки первого визита, ни «Договор и документы» (D-105).
+    await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
+    await expect(c.queryByRole('link', { name: tr('home.docs_link') })).toBeNull();
   },
 };
 
-export const UnderReviewOverdue: Story = {
-  name: 'under_review — дольше обычного (A3)',
+export const TwoLimits: Story = {
+  name: 'client_repaying — два лимита: показан лимит текущей заявки, его покупки, платежи общие',
+  loaders: [async () => ({ api: await signedIn('client_repaying') })],
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    // Слайдер убран (A-084): одна карточка — лимит текущей (второй) заявки, доступно 55,000.
+    await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
+    await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
+    await expect(canvasElement).toHaveTextContent('55,000');
+    // Покупки текущего (второго) лимита: две сделки.
+    await expect(c.queryByRole('heading', { name: tr('home.purchases.title') })).toBeNull();
+    await expect(c.getByRole('heading', { name: tr('home.how_to_buy.title') })).toBeVisible();
+    // Платежи — общие: взнос первого лимита со сроком в прошлом выделен первым.
+    await waitFor(() => expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible());
+  },
+};
+
+export const FirstPurchase: Story = {
+  name: 'client_first_purchase — платежи: срок прошёл выделен, ещё два',
+  loaders: [async () => ({ api: await signedIn('client_first_purchase') })],
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(canvasElement).toHaveTextContent('70,000'));
+    await waitFor(() => expect(c.getByRole('heading', { name: tr('home.payments.title') })).toBeVisible());
+    await expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible();
+  },
+};
+
+export const LoadFailed: Story = {
+  name: 'Ошибка загрузки — «Повторить» и поддержка',
   loaders: [
     async () => {
-      const api = await signedIn('client_submitted');
-      // Комплект отправлен 3 ч назад, срок 24 ч: через 30 ч проверка дольше обычного.
-      const t = now() + 30 * 3_600_000;
-      return { api, restore: setClock(() => t) };
+      const api = await signedIn('client_active');
+      api.demo!.setNetwork('error');
+      return { api };
     },
   ],
   play: async ({ canvasElement, loaded }) => {
-    await waitFor(() => expect(within(canvasElement).getByText(tr('next_step.under_review_longer'))).toBeVisible());
-    (loaded as { restore: () => void }).restore();
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getByRole('button', { name: tr('common.retry') })).toBeVisible(), { timeout: 5000 });
+    (loaded as { api: { demo?: { setNetwork: (m: 'ok') => void } } }).api.demo!.setNetwork('ok');
   },
 };
 
-export const StatusChangedBanner: Story = {
-  name: 'Баннер «со времени последнего визита» (A6a), закрытие запоминается',
+export const Loading: Story = {
+  name: 'Загрузка — скелетон (ответ лимитов придержан)',
   loaders: [
     async () => {
-      storage.set('status:last_seen', 'docs_required');
-      storage.remove('status:banner_dismissed');
-      return { api: await signedIn('client_submitted') };
+      const api = await signedIn('client_active');
+      // В Storybook мок без задержек: придерживаем LimitPort.list до конца play.
+      const limitPort = api.limit as unknown as { list: () => Promise<unknown> };
+      const original = limitPort.list;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      limitPort.list = async () => {
+        await gate;
+        return original.call(api.limit);
+      };
+      return { api, restore: () => ((limitPort.list = original), release()) };
     },
   ],
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    const text = tr('status.changed_banner', { status: tr('status.client.under_review') });
-    await waitFor(() => expect(c.getByText(text)).toBeVisible());
-    await userEvent.click(c.getByRole('button', { name: tr('status.changed_banner_dismiss') }));
-    await waitFor(() => expect(c.queryByText(text)).toBeNull());
-    await expect(storage.get('status:banner_dismissed')).toBe('docs_required->under_review');
-  },
-};
-
-export const Closed: Story = {
-  name: 'closed — нейтральная карточка вместо шкалы',
-  loaders: [async () => ({ api: await signedIn('client_closed_lost') })],
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await waitFor(() => expect(c.getByText(tr('closed.title'))).toBeVisible());
-    await expect(c.queryByRole('list', { name: tr('timeline.title') })).toBeNull();
-  },
-};
-
-export const MoreDocsRequested: Story = {
-  name: 'docs_required — дозапрос',
-  loaders: [async () => ({ api: await signedIn('client_more_docs') })],
-  play: async ({ canvasElement }) => {
-    await waitFor(() => expect(within(canvasElement).getByText(tr('next_step.more_docs_requested', { count: 2 }))).toBeVisible());
-  },
-};
-
-export const StatusChangedWhileOpen: Story = {
-  name: 'Смена статуса при открытом экране (A6, D-035) — без перезагрузки',
   play: async ({ canvasElement, loaded }) => {
-    const c = within(canvasElement);
-    await waitFor(() => expect(c.getByText(tr('next_step.under_review_eta', { count: 24, hours: 24 }))).toBeVisible());
-    const { api } = loaded as { api: Awaited<ReturnType<typeof signedIn>> };
-    api.demo!.uwApproveApplication({ amount_minor: 15_000_000, currency: 'SAR' });
-    // Возврат на вкладку: TanStack Query перезапрашивает данные (refetchOnWindowFocus).
-    window.dispatchEvent(new Event('visibilitychange'));
-    await waitFor(() => expect(c.getByText(tr('next_step.offer_confirmation'))).toBeVisible(), { timeout: 3000 });
-    await expect(storage.get('status:last_seen')).toBe('approved');
-  },
-};
-
-export const ApprovedLimitActive: Story = {
-  name: 'approved, лимит active — текущий шаг «Лимит активен»',
-  loaders: [async () => ({ api: await signedIn('client_active') })],
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    const list = await c.findByRole('list', { name: tr('timeline.title') });
-    await expect(list.querySelector('li[aria-current="step"]')).toHaveTextContent(tr('timeline.client.limit_active'));
-    await expect(c.getByText(tr('next_step.how_to_buy'))).toBeVisible();
+    try {
+      await waitFor(() => expect(canvasElement.querySelector('[aria-busy="true"]')).not.toBeNull());
+      await expect(within(canvasElement).queryByRole('heading', { name: tr('limit.available') })).toBeNull();
+    } finally {
+      (loaded as { restore: () => void }).restore();
+    }
   },
 };

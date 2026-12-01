@@ -50,7 +50,20 @@
 | Метод | Сигнатура | Ответ описан в | Примечание |
 |---|---|---|---|
 | `get` | `get(): Promise<Limit>` | `01-entities.md` §2.7 | — |
+| `list` | `list(): Promise<Limit[]>` | `01-entities.md` §2.7 | D-105: все лимиты компании — по одному на заявку, от старых к новым. Главная листает их; «Заявка» берёт get(). |
 | `getChecklist` | `getChecklist(): Promise<OnboardingChecklist>` | `01-entities.md` §2.8 | — |
+
+### `deals` — `DealPort`
+
+| Метод | Сигнатура | Ответ описан в | Примечание |
+|---|---|---|---|
+| `list` | `list(): Promise<Deal[]>` | `01-entities.md` §2.9 | — |
+
+### `repayment` — `RepaymentPort`
+
+| Метод | Сигнатура | Ответ описан в | Примечание |
+|---|---|---|---|
+| `getSchedule` | `getSchedule(): Promise<RepaymentSchedule>` | `01-entities.md` §2.9a | D-102, D-104: все взносы по сделкам текущей заявки; статус взноса считает бэкенд. Реквизитов оплаты нет. До оплаты первой сделки поставщику — `installments: []`. Только клиент; поставщику — `Forbidden`. |
 
 ### `supplier` — `SupplierPort`
 

@@ -52,11 +52,11 @@ function resolve(vars, name, seen = new Set()) {
   return resolve(vars, m[1], seen);
 }
 
-/** Цвет токена в sRGB; полупрозрачный — накладывается на фон. */
-function color(vars, name, backdrop) {
+/** Цвет токена в sRGB; полупрозрачный — накладывается на фон. opacity — модификатор Tailwind (`/25` → 0.25). */
+function color(vars, name, backdrop, opacity = 1) {
   const c = toRgb(parse(resolve(vars, name)));
   if (!c) throw new Error(`не цвет: ${name}`);
-  const a = c.alpha ?? 1;
+  const a = (c.alpha ?? 1) * opacity;
   if (a >= 1 || !backdrop) return c;
   return { mode: 'rgb', r: c.r * a + backdrop.r * (1 - a), g: c.g * a + backdrop.g * (1 - a), b: c.b * a + backdrop.b * (1 - a) };
 }
@@ -81,6 +81,107 @@ export const REQUIRED = [
     { fg: '--primary-foreground', bg, min: 4.5, what: 'текст на глубоком синем панели' },
     { fg: '--primary-inverse', bg, min: 3, what: 'белая кнопка видна на глубоком синем панели (1.4.11)' },
   ]),
+  // Обводка фокуса на MetalCard (a11y-ревью TD-002, globals.css `.metal-card :focus-visible`): --primary-foreground
+  // со смещением против поверхности карточки — слои основы и они же под бликом --metal-glare (1.4.11, 2.4.7).
+  ...[['--metal-deep'], ['--metal-mid'], ['--metal-steel'], ['--metal-mid', '--metal-glare'], ['--metal-steel', '--metal-glare']].map(
+    (on) => ({
+      fg: '--primary-foreground',
+      bg: on.at(-1),
+      on: on.slice(0, -1),
+      min: 3,
+      what: `обводка фокуса на MetalCard: ${on.join(' + ')} (1.4.11)`,
+    })
+  ),
+  // Progress tone="inverse" (TD-002, полоса лимита на MetalCard и на bg-primary): индикатор --primary-foreground
+  // против дорожки --primary-foreground/25 поверх поверхности. Поверхности — слои основы MetalCard и они же
+  // под рассеянным бликом --metal-glare (самые светлые точки карточки), плюс сплошной --primary.
+  ...[['--primary'], ['--metal-deep'], ['--metal-mid'], ['--metal-steel'], ['--metal-mid', '--metal-glare'], ['--metal-steel', '--metal-glare']].map(
+    (on) => ({
+      fg: '--primary-foreground',
+      bg: '--primary-foreground',
+      bgOpacity: 0.25,
+      on,
+      min: 3,
+      what: `индикатор Progress inverse против дорожки /25 на ${on.join(' + ')} (1.4.11)`,
+    })
+  ),
+  // Стеклянная поверхность GlassBackdrop (2026-11-30): текст --on-glass / --on-glass-muted и полоса Progress inverse —
+  // в верхних ≈ 60 % карточки (небо до --glass-sky-4, край кобальтовых пятен — одинаковых у обоих нижних краёв с
+  // 2026-11-30); белая кнопка inverse и обводка фокуса — в любой точке, включая кобальт у краёв. WebGL-слой без «жидкости» (fluid=false)
+  // фон не осветляет: яркость под текстом задаёт CSS-небо, замер по кадрам — docs/design/02-design-system.md.
+  ...[['--glass-sky-1'], ['--glass-sky-2'], ['--glass-sky-3'], ['--glass-sky-4'], ['--glass-sky-3', '--glass-cobalt-edge']].flatMap((on) => {
+    const surface = { on: on.slice(0, -1), bg: on.at(-1), bgOpacity: on.length > 1 ? 0.26 : undefined };
+    const where = on.join(' + ');
+    return [
+      { fg: '--on-glass', ...surface, min: 4.5, what: `текст на стекле: ${where}` },
+      { fg: '--on-glass-muted', ...surface, min: 4.5, what: `вторичный текст на стекле: ${where}` },
+    ];
+  }),
+  ...['--glass-sky-1', '--glass-sky-3', '--glass-sky-4'].map((bg) => ({
+    fg: '--primary-foreground',
+    bg: '--primary-foreground',
+    bgOpacity: 0.25,
+    on: [bg],
+    min: 3,
+    what: `индикатор Progress inverse против дорожки /25 на ${bg} (1.4.11)`,
+  })),
+  ...['--glass-sky-1', '--glass-sky-3', '--glass-sky-4', '--glass-cobalt'].map((bg) => ({
+    fg: '--primary-inverse',
+    bg,
+    min: 3,
+    what: `белая кнопка inverse и обводка фокуса видны на ${bg} (1.4.11)`,
+  })),
+  // SpotlightCard (2026-11-30, карточки «Платежи»): белый текст и белый 85 % на тонах brand / overdue — на чистой
+  // поверхности и под пиком пятна (--spotlight-light 15 % = intensity 0.1 × вспышка 1.5); белая кнопка inverse и
+  // обводка фокуса (--on-spotlight) видны на тоне (1.4.11).
+  ...['--spotlight-brand', '--spotlight-overdue'].flatMap((tone) =>
+    [
+      { on: [], bg: tone, bgOpacity: undefined, where: tone },
+      { on: [tone], bg: '--spotlight-light', bgOpacity: 0.15, where: `${tone} + пятно 15 %` },
+    ].flatMap(({ where, ...surface }) => [
+      { fg: '--on-spotlight', ...surface, min: 4.5, what: `текст на SpotlightCard: ${where}` },
+      { fg: '--on-spotlight-muted', ...surface, min: 4.5, what: `вторичный текст на SpotlightCard: ${where}` },
+      { fg: '--primary-inverse', ...surface, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
+    ])
+  ),
+  // RaysCard (2026-11-30, активный платёж). Низ (сумма, кнопка): слой шейдера приглушён маской --rays-mask-bottom*;
+  // белый и белый 75 % (знак валюты) — на поверхности и под светлым лучом тона 45 % (яркость ≈ 0.10, замер ≤ 0.02).
+  // Верх (статус, дата — обе белые, иконка — белая на bg-on-rays/10): подложки нет (Кирилл 2026-11-30), лучи
+  // приглушены в самом шейдере (brightness 0.4, bloom 1 — решение Кирилла «приглушить лучи»). Замер кадров
+  // (docs/design/02-design-system.md): яркость фона сверху ≤ 0.154 (brand) / 0.127 (overdue) — моделируется лучом тона
+  // 60 % на поверхности (0.167 / 0.132). Белый 75 % сверху не используется.
+  // Белая кнопка inverse и обводка фокуса (--on-rays) видны на поверхности (1.4.11).
+  ...[
+    ['--rays-surface', '--rays-brand-2'],
+    ['--rays-surface-overdue', '--rays-overdue-2'],
+  ].flatMap(([surface, ray]) => [
+    ...[
+      { on: [], bg: surface, bgOpacity: undefined, where: surface },
+      { on: [surface], bg: ray, bgOpacity: 0.45, where: `${surface} + луч ${ray} 45 % (низ, под маской)` },
+    ].flatMap(({ where, ...layer }) => [
+      { fg: '--on-rays', ...layer, min: 4.5, what: `текст на RaysCard: ${where}` },
+      { fg: '--on-rays-muted', ...layer, min: 4.5, what: `вторичный текст на RaysCard: ${where}` },
+      { fg: '--primary-inverse', ...layer, min: 3, what: `белая кнопка inverse и обводка фокуса на ${where} (1.4.11)` },
+    ]),
+    { fg: '--on-rays', on: [surface], bg: ray, bgOpacity: 0.6, min: 4.5, what: `статус и дата на RaysCard: луч ${ray} 60 % (верх, без подложки)` },
+    {
+      fg: '--on-rays',
+      on: [surface, [ray, 0.6]],
+      bg: '--on-rays',
+      bgOpacity: 0.1,
+      min: 3,
+      what: `иконка статуса на bg-on-rays/10 поверх луча ${ray} 60 % (верх, 1.4.11)`,
+    },
+  ]),
+  // Плитка Tile (2026-11-30): основной и вторичный текст и цвет статуса StatusLabel на заливке и на наведении.
+  ...['--tile', '--tile-hover'].flatMap((bg) =>
+    ['--on-tile', '--on-tile-muted', ...STATUSES.map((s) => `--status-${s}`)].map((fg) => ({
+      fg,
+      bg,
+      min: 4.5,
+      what: `текст на плитке (${bg})`,
+    }))
+  ),
 ];
 
 /**
@@ -109,7 +210,10 @@ export function check(themes, pairs) {
   for (const [theme, vars] of Object.entries(themes)) {
     const page = color(vars, '--background');
     for (const p of pairs) {
-      const bg = color(vars, p.bg, page);
+      // on — слои поверхности под парой, снизу вверх, поверх фона страницы.
+      // Слой — имя токена или [имя, непрозрачность].
+      const surface = (p.on ?? []).reduce((acc, layer) => (Array.isArray(layer) ? color(vars, layer[0], acc, layer[1]) : color(vars, layer, acc)), page);
+      const bg = color(vars, p.bg, surface, p.bgOpacity);
       const fg = color(vars, p.fg, bg);
       const ratio = wcagContrast(fg, bg);
       rows.push({ theme, ...p, ratio, ok: ratio >= p.min });
@@ -120,7 +224,7 @@ export function check(themes, pairs) {
 
 function main() {
   const themes = parseThemes(readFileSync(FILE, 'utf8'));
-  const fmt = (r) => `${r.ok ? 'ok  ' : 'FAIL'} ${r.theme.padEnd(5)} ${r.fg} на ${r.bg}: ${r.ratio.toFixed(2)} (нужно ≥ ${r.min})${r.what ? ` — ${r.what}` : ''}`;
+  const fmt = (r) => `${r.ok ? 'ok  ' : 'FAIL'} ${r.theme.padEnd(5)} ${r.fg} на ${r.bg}${r.bgOpacity ? `/${r.bgOpacity * 100}` : ''}: ${r.ratio.toFixed(2)} (нужно ≥ ${r.min})${r.what ? ` — ${r.what}` : ''}`;
   console.log('Токены Tadum (обязательно):');
   const required = check(themes, REQUIRED);
   required.forEach((r) => console.log(`  ${fmt(r)}`));

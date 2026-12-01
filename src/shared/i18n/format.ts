@@ -19,6 +19,7 @@ const clean = (value: string): string => value.replace(DIRECTION_MARKS, '');
 
 const integerFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const fractionFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const centsFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const shortDateFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
@@ -30,6 +31,12 @@ const dayYearFormat = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, da
 const monthFormats: Record<Language, Intl.DateTimeFormat> = {
   ar: new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { month: 'long', timeZone: TIME_ZONE }),
   en: new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: TIME_ZONE }),
+};
+// Короткие месяцы (TD-002, Кирилл 2026-11-30): EN «Nov» (en-US: «Sep», а не британское «Sept»); в арабском общепринятых
+// сокращений месяцев нет — полное название.
+const shortMonthFormats: Record<Language, Intl.DateTimeFormat> = {
+  ar: monthFormats.ar,
+  en: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: TIME_ZONE }),
 };
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
@@ -47,9 +54,12 @@ export function formatNumber(value: number): string {
   return clean(integerFormat.format(value));
 }
 
-/** Деньги: AR `150,000 ر.س`, EN `SAR 150,000` (неразрывный пробел). */
-export function formatMoney(value: number, lang: Language): string {
-  const amount = formatNumber(value);
+/**
+ * Деньги: AR `150,000 ر.س`, EN `SAR 150,000` (неразрывный пробел). `cents` — сумма, введённая клиентом (форма покупки,
+ * TD-002): дробная часть, если она есть, показывается двумя знаками (`SAR 25,000.50`), целая сумма — без неё.
+ */
+export function formatMoney(value: number, lang: Language, { cents = false }: { cents?: boolean } = {}): string {
+  const amount = cents && !Number.isInteger(Math.round(value * 100) / 100) ? clean(centsFormat.format(value)) : formatNumber(value);
   return lang === 'ar' ? `${amount}${NBSP}ر.س` : `SAR${NBSP}${amount}`;
 }
 
@@ -65,6 +75,18 @@ export function formatDateLong(input: DateInput, lang: Language): string {
   const parts = dayYearFormat.formatToParts(date);
   const month = monthFormats[lang].format(date);
   return clean(`${part(parts, 'day')} ${month} ${part(parts, 'year')}`);
+}
+
+/**
+ * Дата на карточках главной: `20 Nov` / `20 نوفمبر`; год — только если он не текущий (Эр-Рияд): `20 Nov 2025`.
+ */
+export function formatDateShort(input: DateInput, lang: Language, today: DateInput = now()): string {
+  const date = toDate(input);
+  const parts = dayYearFormat.formatToParts(date);
+  const year = part(parts, 'year');
+  const sameYear = year === part(dayYearFormat.formatToParts(toDate(today)), 'year');
+  const month = shortMonthFormats[lang].format(date);
+  return clean(sameYear ? `${part(parts, 'day')} ${month}` : `${part(parts, 'day')} ${month} ${year}`);
 }
 
 /** Время `HH:mm`, 24 часа, Эр-Рияд. */
