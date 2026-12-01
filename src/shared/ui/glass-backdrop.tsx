@@ -41,6 +41,10 @@ const ANGLE = 10
 // только на тёмном верхе карточки (на светлом низу шов затеняет альфа, она не меняется). 0.35 — видимая добавка
 // света вдвое слабее (sRGB: 0.141 → 0.070 на пике, решение Кирилла 2026-12-01 «приглуши верхние блики панелей»).
 const GLINT_LIGHT = 0.35
+// Затенение шва (альфа блика, 1 — как в React Bits): на светлом низу неба шов — тёмная полоса до ≈ 28 % затемнения.
+// В прототипе Кирилла рёбра внизу дают лишь тонкие тёмные волоски (Кирилл 2026-12-01: «приглуши тени в нижней части от
+// панелей»). 0.25 — швы внизу почти не видны, как волоски рёбер прототипа; свет верхних бликов (GLINT_LIGHT) не меняется.
+const SEAM_SHADE = 0.25
 const REED_WIDE = 104
 const REED_NARROW = 80
 const NARROW = 640
@@ -106,6 +110,7 @@ function GlassBackdrop({ as: Tag = "div", dir, paused = false, className, childr
                 highlight={0.35}
                 highlightSoftness={0.35}
                 glintLight={GLINT_LIGHT}
+                seamShade={SEAM_SHADE}
                 lightAngle={-90}
                 fluid={false}
                 autoplay={false}

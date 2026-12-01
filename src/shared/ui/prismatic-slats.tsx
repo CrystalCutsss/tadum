@@ -18,6 +18,9 @@
 // - пропс glintLight (по умолчанию 1, как в оригинале): множитель света блика шва без изменения его затенения
 //   (альфы). При прозрачном фоне блик — светлая линия шва на тёмном небе вверху карточки; GlassBackdrop приглушает
 //   её (решение Кирилла 2026-12-01: «приглуши верхние блики панелей»);
+// - пропс seamShade (по умолчанию 1): множитель затенения шва (альфы блика при прозрачном фоне) без изменения света
+//   блика — тёмные швы на светлом низу неба; GlassBackdrop приглушает их (Кирилл 2026-12-01: «приглуши тени в нижней
+//   части от панелей, в оригинальном файле их почти нет»);
 // - экспорт только именованный, тип пропсов внутренний (knip).
 
 import {
@@ -63,6 +66,8 @@ interface PrismaticSlatsProps {
   fluid?: boolean;
   /** Яркость света блика шва (множитель добавляемого света, 0…1); затенение шва (альфа) не меняется. По умолчанию 1. */
   glintLight?: number;
+  /** Затенение шва при прозрачном фоне (множитель альфы блика, 0…1); свет блика не меняется. По умолчанию 1. */
+  seamShade?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -316,6 +321,7 @@ uniform float uDrift;
 uniform float uHighlight;
 uniform float uHighlightSoftness;
 uniform float uGlintLight;
+uniform float uSeamShade;
 uniform float uLightAngle;
 uniform float uGrain;
 
@@ -421,14 +427,17 @@ void main() {
   color *= mix(1.0, roll, uLightSurface * (1.0 - cover * 0.6));
 
   float alpha = 1.0;
+  // Свет блика считается с исходной альфой, затенение шва (альфа слоя) — с множителем uSeamShade.
+  float lightAlpha = 1.0;
   if (uTransparent > 0.5) {
-    alpha = clamp(max(cover, uHighlight * glint * 0.8), 0.0, 1.0);
+    lightAlpha = clamp(max(cover, uHighlight * glint * 0.8), 0.0, 1.0);
+    alpha = clamp(max(cover, uHighlight * glint * 0.8 * uSeamShade), 0.0, 1.0);
   }
   vec4 encoded = linearToOutputTexel(vec4(max(color, 0.0), 1.0));
   float lum = dot(encoded.rgb, vec3(0.2126, 0.7152, 0.0722));
   float noise = hash21(gl_FragCoord.xy) - 0.5;
   encoded.rgb += noise * uGrain * 0.45 * pow(1.0 - clamp(lum, 0.0, 1.0), 2.0);
-  gl_FragColor = vec4(encoded.rgb * alpha, alpha);
+  gl_FragColor = vec4(encoded.rgb * (uTransparent > 0.5 ? lightAlpha : alpha), alpha);
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   gl_FragColor.rgb += (dither - 0.5) / 255.0 * alpha;
 }
@@ -549,6 +558,7 @@ interface SlatsSettings {
   highlightSoftness: number;
   lightAngle: number;
   glintLight: number;
+  seamShade: number;
   radius: number;
   momentum: number;
   swirl: number;
@@ -736,6 +746,7 @@ const createUniforms = () => ({
   uHighlight: { value: 0.12 },
   uHighlightSoftness: { value: 0.3 },
   uGlintLight: { value: 1 },
+  uSeamShade: { value: 1 },
   uLightAngle: { value: -90 },
   uGrain: { value: 0.05 },
 });
@@ -1008,6 +1019,7 @@ const SlatsScene = ({ settings, pointerRef, wakeRef }: SlatsSceneProps) => {
     values.uHighlightSoftness.value = clamp(s.highlightSoftness, 0, 1);
     values.uLightAngle.value = clamp(s.lightAngle, -180, 180);
     values.uGlintLight.value = clamp(s.glintLight, 0, 1);
+    values.uSeamShade.value = clamp(s.seamShade, 0, 1);
     values.uGrain.value = clamp(s.grain, 0, 1);
   });
 
@@ -1044,6 +1056,7 @@ export const PrismaticSlats = ({
   highlightSoftness = 0.3,
   lightAngle = -90,
   glintLight = 1,
+  seamShade = 1,
   radius = 6.5,
   momentum = 13,
   swirl = 0,
@@ -1093,6 +1106,7 @@ export const PrismaticSlats = ({
     highlightSoftness,
     lightAngle,
     glintLight,
+    seamShade,
     radius,
     momentum,
     swirl,
