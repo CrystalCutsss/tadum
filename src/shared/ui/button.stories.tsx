@@ -115,7 +115,7 @@ export const Inverse: Story = {
           <T k="home.purchase.cta" />
         </Button>
       </div>
-      <GlassBackdrop paused className="flex min-h-40 items-end p-6">
+      <GlassBackdrop className="flex min-h-40 items-end p-6">
         <Button variant="inverse" size="lg">
           <T k="home.purchase.cta" />
         </Button>

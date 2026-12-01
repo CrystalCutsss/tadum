@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
-import { expect, waitFor } from 'storybook/test';
+import { expect } from 'storybook/test';
 
 import { matrix } from '../../../.storybook/decorators';
 import { T } from '../../../.storybook/t';
@@ -45,9 +45,9 @@ function LimitContent() {
 }
 
 /**
- * Стеклянная поверхность в матрице: небо (CSS) всегда, рифлёное стекло (WebGL, лениво) — при WebGL2: швы и блики
- * пластин, медленный дрейф, без «жидкости» и всплесков (fluid=false). На указатель не реагирует. Одинаково тёмная в светлой и тёмной теме; небо как в прототипе (2026-12-01): кобальт у левого нижнего края, лёд у правого, светлое свечение по
- * центру низа; в RTL зеркалится только наклон пластин.
+ * Стеклянная поверхность в матрице: только CSS-градиент (Кирилл 2026-12-01: «убери вообще анимацию и панели, оставь
+ * только градиент») — небо прототипа: кобальт у левого нижнего края, лёд у правого, светлое свечение по центру низа.
+ * Одинаково тёмная в светлой и тёмной теме, в RTL не зеркалится; без WebGL и анимации.
  */
 export const Default: Story = {
   render: () => (
@@ -65,10 +65,9 @@ export const Default: Story = {
     // Небо не зеркалится (кобальт слева, лёд справа — как в прототипе): в RTL и LTR одно небо.
     await expect(getComputedStyle(light!).backgroundImage).toBe(getComputedStyle(lightEn!).backgroundImage);
     await expect(getComputedStyle(light!).overflow).toBe('hidden');
-    if (document.createElement('canvas').getContext('webgl2')) {
-      // three.js грузится лениво; после загрузки в слое появляется canvas.
-      await waitFor(() => expect(light!.querySelector('[data-slot="glass-backdrop-gl"] canvas')).not.toBeNull(), { timeout: 10000 });
-    }
+    // Ни WebGL-слоя, ни canvas: только градиент.
+    await expect(canvasElement.querySelector('[data-slot="glass-backdrop"] canvas')).toBeNull();
+    await expect(canvasElement.querySelector('[data-slot="glass-backdrop-gl"]')).toBeNull();
   },
 };
 
@@ -85,18 +84,6 @@ export const Wide: Story = {
 export const Phone: Story = {
   render: () => (
     <GlassBackdrop className="h-95 w-90 p-5">
-      <LimitContent />
-    </GlassBackdrop>
-  ),
-};
-
-/**
- * Статичный кадр — так выглядит поверхность при prefers-reduced-motion (компонент сам останавливает анимацию
- * и рисует один кадр); здесь — через paused.
- */
-export const ReducedMotion: Story = {
-  render: () => (
-    <GlassBackdrop paused className="min-h-80 p-6">
       <LimitContent />
     </GlassBackdrop>
   ),
