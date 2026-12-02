@@ -80,11 +80,12 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
         </ul>
       ) : (
         // Пустое состояние — по shadcn Empty (Кирилл 2026-12-02): иконка, заголовок, подзаголовок, без кнопок и ссылок.
-        // Квадрат иконки — тот же голубой 40 px, что у шагов инструкции и карточек CR. Блок тянется по высоте соседа,
+        // Квадрат иконки — 40 px, как у шагов инструкции; фон белый, в тёмной теме — светло-серый, как у шагов на телефоне
+        // (Кирилл 2026-12-02). Блок тянется по высоте соседа,
         // содержимое — по центру. На сером фоне блока muted-foreground не дотягивает до 4.5:1 — тон плитки.
         <Empty className="p-0 sm:min-h-64">
           <EmptyHeader>
-            <EmptyMedia variant="icon" className="bg-status-received-muted text-status-received">
+            <EmptyMedia variant="icon" className="bg-card text-status-received dark:bg-foreground/15">
               <Icon icon={RiCalendarScheduleLine} />
             </EmptyMedia>
             <EmptyTitle className="text-lg font-semibold">
