@@ -29,8 +29,10 @@ export function HowToBuyBlock() {
         <ol className="flex flex-1 flex-col">
           {STEPS.map((s, i) => (
             <li key={s.title} className={i < STEPS.length - 1 ? 'flex flex-auto flex-col' : 'flex flex-col'}>
+              {/* Квадрат номера: на телефоне, где шаги лежат на сером фоне блока, — белый (в тёмной теме — светло-серый,
+                  белый 15 % поверх фона); с sm, на белом блоке, — голубой, как был (Кирилл 2026-12-02). */}
               <span className="flex items-start gap-3">
-                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received">
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-base font-semibold tabular-nums text-status-received dark:bg-foreground/15 sm:bg-status-received-muted dark:sm:bg-status-received-muted">
                   {i + 1}
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
