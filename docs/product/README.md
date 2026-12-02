@@ -41,7 +41,7 @@
 
 | Файл | Drive ID | Байт | Дата синхронизации |
 | :--- | :--- | ---: | :--- |
-| `00-decision-log.md` | `1aqv-5CWRMa9LDDBx9r5XBlBGdQaZoe1H` | 83192 | 2026-12-01 |
+| `00-decision-log.md` | `1PDvKNdmKiUtNRI3HLircoDnqIKXtjTN3` | 84297 | 2026-12-02 |
 | `00-project-plan.md` | `1bKuGU_8yPYRjrjtCg6dveYTCz6b0jAbt` | 80539 | 2026-11-05 |
 | `00-roadmap.md` | `1G6lT0bt9sdm8n_VM4nnWAkrfETiUvdRh` | 15602 | 2026-11-15 |
 | `01-cabinet-structure.md` | `15VB3iGa-1rE-HnlrTv_OxUG5cy6jzBzk` | 28053 | 2026-11-27 |
