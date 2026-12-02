@@ -38,7 +38,10 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(howTo.getByRole('listitem')).toHaveCount(3);
   // Кнопки в инструкции нет (Кирилл 2026-11-30).
   await expect(howTo.getByRole('link')).toHaveCount(0);
+  // Платежей нет — пустое состояние: свой заголовок вместо заголовка блока (Кирилл 2026-12-02).
+  await expect(main.getByRole('heading', { name: tr('en', 'home.payments.empty_title') })).toBeVisible();
   await expect(main.getByText(tr('en', 'home.payments.empty'))).toBeVisible();
+  await expect(main.getByRole('heading', { name: tr('en', 'home.payments.title'), exact: true })).toHaveCount(0);
   await expect(main.getByRole('link', { name: tr('en', 'home.docs_link') })).toHaveCount(0);
   await openSidebar(page, 'en');
   const items = page.getByRole('navigation', { name: tr('en', 'nav.main') }).getByRole('link');

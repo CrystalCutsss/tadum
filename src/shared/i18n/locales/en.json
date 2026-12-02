@@ -308,6 +308,7 @@
     },
     "payments": {
       "empty": "Your payments will appear once we pay your supplier for your purchase",
+      "empty_title": "No payments yet",
       "status": {
         "overdue": "Overdue",
         "upcoming": "Upcoming"

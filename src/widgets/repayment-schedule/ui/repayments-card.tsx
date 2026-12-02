@@ -4,7 +4,7 @@
 // есть, иначе ближайший) — тёмная RaysCard с лучами React Bits «Blurred Rays» (синие; у просроченного — тёплые) и кнопкой
 // внизу: «Как оплатить» (D-104), у просроченного — «Написать нам». Остальные — белые карточки без обводки. Оплаченные —
 // только в «Истории платежей» (панель); нажатие на карточку — детали с «Как оплатить» (D-104).
-import { RiErrorWarningLine, RiTimerFlashLine, RiWhatsappLine } from '@remixicon/react';
+import { RiCalendarScheduleLine, RiErrorWarningLine, RiTimerFlashLine, RiWhatsappLine } from '@remixicon/react';
 import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { countBucket, track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
-import { Button, Icon, RaysCard, RiTimeLine } from '@/shared/ui';
+import { Button, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon, RaysCard, RiTimeLine } from '@/shared/ui';
 
 import { BigMoney, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
@@ -54,10 +54,13 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
 
   return (
     <section ref={ref} id="repayments" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-4xl bg-secondary p-7">
-      {/* Кнопки «История платежей» на главной нет (Кирилл 2026-11-30). */}
-      <h2 id={titleId} className="font-heading text-xl font-semibold">
-        {t('home.payments.title')}
-      </h2>
+      {/* Кнопки «История платежей» на главной нет (Кирилл 2026-11-30). Без платежей заголовка блока нет — его роль берёт
+          заголовок пустого состояния (Кирилл 2026-12-02). */}
+      {first && (
+        <h2 id={titleId} className="font-heading text-xl font-semibold">
+          {t('home.payments.title')}
+        </h2>
+      )}
       {first ? (
         // Карточки равной ширины заполняют блок с равными отступами по краям, не уже 10 rem; не помещаются (Кирилл 2026-11-30) — ряд листается вбок, на компьютере и телефоне (Кирилл 2026-11-30).
         // Отступы ленты — под тень карточки.
@@ -76,8 +79,21 @@ export function RepaymentsCard({ schedule, company }: RepaymentsCardProps) {
           ))}
         </ul>
       ) : (
-        // На сером фоне блока muted-foreground не дотягивает до 4.5:1 — тон плитки.
-        <p className="text-sm text-on-tile-muted">{t('home.payments.empty')}</p>
+        // Пустое состояние — по shadcn Empty (Кирилл 2026-12-02): иконка, заголовок, подзаголовок, без кнопок и ссылок.
+        // Квадрат иконки — 40 px, как у шагов инструкции; фон белый, в тёмной теме — светло-серый, как у шагов на телефоне
+        // (Кирилл 2026-12-02). Блок тянется по высоте соседа,
+        // содержимое — по центру. На сером фоне блока muted-foreground не дотягивает до 4.5:1 — тон плитки.
+        <Empty className="p-0 sm:min-h-64">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="bg-card text-status-received dark:bg-foreground/15">
+              <Icon icon={RiCalendarScheduleLine} />
+            </EmptyMedia>
+            <EmptyTitle className="text-lg font-semibold">
+              <h2 id={titleId}>{t('home.payments.empty_title')}</h2>
+            </EmptyTitle>
+            <EmptyDescription className="text-on-tile-muted">{t('home.payments.empty')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       <RepaymentPanel schedule={schedule} company={company} view={view} onViewChange={setView} />
     </section>

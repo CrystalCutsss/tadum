@@ -79,7 +79,10 @@ export const Empty: Story = {
   args: { schedule: empty },
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
+      await expect(c.getByRole('heading', { name: t('home.payments.empty_title') })).toBeVisible();
       await expect(c.getByText(t('home.payments.empty'))).toBeVisible();
+      // Заголовок блока «Платежи» в пустом состоянии скрыт (Кирилл 2026-12-02).
+      await expect(c.queryByRole('heading', { name: t('home.payments.title') })).toBeNull();
       await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
     }
   },
