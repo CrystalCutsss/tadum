@@ -21,7 +21,9 @@ export function HowToBuyBlock() {
       <h2 id={titleId} className="font-heading text-xl font-semibold">
         {t('home.how_to_buy.title')}
       </h2>
-      <div className="flex min-h-64 flex-1 flex-col rounded-xl bg-card p-4 text-card-foreground">
+      {/* На телефоне шаги лежат прямо на фоне блока — без белой подложки и её отступов, поэтому шире на 32 px
+          (Кирилл 2026-12-01); с sm — белый блок высотой с карточки платежей. */}
+      <div className="flex flex-1 flex-col sm:min-h-64 sm:rounded-xl sm:bg-card sm:p-4 sm:text-card-foreground">
         {/* Разделители между шагами (Кирилл 2026-12-01): не добавляют высоты — стоят посередине прежнего зазора
             (минимум 20 px, как был gap-5), ширина — по тексту, начало — от края текста (ps-13 = квадрат 40 px + gap-3). */}
         <ol className="flex flex-1 flex-col">
@@ -33,7 +35,7 @@ export function HowToBuyBlock() {
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="text-base font-semibold">{t(s.title)}</span>
-                  <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
+                  <span className="text-sm text-on-tile-muted sm:text-muted-foreground">{t(s.hint)}</span>
                 </span>
               </span>
               {i < STEPS.length - 1 && (

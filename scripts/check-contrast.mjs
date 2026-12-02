@@ -173,6 +173,17 @@ export const REQUIRED = [
       what: `иконка статуса на bg-on-rays/10 поверх луча ${ray} 60 % (верх, 1.4.11)`,
     },
   ]),
+  // Серые блоки bg-secondary (2026-12-01, в тёмной теме --secondary = --muted): заголовки блоков «Платежи» и
+  // «Как оформить покупку», пустое состояние платежей (--on-tile-muted), текст панелей шагов и документов заявки
+  // (secondary-foreground и его /65 и /75 — вторичный текст панелей и папки документов).
+  ...[
+    { fg: '--foreground' },
+    { fg: '--secondary-foreground' },
+    { fg: '--on-tile-muted' },
+    { fg: '--secondary-foreground', fgOpacity: 0.65 },
+    { fg: '--secondary-foreground', fgOpacity: 0.75 },
+  ].map((p) => ({ ...p, bg: '--secondary', min: 4.5, what: `текст на сером блоке bg-secondary${p.fgOpacity ? ` (/${p.fgOpacity * 100})` : ''}` })),
+  { fg: '--card', bg: '--secondary', min: 1, what: 'белые карточки на сером блоке (информативно)' },
   // Плитка Tile (2026-11-30): основной и вторичный текст и цвет статуса StatusLabel на заливке и на наведении.
   ...['--tile', '--tile-hover'].flatMap((bg) =>
     ['--on-tile', '--on-tile-muted', ...STATUSES.map((s) => `--status-${s}`)].map((fg) => ({
@@ -214,7 +225,7 @@ export function check(themes, pairs) {
       // Слой — имя токена или [имя, непрозрачность].
       const surface = (p.on ?? []).reduce((acc, layer) => (Array.isArray(layer) ? color(vars, layer[0], acc, layer[1]) : color(vars, layer, acc)), page);
       const bg = color(vars, p.bg, surface, p.bgOpacity);
-      const fg = color(vars, p.fg, bg);
+      const fg = color(vars, p.fg, bg, p.fgOpacity);
       const ratio = wcagContrast(fg, bg);
       rows.push({ theme, ...p, ratio, ok: ratio >= p.min });
     }

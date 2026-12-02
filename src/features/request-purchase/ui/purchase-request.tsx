@@ -117,7 +117,7 @@ export function PurchaseRequest({
           type="button"
           size="lg"
           variant={triggerVariant}
-          className="min-h-11 w-full sm:w-auto"
+          className="min-h-11"
         >
           {t("home.purchase.cta")}
         </Button>
