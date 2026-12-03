@@ -41,7 +41,7 @@
 
 | Файл | Drive ID | Байт | Дата синхронизации |
 | :--- | :--- | ---: | :--- |
-| `00-decision-log.md` | `1PDvKNdmKiUtNRI3HLircoDnqIKXtjTN3` | 84297 | 2026-12-02 |
+| `00-decision-log.md` | `12bmSIugW7LHUWw6xazW4c5X2k-SqcaXh` | 86962 | 2026-12-03 |
 | `00-project-plan.md` | `1bKuGU_8yPYRjrjtCg6dveYTCz6b0jAbt` | 80539 | 2026-11-05 |
 | `00-roadmap.md` | `1G6lT0bt9sdm8n_VM4nnWAkrfETiUvdRh` | 15602 | 2026-11-15 |
 | `01-cabinet-structure.md` | `15VB3iGa-1rE-HnlrTv_OxUG5cy6jzBzk` | 28053 | 2026-11-27 |
@@ -58,7 +58,7 @@
 | `scenarios/SC-04-more-docs-requested.md` | `1MPGX6sZMM4DKAZTWSoJIHx4LBUXWwB1p` | 13970 | 2026-11-27 |
 | `scenarios/SC-05-under-review.md` | `1fBuhPbsSemDhooBvoSZ8j8XRs2IPERaI` | 14133 | 2026-11-27 |
 | `scenarios/SC-06-approval-and-limit-setup.md` | `1rdRLqJ8m3SLOyvYgf-dq4X57yTtKWmRp` | 24608 | 2026-11-19 |
-| `scenarios/SC-07-limit-active.md` | `1wzOqkZ8-wEUQhPYXePi36tYpjBeBa5mp` | 27260 | 2026-12-01 |
+| `scenarios/SC-07-limit-active.md` | `1y07Xg53Lq8iJDGd19bs6t7A8TOEO4GPn` | 27487 | 2026-12-03 |
 | `scenarios/SC-08-application-closed.md` | `1BNvSUhGlbB67aL6lC9w-MqudC5Ab37nh` | 13949 | 2026-11-27 |
 | `scenarios/SC-09-returning-client.md` | `11F1uBqDQqfEziklBs_IbYt8hrg0WJjoV` | 11143 | 2026-11-27 |
 | `scenarios/SC-10-service-scenarios.md` | `12VeurQ1BMCUIRwN7Kq5Lmz8e3vtUgZaa` | 18491 | 2026-11-11 |
