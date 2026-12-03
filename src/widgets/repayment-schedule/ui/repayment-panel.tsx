@@ -52,7 +52,9 @@ export function RepaymentPanel({ schedule, company, view, onViewChange }: Repaym
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent size="tall" closeLabel={t('common.close')} aria-describedby={undefined}>
+      {/* Высота — по содержимому (Кирилл 2026-12-03): на телефоне шторка не растягивается на весь экран, длинное тело
+          прокручивается внутри (до 80 % высоты). */}
+      <ResponsiveDialogContent closeLabel={t('common.close')} aria-describedby={undefined}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
