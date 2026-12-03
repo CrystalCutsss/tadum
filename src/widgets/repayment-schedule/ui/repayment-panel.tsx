@@ -1,23 +1,20 @@
 // Панель графика платежей (D-102): «История платежей» — все взносы группами (срок прошёл, предстоящие, оплаченные)
-// и детали взноса с кнопкой «Как оплатить» — точкой входа в WhatsApp (D-104, способ оплаты не прорабатывается). На компьютере — боковая панель, на телефоне —
-// шторка снизу, как «Открыть заявку» (D-082).
-import { RiArrowLeftSLine, RiWhatsappLine } from '@remixicon/react';
+// и детали взноса с кнопкой «Как оплатить» — точкой входа в WhatsApp (D-104, способ оплаты не прорабатывается). На компьютере —
+// модальное окно вместо боковой панели (Кирилл 2026-12-03), на телефоне — шторка снизу, как «Открыть заявку» (D-082).
+import { RiArrowLeftSLine } from '@remixicon/react';
 import { useTranslation } from 'react-i18next';
 
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
-import { useIsMobile } from '@/shared/lib';
 import {
   Button,
   Icon,
-  Ltr,
   ResponsiveDialog,
   ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  SideDrawer,
 } from '@/shared/ui';
 
 import { InstallmentRow, MoneyText, OverdueBadge, useDueText, useMoneyAndDate } from './parts';
@@ -33,7 +30,6 @@ export interface RepaymentPanelProps {
 
 export function RepaymentPanel({ schedule, company, view, onViewChange }: RepaymentPanelProps) {
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
   const open = view !== null;
   const item = view?.view === 'details' ? schedule.installments.find((i) => i.id === view.id) : undefined;
   const title = item ? t('repayments.details.title') : t('repayments.history');
@@ -54,22 +50,17 @@ export function RepaymentPanel({ schedule, company, view, onViewChange }: Repaym
     if (!next) onViewChange(null);
   };
 
-  if (isMobile) {
-    return (
-      <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent size="tall" closeLabel={t('common.close')} aria-describedby={undefined}>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
-          </ResponsiveDialogHeader>
-          <ResponsiveDialogBody>{body}</ResponsiveDialogBody>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    );
-  }
   return (
-    <SideDrawer open={open} onOpenChange={onOpenChange} title={title} closeLabel={t('common.close')}>
-      {body}
-    </SideDrawer>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      {/* Высота — по содержимому (Кирилл 2026-12-03): на телефоне шторка не растягивается на весь экран, длинное тело
+          прокручивается внутри (до 80 % высоты). */}
+      <ResponsiveDialogContent closeLabel={t('common.close')} aria-describedby={undefined}>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
+        <ResponsiveDialogBody>{body}</ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 
@@ -116,51 +107,40 @@ function Details({ item, company, onBack }: { item: Installment; company: string
         </Button>
       ) : null}
       <div className="flex flex-col gap-2">
-        {overdue ? <OverdueBadge className="self-start" /> : null}
         <p className="text-3xl font-medium tabular-nums">
           <MoneyText value={money(item)} />
         </p>
-        <p className="text-sm text-muted-foreground">
-          {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : due(item)}
-        </p>
+        {/* Просроченный: крупная метка под суммой, справа от неё — «5 дней назад» (Кирилл 2026-12-03). */}
+        {overdue ? (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <OverdueBadge size="lg" />
+            <span className="text-sm text-muted-foreground">{due(item)}</span>
+          </span>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : due(item)}
+          </p>
+        )}
       </div>
-      <dl className="flex flex-col gap-3 text-sm">
+      {/* Номера платежа нет (Кирилл 2026-12-03); на компьютере дата и поставщик — в одну строку. */}
+      <dl className="flex flex-col gap-3 text-sm sm:flex-row sm:gap-8">
         <Row label={t('repayments.details.due_date')}>
           <bdi>{date(item.due_date)}</bdi>
         </Row>
         <Row label={t('repayments.details.supplier')}>
           <bdi>{item.supplier_name}</bdi>
         </Row>
-        <Row label={t('repayments.details.reference')}>
-          <Ltr>{item.reference}</Ltr>
-        </Row>
       </dl>
-      {overdue ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl bg-status-rejected-muted p-4 text-sm">
-          <p>{t('repayments.overdue_hint')}</p>
-          <Button asChild variant="outline" className="min-h-11">
-            <a
-              href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track('repayment_overdue_contact_clicked', {})}
-            >
-              <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-              {t('home.manager.cta')}
-            </a>
-          </Button>
-        </div>
-      ) : null}
-      {/* «Как оплатить» — только точка входа (D-104): способ оплаты не прорабатывается, кнопка ведёт в WhatsApp Tadum. */}
-      {item.status === 'paid' ? null : (
+      {/* «Как оплатить» — только точка входа (D-104): способ оплаты не прорабатывается, кнопка ведёт в WhatsApp Tadum.
+          У просроченного — та же кнопка, без подсказки «Написать нам» (Кирилл 2026-12-03); без иконки. */}
+      {paid ? null : (
         <Button asChild className="min-h-11 w-full sm:w-auto sm:self-start">
           <a
             href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => track('repayment_pay_clicked', { status: item.status === 'overdue' ? 'overdue' : 'upcoming' })}
+            onClick={() => track('repayment_pay_clicked', { status: overdue ? 'overdue' : 'upcoming' })}
           >
-            <Icon icon={RiWhatsappLine} data-icon="inline-start" />
             {t('repayments.how_to_pay.cta')}
           </a>
         </Button>

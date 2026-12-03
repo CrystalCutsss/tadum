@@ -67,12 +67,18 @@ export function useDueText() {
   };
 }
 
-/** Метка просроченного взноса: нейтрально-предупреждающий цвет и иконка, без красного (D-102). */
-export function OverdueBadge({ className }: { className?: string }) {
+/** Метка просроченного взноса: нейтрально-предупреждающий цвет и иконка, без красного (D-102); в деталях — крупнее (Кирилл 2026-12-03). */
+export function OverdueBadge({ className, size = 'default' }: { className?: string; size?: 'default' | 'lg' }) {
   const { t } = useTranslation();
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-status-rejected-muted px-2.5 py-1 text-xs font-medium text-status-rejected', className)}>
-      <Icon icon={RiErrorWarningLine} className="size-4" />
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full bg-status-rejected-muted font-medium text-status-rejected',
+        size === 'lg' ? 'gap-2 px-3 py-1.5 text-sm' : 'gap-1.5 px-2.5 py-1 text-xs',
+        className,
+      )}
+    >
+      <Icon icon={RiErrorWarningLine} className={size === 'lg' ? 'size-5' : 'size-4'} />
       {t('repayments.overdue')}
     </span>
   );

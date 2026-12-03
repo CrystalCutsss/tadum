@@ -41,7 +41,7 @@ function panels(canvasElement: HTMLElement) {
 }
 
 export const OverdueFirst: Story = {
-  name: 'Срок платежа прошёл — выделенная тёплая карточка: статус «Просрочен» и «Написать нам», ещё два',
+  name: 'Срок платежа прошёл — выделенная тёплая карточка: статус «Просрочен» и «Как оплатить», ещё два',
   ...matrix,
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
@@ -49,7 +49,9 @@ export const OverdueFirst: Story = {
       // О просрочке — только статус одним словом (A-085).
       const badges = c.getAllByText(t('home.payments.status.overdue'));
       await expect(badges[0]).toBeVisible();
-      await expect(c.getByRole('link', { name: t('home.manager.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
+      // У просроченного — «Как оплатить», без «Написать нам» (Кирилл 2026-12-03).
+      await expect(c.getByRole('link', { name: t('repayments.how_to_pay.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
+      await expect(c.queryByRole('link', { name: t('home.manager.cta') })).toBeNull();
       // Выделенный и ещё два — оплаченный на главной не показывается (D-105).
       await expect(c.getAllByRole('listitem')).toHaveLength(3);
       // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30).
@@ -115,6 +117,10 @@ export const HistoryAndDetails: Story = {
       const pay = await d.findByRole('link', { name: tr('repayments.how_to_pay.cta') });
       await expect(decodeURIComponent(pay.getAttribute('href') ?? '')).toContain('DEAL-1-2');
       await expect(dialog).not.toHaveTextContent(/IBAN|SA\d{20}/);
+      // Просроченный: без подсказки с «Написать нам», номера платежа в деталях нет (Кирилл 2026-12-03).
+      await expect(d.queryByRole('link', { name: tr('home.manager.cta') })).toBeNull();
+      await expect(d.queryByText(tr('repayments.details.reference'))).toBeNull();
+      await expect(d.getByText(tr('repayments.overdue'))).toBeVisible();
       // Открыто с главной — без «Назад к истории».
       await expect(d.queryByRole('button', { name: tr('repayments.details.back') })).toBeNull();
       const names = events.map((e) => e.name);

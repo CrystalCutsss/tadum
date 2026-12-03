@@ -115,9 +115,10 @@ test('@smoke D-102/D-104: платежи — срок прошёл выделе�
   await asPersona(page, 'client_first_purchase');
   const block = page.locator('#repayments');
   await expect(block.getByRole('heading', { name: tr('en', 'home.payments.title') })).toBeVisible();
-  // Просроченный взнос — выделенная карточка с меткой и «Написать нам»; всего три, без оплаченного.
+  // Просроченный взнос — выделенная карточка с меткой и «Как оплатить» (Кирилл 2026-12-03); всего три, без оплаченного.
   await expect(block.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
-  await expect(block.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveAttribute('href', /wa\.me/);
+  await expect(block.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') })).toHaveAttribute('href', /wa\.me/);
+  await expect(block.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveCount(0);
   await expect(block.getByRole('listitem')).toHaveCount(3);
   // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30); детали открываются нажатием на карточку взноса.
   await expect(block.getByRole('button', { name: tr('en', 'repayments.history') })).toHaveCount(0);
