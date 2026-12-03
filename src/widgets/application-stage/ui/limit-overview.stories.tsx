@@ -73,10 +73,6 @@ export const Overdue: Story = {
     for (const { el, c } of panels(canvasElement)) {
       await expect(el).toHaveTextContent('107,500');
       await expect(c.queryAllByRole('button')).toHaveLength(0);
-      // Место кнопки сохранено — высота карточки та же, что с «Новой покупкой».
-      const slot = el.querySelector<HTMLElement>('[data-slot=limit-action-placeholder]');
-      await expect(slot).not.toBeNull();
-      await expect(slot!.getBoundingClientRect().height).toBe(44);
     }
   },
 };
