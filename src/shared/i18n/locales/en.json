@@ -284,14 +284,14 @@
     "how_to_buy": {
       "pay": {
         "hint": "Your payments will appear on this page",
-        "title": "Pay in parts on schedule"
+        "title": "Pay on agreed terms"
       },
       "quote": {
         "hint": "It should be in your company's name and list the goods and their price",
-        "title": "Get a quotation from your supplier"
+        "title": "Get a quotation from a supplier"
       },
       "send": {
-        "hint": "Tadum pays your supplier for you",
+        "hint": "We purchase the goods from the supplier",
         "title": "Send the quotation on WhatsApp"
       },
       "title": "How to make a purchase"
@@ -307,7 +307,7 @@
       "cta": "Message us"
     },
     "payments": {
-      "empty": "Your payments will appear once we pay your supplier for your purchase",
+      "empty": "Your payments will appear once your purchase is confirmed",
       "empty_title": "No payments yet",
       "status": {
         "overdue": "Overdue",

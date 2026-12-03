@@ -2,7 +2,7 @@
 // доступная сумма крупно, полоса доли использованного, под ней «Одобрено» и «Использовано N%» подписями над суммами.
 // Тексты — белые (on-glass) и белые с прозрачностью; строки «обновлено» нет, офлайн — «данные на {time}» (A-084).
 // Под суммами, внутри карточки — белая кнопка (Кирилл 2026-11-30): «Новая покупка»; лимит выбран полностью —
-// «Написать менеджеру» (SC-07 A2); лимит отменён после активации — плашка и «Связаться с нами» (A4, D-086).
+// «Написать менеджеру» (SC-07 A2); есть просроченный платёж — кнопки нет (Кирилл 2026-12-03); лимит отменён после активации — плашка и «Связаться с нами» (A4, D-086).
 import { RiWhatsappLine } from '@remixicon/react';
 import { Fragment, type ReactNode, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +28,11 @@ export interface LimitOverviewProps {
   forceOffline?: boolean;
   /** Подпись над суммой — заявка лимита в слайдере (D-105). */
   caption?: ReactNode;
+  /** Есть просроченный платёж — «Новой покупки» нет (Кирилл 2026-12-03). */
+  hasOverdue?: boolean;
 }
 
-export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption }: LimitOverviewProps) {
+export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption, hasOverdue = false }: LimitOverviewProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
@@ -80,14 +82,14 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
         </dl>
         {fullyUsed ? <p className="text-sm text-on-glass-muted">{t('limit.fully_used_hint')}</p> : null}
       </div>
-      <LimitActions limit={limit} company={company} />
+      <LimitActions limit={limit} company={company} hasOverdue={hasOverdue} />
       {online ? null : <p className="text-xs text-on-glass-muted">{t('common.cached_at', { time: formatTime(updatedAt) })}</p>}
     </div>
   );
 }
 
 /** Действие под суммами карточки лимита. */
-function LimitActions({ limit, company }: Pick<LimitOverviewProps, 'limit' | 'company'>) {
+function LimitActions({ limit, company, hasOverdue }: Pick<LimitOverviewProps, 'limit' | 'company' | 'hasOverdue'>) {
   const { t } = useTranslation();
   const available = availableOf(limit);
   const cancelled = limit.status === 'cancelled';
@@ -103,6 +105,9 @@ function LimitActions({ limit, company }: Pick<LimitOverviewProps, 'limit' | 'co
         </a>
       </Button>
     );
+  } else if (hasOverdue) {
+    // Просроченный платёж — новую покупку не предлагаем: сначала оплата (Кирилл 2026-12-03).
+    return null;
   } else {
     action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
   }

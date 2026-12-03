@@ -39,31 +39,34 @@ async function openForm(canvasElement: HTMLElement): Promise<HTMLElement> {
 export const Closed: Story = { name: 'Кнопка «Новая покупка»' };
 
 export const Errors: Story = {
-  name: 'Ошибки: пустая сумма, больше доступной, короткое имя поставщика',
+  name: 'Ошибки: кнопка активна, проверка по нажатию — пустые поля, больше доступной, короткое имя поставщика',
   play: async ({ canvasElement }) => {
     const d = within(await openForm(canvasElement));
     await expect(d.getByText(/107,500/, { selector: '[data-slot=field-description]' })).toBeVisible();
     const amount = d.getByLabelText(tr('home.purchase.amount'));
     const supplier = d.getByLabelText(tr('home.purchase.supplier'));
     const submit = d.getByRole('button', { name: tr('home.purchase.submit') });
-    await expect(submit).toHaveAttribute('aria-disabled', 'true');
-
-    // Пустая сумма — после ухода из поля.
+    // Кнопка всегда активна; до нажатия ошибок нет, даже после ухода из пустого поля (Кирилл 2026-12-03).
+    await expect(submit).toBeEnabled();
+    await expect(submit).not.toHaveAttribute('aria-disabled');
     await userEvent.click(amount);
     await userEvent.tab();
-    await expect(d.getByText(tr('home.purchase.amount_error'))).toBeVisible();
-    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(d.queryByText(tr('home.purchase.amount_error'))).toBeNull();
 
-    // Больше доступной — сразу, отправка недоступна.
+    // Нажатие — обе ошибки, фокус в поле суммы.
+    await userEvent.click(submit);
+    await expect(d.getByText(tr('home.purchase.amount_error'))).toBeVisible();
+    await expect(d.getByText(tr('home.purchase.supplier_error'))).toBeVisible();
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(amount).toHaveFocus();
+
+    // После нажатия ошибки обновляются по мере ввода: больше доступной.
     await userEvent.type(amount, '200000');
     await expect(d.getByText(/107,500/, { selector: '[data-slot=field-error]' })).toBeVisible();
-    await expect(submit).toHaveAttribute('aria-disabled', 'true');
 
     // Короткое имя поставщика.
     await userEvent.type(supplier, 'A');
-    await userEvent.tab();
     await expect(d.getByText(tr('home.purchase.supplier_short'))).toBeVisible();
-    await expect(submit).toHaveAttribute('aria-disabled', 'true');
   },
 };
 

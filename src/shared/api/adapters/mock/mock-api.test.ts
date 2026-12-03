@@ -386,7 +386,7 @@ describe('демо-действия клиента — каждое (01-statuses
   it('createDeal / payDeal: used растёт, Payment done → first_purchase', async () => {
     const api = as('client_active');
     const id = api.demo!.createDeal(sar(7_500), 'sup_ext_01');
-    expect(await api.limit.get()).toMatchObject({ used: sar(50_000), available: sar(100_000) });
+    expect(await api.limit.get()).toMatchObject({ used: sar(7_500), available: sar(142_500) });
     expect((await api.application.getCurrent()).client_status).toBe('approved');
     api.demo!.payDeal(id);
     expect(await api.application.getCurrent()).toMatchObject({ odoo_stage: 'Payment done', client_status: 'first_purchase' });
@@ -408,8 +408,8 @@ describe('демо-действия клиента — каждое (01-statuses
   });
   it('§10 инвариант: available никогда < 0 — сделка сверх доступного отклоняется', async () => {
     const api = as('client_active');
-    expect(() => api.demo!.createDeal(sar(107_500 + 500), 'sup_ext_01')).toThrow(DomainError);
-    api.demo!.createDeal(sar(107_500), 'sup_ext_01');
+    expect(() => api.demo!.createDeal(sar(150_000 + 500), 'sup_ext_01')).toThrow(DomainError);
+    api.demo!.createDeal(sar(150_000), 'sup_ext_01');
     expect((await api.limit.get()).available).toEqual(sar(0));
     expect(() => api.demo!.createDeal(sar(500), 'sup_ext_01')).toThrow(DomainError);
   });

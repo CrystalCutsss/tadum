@@ -87,7 +87,12 @@ export function ClientHome() {
     <div className="flex flex-col gap-4 sm:gap-6">
       <h1 className="sr-only">{t('nav.home')}</h1>
       <GlassBackdrop className="flex flex-col rounded-4xl p-6 sm:p-8">
-        <LimitOverview limit={lim} company={companyName} updatedAt={limits.dataUpdatedAt} />
+        <LimitOverview
+          limit={lim}
+          company={companyName}
+          updatedAt={limits.dataUpdatedAt}
+          hasOverdue={repayments.data?.installments.some((i) => i.status === 'overdue') ?? false}
+        />
       </GlassBackdrop>
       {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
           карточками, в две колонки с 1280 px, уже — друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30).

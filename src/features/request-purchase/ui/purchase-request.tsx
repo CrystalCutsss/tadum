@@ -1,6 +1,7 @@
 // «Новая покупка» на главной (D-100, бриф TD-002 §2, §3): одна главная кнопка под суммой лимита открывает форму —
 // диалог на компьютере, шторка на телефоне. Два поля: сумма и поставщик (свободный текст). «Отправить в WhatsApp»
-// открывает чат поддержки с готовым текстом и закрывает форму. Пустые поля и сумма больше доступной блокируют отправку.
+// открывает чат поддержки с готовым текстом и закрывает форму. Кнопка всегда активна: проверка — по нажатию, дальше
+// ошибки обновляются по мере ввода (Кирилл 2026-12-03); пустые поля и сумма больше доступной не дают отправить.
 // Значения формы не сохраняются и в аналитику не уходят — только корзины суммы и доли лимита.
 import { RiWhatsappLine } from "@remixicon/react";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -58,38 +59,38 @@ export function PurchaseRequest({
   const ids = { amount: useId(), supplier: useId(), hint: useId() };
   const [open, setOpen] = useState(defaultOpen);
   const [draft, setDraft] = useState<PurchaseDraft>(EMPTY);
-  const [touched, setTouched] = useState({ amount: false, supplier: false });
+  // Ошибки показываются после первой попытки отправки (Кирилл 2026-12-03).
+  const [submitted, setSubmitted] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const supplierRef = useRef<HTMLInputElement>(null);
 
   const check = checkPurchase(draft, available);
   const availableText = formatMoney(available.amount_minor / 100, lang);
   const share = usedShareBucket(limit.used, limit.approved);
-  // Сумма больше доступной — подсказка сразу, пока клиент печатает; пустые поля — после ухода из поля.
   const amountError =
-    check.amountError === "home.purchase.amount_over"
-      ? t("home.purchase.amount_over", { amount: availableText })
-      : touched.amount && check.amountError
-        ? t(check.amountError)
-        : null;
+    !submitted || !check.amountError
+      ? null
+      : check.amountError === "home.purchase.amount_over"
+        ? t("home.purchase.amount_over", { amount: availableText })
+        : t(check.amountError);
   const supplierError =
-    touched.supplier && check.supplierError ? t(check.supplierError) : null;
+    submitted && check.supplierError ? t(check.supplierError) : null;
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) track("purchase_request_opened", { used_share_bucket: share });
     else {
       setDraft(EMPTY);
-      setTouched({ amount: false, supplier: false });
+      setSubmitted(false);
     }
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // Отправка заблокирована (aria-disabled), но кнопка остаётся в фокусе и Enter работает: показываем все ошибки
-    // и ведём фокус в первое неверное поле — так понятно, почему сообщение не отправлено (WCAG 3.3.1).
+    // Проверка по нажатию: показываем все ошибки и ведём фокус в первое неверное поле — так понятно, почему
+    // сообщение не отправлено (WCAG 3.3.1).
     if (!check.valid || !check.amount) {
-      setTouched({ amount: true, supplier: true });
+      setSubmitted(true);
       (check.amountError ? amountRef : supplierRef).current?.focus();
       return;
     }
@@ -159,7 +160,6 @@ export function PurchaseRequest({
               onChange={(e) =>
                 setDraft((d) => ({ ...d, amount: e.target.value }))
               }
-              onBlur={() => setTouched((v) => ({ ...v, amount: true }))}
             />
             {amountError ? (
               <FieldError id={`${ids.amount}-error`}>{amountError}</FieldError>
@@ -186,7 +186,6 @@ export function PurchaseRequest({
               onChange={(e) =>
                 setDraft((d) => ({ ...d, supplier: e.target.value }))
               }
-              onBlur={() => setTouched((v) => ({ ...v, supplier: true }))}
             />
             {supplierError ? (
               <FieldError id={`${ids.supplier}-error`}>
@@ -194,12 +193,7 @@ export function PurchaseRequest({
               </FieldError>
             ) : null}
           </Field>
-          <Button
-            type="submit"
-            size="lg"
-            className="min-h-11 w-full aria-disabled:opacity-50"
-            aria-disabled={!check.valid}
-          >
+          <Button type="submit" size="lg" className="min-h-11 w-full">
             <Icon icon={RiWhatsappLine} data-icon="inline-start" />
             {t("home.purchase.submit")}
           </Button>
