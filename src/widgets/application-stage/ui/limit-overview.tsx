@@ -106,8 +106,9 @@ function LimitActions({ limit, company, hasOverdue }: Pick<LimitOverviewProps, '
       </Button>
     );
   } else if (hasOverdue) {
-    // Просроченный платёж — новую покупку не предлагаем: сначала оплата (Кирилл 2026-12-03).
-    return null;
+    // Просроченный платёж — новую покупку не предлагаем: сначала оплата (Кирилл 2026-12-03). Место кнопки остаётся
+    // пустым — высота карточки лимита не меняется (Кирилл 2026-12-03).
+    action = <div aria-hidden="true" data-slot="limit-action-placeholder" className="min-h-11" />;
   } else {
     action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
   }
