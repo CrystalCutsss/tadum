@@ -49,7 +49,7 @@
 | `01-nfr-locale-brand.md` | `11VXrArPF0pCrqG1ezzUDXIJBC76TegnR` | 49927 | 2026-11-30 |
 | `01-roles.md` | `1lC5-bx9fNZON8t35VC119J-vmg8EwouD` | 18880 | 2026-11-27 |
 | `01-statuses.md` | `1CvqwKNA9Mgl-vbQT_X3Cb4z3vA-ygRhG` | 24754 | 2026-11-25 |
-| `04-metrics-and-events.md` | `1W-j-uVTiwI2zpHiKaD_coymCiwnFRw6a` | 30608 | 2026-11-30 |
+| `04-metrics-and-events.md` | `1GTpzk-Wsc5OmfiK9U1pvPO6_2BMZu_r0` | 30732 | 2026-12-03 |
 | `requirements-client.md` | `1RhWLbD8PIPTYq5HcjOaSifV9JgLN2128` | 21795 | 2026-11-05 |
 | `requirements-supplier.md` | `1OlsWI4k2pjxvu-2fqDsNNrsG_XuU6ykr` | 13895 | 2026-11-24 |
 | `scenarios/SC-01-first-login.md` | `1afkiCjuGVV8jju2PukPkQ5Gh7b3OTU4l` | 23830 | 2026-11-27 |
