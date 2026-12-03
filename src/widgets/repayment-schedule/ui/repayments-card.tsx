@@ -2,9 +2,9 @@
 // трёх вертикальных карточек платежей (вёрстка — по скриншоту Кирилла 2026-11-30). Сверху статус одним словом и дата
 // («20 Nov», год — если не текущий), в углу круглая иконка статуса, внизу сумма. Выделенный взнос (просроченный, если
 // есть, иначе ближайший) — тёмная RaysCard с лучами React Bits «Blurred Rays» (синие; у просроченного — тёплые) и кнопкой
-// внизу: «Как оплатить» (D-104), у просроченного — «Написать нам». Остальные — белые карточки без обводки. Оплаченные —
+// внизу: «Как оплатить» (D-104), у просроченного тоже (Кирилл 2026-12-03, раньше — «Написать нам»). Остальные — белые карточки без обводки. Оплаченные —
 // только в «Истории платежей» (панель); нажатие на карточку — детали с «Как оплатить» (D-104).
-import { RiCalendarScheduleLine, RiErrorWarningLine, RiTimerFlashLine, RiWhatsappLine } from '@remixicon/react';
+import { RiCalendarScheduleLine, RiErrorWarningLine, RiTimerFlashLine } from '@remixicon/react';
 import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -132,7 +132,7 @@ function Head({ item, onRays }: { item: Installment; onRays: boolean }) {
 
 /**
  * Выделенный взнос: просроченный, если есть, иначе ближайший — тёмная карточка с лучами; внизу сумма и кнопка
- * «Как оплатить» (D-104), у просроченного — «Написать нам» (решение Кирилла 2026-11-30).
+ * «Как оплатить» (D-104), у просроченного тоже (Кирилл 2026-12-03).
  */
 function Featured({ item, company, onOpen }: { item: Installment; company: string; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -145,27 +145,16 @@ function Featured({ item, company, onOpen }: { item: Installment; company: strin
         <Head item={item} onRays />
         <BigMoney value={money(item)} className="text-on-rays" />
       </button>
+      {/* «Как оплатить» без иконки — и у просроченного вместо «Написать нам» (Кирилл 2026-12-03). */}
       <Button asChild variant="inverse" className="min-h-11 w-full">
-        {overdue ? (
-          <a
-            href={supportWhatsappUrl(t('support.prefill.repayment', { reference: item.reference, company }))}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track('repayment_overdue_contact_clicked', {})}
-          >
-            <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-            {t('home.manager.cta')}
-          </a>
-        ) : (
-          <a
-            href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track('repayment_pay_clicked', { status: 'upcoming' })}
-          >
-            {t('repayments.how_to_pay.cta')}
-          </a>
-        )}
+        <a
+          href={supportWhatsappUrl(t('support.prefill.repayment_pay', { reference: item.reference, company }))}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track('repayment_pay_clicked', { status: overdue ? 'overdue' : 'upcoming' })}
+        >
+          {t('repayments.how_to_pay.cta')}
+        </a>
       </Button>
     </RaysCard>
   );
