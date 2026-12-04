@@ -66,6 +66,17 @@ export const Active: Story = {
   },
 };
 
+export const Overdue: Story = {
+  name: 'есть просроченный платёж — без «Новой покупки»',
+  render: () => render({ limit: limit(150_000, 42_500), hasOverdue: true }),
+  play: async ({ canvasElement }) => {
+    for (const { el, c } of panels(canvasElement)) {
+      await expect(el).toHaveTextContent('107,500');
+      await expect(c.queryAllByRole('button')).toHaveLength(0);
+    }
+  },
+};
+
 export const NotUsedYet: Story = {
   name: 'used = 0 — полоса пустая, «ещё не использован»',
   render: () => render({ limit: limit(100_000, 0) }),

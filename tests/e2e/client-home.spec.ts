@@ -26,9 +26,10 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   // Заголовок вкладки по экрану (WCAG 2.4.2).
   await expect(page).toHaveTitle(tr('en', 'meta.title', { page: tr('en', 'nav.home') }));
   const main = page.getByRole('main');
-  await expect(main).toContainText('107,500');
+  // Платежей нет — лимит доступен полностью, использовано 0 (Кирилл 2026-12-03).
   await expect(main).toContainText('SAR 150,000');
-  await expect(main).toContainText('SAR 42,500');
+  await expect(main).toContainText('SAR 0');
+  await expect(main.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   await expect(main.getByRole('progressbar')).toBeVisible();
   await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
   // Один лимит — без слайдера; покупка в работе; платежей ещё нет (D-105).
@@ -48,13 +49,13 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(items.first()).toHaveText(tr('en', 'nav.home'));
 });
 
-test('@smoke форма покупки: ошибки блокируют отправку, WhatsApp — с компанией, поставщиком и суммой', async ({ page }) => {
+test('@smoke форма покупки: кнопка активна, проверка по нажатию, WhatsApp — с компанией, поставщиком и суммой', async ({ page }) => {
   const opened = await captureWindowOpen(page);
   await asPersona(page, 'client_active');
   await page.getByRole('button', { name: tr('en', 'home.purchase.cta') }).click();
   const dialog = page.getByRole('dialog', { name: tr('en', 'home.purchase.title') });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(tr('en', 'home.purchase.amount_hint', { amount: 'SAR 107,500' }));
+  await expect(dialog).toContainText(tr('en', 'home.purchase.amount_hint', { amount: 'SAR 150,000' }));
   const amount = dialog.getByRole('textbox', { name: tr('en', 'home.purchase.amount') });
   const supplier = dialog.getByRole('textbox', { name: tr('en', 'home.purchase.supplier') });
   const submit = dialog.getByRole('button', { name: tr('en', 'home.purchase.submit') });
@@ -66,8 +67,8 @@ test('@smoke форма покупки: ошибки блокируют отпр
   await expect(dialog.getByText(tr('en', 'home.purchase.supplier_error'))).toBeVisible();
   await expect(amount).toBeFocused();
   await amount.fill('200000');
-  await expect(dialog.getByText(tr('en', 'home.purchase.amount_over', { amount: 'SAR 107,500' }))).toBeVisible();
-  await expect(submit).toHaveAttribute('aria-disabled', 'true');
+  await expect(dialog.getByText(tr('en', 'home.purchase.amount_over', { amount: 'SAR 150,000' }))).toBeVisible();
+  await expect(submit).toBeEnabled();
   await supplier.fill('A');
   await supplier.blur();
   await expect(dialog.getByText(tr('en', 'home.purchase.supplier_short'))).toBeVisible();
@@ -76,7 +77,6 @@ test('@smoke форма покупки: ошибки блокируют отпр
 
   await amount.fill('25000');
   await supplier.fill('Al Noor Trading');
-  await expect(submit).toHaveAttribute('aria-disabled', 'false');
   await submit.click();
   await expect(dialog).toBeHidden();
   // Фокус возвращается на «Новая покупка».
@@ -97,7 +97,8 @@ test('@smoke D-105, A-084: два лимита — показан лимит т�
   await expect(page.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
   const main = page.getByRole('main');
   await expect(main).toContainText('55,000');
-  await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(1);
+  // Есть просроченный платёж — «Новой покупки» нет (Кирилл 2026-12-03).
+  await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') })).toBeVisible();
   const payments = page.locator('#repayments');
   await expect(payments.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();

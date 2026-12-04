@@ -26,11 +26,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NoPurchasesYet: Story = {
-  name: 'client_active — один лимит, покупка не оплачена: «Покупки» с картой, платежей ещё нет',
+  name: 'client_active — один лимит, платежей нет: лимит доступен полностью',
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
-    await expect(canvasElement).toHaveTextContent('107,500');
+    await expect(canvasElement).toHaveTextContent('150,000');
     await expect(c.getByRole('button', { name: tr('home.purchase.cta') })).toBeVisible();
     // Вместо «Покупок» — инструкция из трёх шагов (A-086).
     const howTo = c.getByRole('heading', { name: tr('home.how_to_buy.title') }).closest('section')!;

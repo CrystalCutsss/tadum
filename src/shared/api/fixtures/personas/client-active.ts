@@ -1,6 +1,6 @@
-// client_active — client_owner; approved, лимит active 150 000 SAR, использовано 42 500 (SC-07).
-// Использование — одобренная сделка с непогашенным остатком: стадия заявки остаётся Client Approved.
-import { CLIENT_BASE_KEYS, ago, checklist, documentSet, phone, sar, uploaded } from '../build';
+// client_active — client_owner; approved, лимит active 150 000 SAR, покупок и платежей ещё нет (SC-07).
+// Платежей нет — лимит доступен полностью, использовано 0 % (Кирилл 2026-12-03).
+import { CLIENT_BASE_KEYS, ZERO, ago, checklist, documentSet, phone, sar, uploaded } from '../build';
 import type { PersonaFixture } from '../types';
 
 const SET = 'set_ca_1';
@@ -43,13 +43,13 @@ export const clientActive: PersonaFixture = (now) => {
         application_id: 'app_ca',
         status: 'active',
         approved: sar(150_000),
-        used: sar(42_500),
-        available: sar(107_500),
+        used: ZERO,
+        available: sar(150_000),
         checklist: checklist('done', 'done'),
         activated_at: ago(now, { days: 10 }),
       },
     ],
-    deals: [{ id: 'deal_ca_1', application_id: 'app_ca', supplier_id: 'sup_ext_01', supplier_name: 'Al Noor Trading', amount: sar(42_500), stage: 'approved', outstanding: sar(42_500) }],
+    deals: [],
     supplier: null,
     referrals: [],
   };
