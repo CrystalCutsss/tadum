@@ -6,11 +6,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { documentFileError, type UploadSource } from '@/entities/document';
 import { track } from '@/shared/analytics';
 import { DomainError, getApi, MAX_FILE_SIZE_BYTES, MAX_FILES_PER_DOCUMENT, NetworkError, type Document, type UploadResult } from '@/shared/api';
 import { network, now, sha256Hex } from '@/shared/lib';
 
-export type UploadSource = 'camera' | 'gallery' | 'files' | 'unknown';
 export type FileTaskState = 'queued' | 'uploading' | 'validating' | 'done' | 'failed' | 'cancelled';
 
 export interface FileTask {
@@ -25,12 +25,9 @@ export interface FileTask {
   warning?: boolean;
 }
 
-const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 type AnalyticsMime = 'pdf' | 'jpg' | 'png';
-const MIME_SHORT: Record<(typeof ACCEPTED)[number], AnalyticsMime> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+const MIME_SHORT: Record<string, AnalyticsMime> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 type FailReason = 'too_large' | 'unsupported_type' | 'network' | 'offline' | 'server_error' | 'cancelled' | 'same_file_rejected';
-
-const isAccepted = (type: string): type is (typeof ACCEPTED)[number] => (ACCEPTED as readonly string[]).includes(type);
 
 /** Ошибка порта → ключ текста и причина для аналитики. */
 export function uploadErrorOf(error: unknown): { key: string; values?: Record<string, number>; reason: FailReason } {
@@ -103,8 +100,9 @@ export function useDocumentUpload(doc: Pick<Document, 'id' | 'portal_key' | 'sta
       const { key, file } = job;
       const portal_key = doc.portal_key;
       // Проверки до отправки: файл не уходит в сеть, если заведомо не подойдёт.
-      if (!isAccepted(file.type)) return fail(key, portal_key, 'unsupported_type', 'upload.error.unsupported_type');
-      if (file.size > MAX_FILE_SIZE_BYTES) {
+      const error = documentFileError(file);
+      if (error === 'upload.error.unsupported_type') return fail(key, portal_key, 'unsupported_type', 'upload.error.unsupported_type');
+      if (error === 'upload.error.too_large') {
         return fail(key, portal_key, 'too_large', 'upload.error.too_large', { max_mb: Math.round(MAX_FILE_SIZE_BYTES / 1_048_576) });
       }
       if (!network.isOnline()) return fail(key, portal_key, 'offline', 'upload.error.offline');
@@ -113,7 +111,7 @@ export function useDocumentUpload(doc: Pick<Document, 'id' | 'portal_key' | 'sta
         owner,
         portal_key,
         size_kb: Math.round(file.size / 1024),
-        mime: MIME_SHORT[file.type],
+        mime: MIME_SHORT[file.type]!,
         source: job.source,
       });
       const started = now();

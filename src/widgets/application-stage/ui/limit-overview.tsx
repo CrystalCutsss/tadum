@@ -109,7 +109,7 @@ function LimitActions({ limit, company, hasOverdue }: Pick<LimitOverviewProps, '
     // Просроченный платёж — новую покупку не предлагаем: сначала оплата (Кирилл 2026-12-03).
     return null;
   } else {
-    action = <PurchaseRequest limit={limit} available={available} company={company} triggerVariant="inverse" />;
+    action = <PurchaseRequest limit={limit} triggerVariant="inverse" />;
   }
 
   // На телефоне отступ от сумм до кнопки вдвое больше (Кирилл 2026-11-30): gap-8 группы + mt-8. Кнопка — по ширине

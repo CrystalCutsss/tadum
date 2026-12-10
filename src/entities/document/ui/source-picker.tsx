@@ -18,7 +18,7 @@ import {
   RiImageLine,
 } from '@/shared/ui';
 
-import type { UploadSource } from '../model/use-document-upload';
+import type { UploadSource } from '../model/upload';
 
 const FILE_ACCEPT = 'application/pdf,image/jpeg,image/png';
 
