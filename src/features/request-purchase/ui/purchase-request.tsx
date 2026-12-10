@@ -9,10 +9,7 @@ import { formatFileSize } from '@/shared/i18n';
 import { network, useIsMobile } from '@/shared/lib';
 import {
   Button,
-  Field,
   FieldError,
-  FieldLabel,
-  Input,
   Item,
   ItemActions,
   ItemContent,
@@ -20,12 +17,12 @@ import {
   ItemTitle,
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogDescription,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
   toast,
 } from '@/shared/ui';
-import { SUPPLIER_MAX, supplierErrorOf } from '../model/purchase-request';
 
 export interface PurchaseRequestProps {
   limit: Pick<Limit, 'approved' | 'used'>;
@@ -37,23 +34,19 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
   const { t } = useTranslation();
   const id = useId();
   const mobile = useIsMobile();
-  const supplierInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(defaultOpen);
   const [picker, setPicker] = useState(false);
-  const [supplier, setSupplier] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<ReturnType<typeof documentFileError>>(null);
   const [attempted, setAttempted] = useState(false);
   const [pending, setPending] = useState(false);
-  const supplierError = attempted && supplierErrorOf(supplier);
   const quotationError = fileError ?? (attempted && !file ? 'home.purchase.quotation_required' : null);
 
   function close() {
     setOpen(false);
     setPicker(false);
-    setSupplier('');
     setFile(null);
     setFileError(null);
     setAttempted(false);
@@ -92,7 +85,6 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
     event.preventDefault();
     if (pending) return;
     setAttempted(true);
-    if (supplierErrorOf(supplier)) return supplierInput.current?.focus();
     if (!file) return card.current?.focus();
     setPending(true);
     try {
@@ -118,30 +110,14 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
           {t('home.purchase.cta')}
         </Button>
       </ResponsiveDialogTrigger>
-      <ResponsiveDialogContent closeLabel={t('common.close')} aria-describedby={undefined}>
+      <ResponsiveDialogContent closeLabel={t('common.close')}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{t('home.purchase.title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {t('home.how_to_buy.send.title')}. {t('home.how_to_buy.send.hint')}.
+          </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form noValidate onSubmit={(event) => void submit(event)} aria-busy={pending} className="flex flex-col gap-5 p-4 pt-0 md:p-0">
-          <Field data-invalid={Boolean(supplierError)}>
-            <FieldLabel htmlFor={id}>{t('home.purchase.supplier')}</FieldLabel>
-            <Input
-              ref={supplierInput}
-              id={id}
-              size="lg"
-              className="rounded-lg"
-              required
-              dir="auto"
-              autoComplete="organization"
-              maxLength={SUPPLIER_MAX}
-              value={supplier}
-              disabled={pending}
-              onChange={(e) => setSupplier(e.target.value)}
-              aria-invalid={Boolean(supplierError)}
-              aria-describedby={supplierError ? id + '-error' : undefined}
-            />
-            {supplierError && <FieldError id={id + '-error'}>{t(supplierError)}</FieldError>}
-          </Field>
           <div
             role="group"
             tabIndex={-1}

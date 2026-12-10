@@ -37,18 +37,19 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(items.first()).toHaveText(tr('en', 'nav.home'));
 });
 
-test('@smoke форма покупки: валидация имени и файла, подтверждение создания', async ({ page }) => {
+test('@smoke форма покупки: валидация квотации, подтверждение создания', async ({ page }) => {
   await asPersona(page, 'client_active');
   const trigger = page.getByRole('button', { name: tr('en', 'home.purchase.cta') });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: tr('en', 'home.purchase.title') });
-  const supplier = dialog.getByLabel(tr('en', 'home.purchase.supplier'));
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleDescription(
+    `${tr('en', 'home.how_to_buy.send.title')}. ${tr('en', 'home.how_to_buy.send.hint')}.`,
+  );
   const submit = dialog.getByRole('button', { name: tr('en', 'home.purchase.submit') });
   await submit.click();
-  await expect(supplier).toBeFocused();
-  await expect(dialog.getByText(tr('en', 'home.purchase.supplier_error'))).toBeVisible();
+  await expect(dialog.getByRole('group', { name: tr('en', 'home.purchase.quotation') })).toBeFocused();
   await expect(dialog.getByText(tr('en', 'home.purchase.quotation_required'))).toBeVisible();
-  await supplier.fill('Al Noor Trading');
   const input = dialog.locator('input[type=file]').first();
   await input.setInputFiles({ name: 'quote.txt', mimeType: 'text/plain', buffer: Buffer.from('quote') });
   await expect(dialog.getByText(tr('en', 'upload.error.unsupported_type'))).toBeVisible();
@@ -64,7 +65,6 @@ test('@smoke форма покупки: валидация имени и фай�
   await expect(dialog).toBeHidden();
   await expect(page.getByText(tr('en', 'home.purchase.success'))).toBeVisible();
   await trigger.click();
-  await expect(supplier).toHaveValue('');
   await expect(dialog.getByText('quote.pdf')).toHaveCount(0);
 });
 

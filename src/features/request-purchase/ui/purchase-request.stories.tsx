@@ -38,16 +38,13 @@ async function openForm(canvasElement: HTMLElement): Promise<HTMLElement> {
 export const Closed: Story = { name: 'Кнопка «Новая покупка»' };
 
 export const Errors: Story = {
-  name: 'Проверка имени и обязательной квотации',
+  name: 'Проверка обязательной квотации',
   play: async ({ canvasElement }) => {
     const d = within(await openForm(canvasElement));
-    const supplier = d.getByLabelText(tr('home.purchase.supplier'));
+    await expect(d.queryByRole('textbox')).toBeNull();
     await userEvent.click(d.getByRole('button', { name: tr('home.purchase.submit') }));
-    await expect(supplier).toHaveFocus();
-    await expect(d.getByText(tr('home.purchase.supplier_error'))).toBeVisible();
+    await expect(d.getByRole('group', { name: tr('home.purchase.quotation') })).toHaveFocus();
     await expect(d.getByText(tr('home.purchase.quotation_required'))).toBeVisible();
-    await userEvent.type(supplier, 'A');
-    await expect(d.getByText(tr('home.purchase.supplier_short'))).toBeVisible();
   },
 };
 
@@ -64,7 +61,6 @@ export const Retry: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openForm(canvasElement);
     const d = within(dialog);
-    await userEvent.type(d.getByLabelText(tr('home.purchase.supplier')), 'Al Noor Trading');
     await userEvent.upload(dialog.querySelector<HTMLInputElement>('input[type=file]')!, new File(['quote'], 'quote.pdf', { type: 'application/pdf' }));
     const submit = d.getByRole('button', { name: tr('home.purchase.submit') });
     network.simulateOffline(true);

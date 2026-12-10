@@ -328,9 +328,6 @@
       "quotation_required": "Attach the supplier’s quotation",
       "submit": "Create purchase",
       "success": "Purchase created",
-      "supplier": "Supplier name",
-      "supplier_error": "Enter the supplier's name",
-      "supplier_short": "Enter at least 2 characters",
       "title": "New purchase"
     },
     "purchases": {
@@ -367,7 +364,7 @@
     "show": "How to make a purchase",
     "step1": "Agree on the goods and price with your supplier",
     "step2": "Ask the supplier for a quotation in your company's name",
-    "step3": "Select New purchase, enter the supplier’s name and attach the quotation. Tadum buys the goods from your supplier, and you pay on the agreed terms.",
+    "step3": "Select New purchase and attach the quotation. Tadum buys the goods from your supplier, and you pay on the agreed terms.",
     "title": "How to make a purchase"
   },
   "lang": {
