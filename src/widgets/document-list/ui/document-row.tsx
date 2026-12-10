@@ -4,18 +4,16 @@
 // Нижняя серая панель: загруженные файлы одной белой таблицей без иконок (у файла с замечанием — точка с пульсом и текст),
 // ошибки загрузки строками той же таблицы. Перетаскивания нет — загрузка только кнопкой.
 // В документе несколько файлов, до MAX_FILES_PER_DOCUMENT; тот же файл не загружается — окно-предупреждение.
-import { RiFileLine, RiTimeLine } from '@remixicon/react';
-import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { hasDocumentIssue, rejectReason } from '@/entities/document';
+import { DocumentCard, hasDocumentIssue, rejectReason } from '@/entities/document';
 import { DirectFileInput, SameFileDialog, SourcePicker, useDocumentUpload, type UploadSource } from '@/features/upload-document';
 import { MAX_FILES_PER_DOCUMENT, type Document } from '@/shared/api';
 import { formatNumber } from '@/shared/i18n';
 import { useIsMobile, useOnline } from '@/shared/lib';
-import { Badge, Button, Icon, Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle, PulseDot, toast } from '@/shared/ui';
+import { Badge, Button, PulseDot, toast } from '@/shared/ui';
 
 import { DocumentHelp, hasDocumentHelp } from './document-resources';
 import { UploadTaskMessage, UploadTaskRow, UploadedFileRow } from './file-rows';
@@ -111,7 +109,6 @@ export function DocumentRow({ doc, editable, highlighted = false, archive = fals
     </Button>
   ) : // Комплект отправлен — бейджей статуса нет, у документа иконка ожидания (Кирилл 2026-11-12).
   null;
-  const hasPanel = hasFiles || hasNotices;
   // Комплект отправлен и ждёт проверки (не архив принятых).
   const waiting = !editable && !archive;
 
@@ -119,61 +116,34 @@ export function DocumentRow({ doc, editable, highlighted = false, archive = fals
     <li id={`doc-${doc.portal_key}`} className="list-none scroll-mt-4">
       {/* Нижняя панель (решение Кирилла 2026-11-10): серый контейнер без обводки и отступов вокруг карточки,
           скругления те же, что у карточки; в нём — загруженные файлы одной белой таблицей. */}
-      <div className="flex flex-col rounded-xl bg-secondary">
-        <div
-          className={cn(
-            'flex flex-col gap-3 rounded-xl border bg-card p-3 text-card-foreground transition-shadow duration-base ease-standard md:p-4',
-            highlighted && 'border-primary ring-2 ring-primary/30',
-          )}
-        >
-          <Item className="flex-nowrap items-center rounded-none border-0 p-0">
-            {/* Иконка документа — синяя на бледно-синей подложке, и на телефоне тоже (Кирилл 2026-11-12); есть замечание к документу или
-                к его файлу — квадрат и иконка красные (2026-11-11, цвет — 2026-11-12). */}
-            <ItemMedia
-              variant="icon"
-              className={cn(
-                'flex size-10 self-center rounded-lg',
-                waiting
-                  ? 'bg-muted text-foreground'
-                  : issues.length > 0 || doc.files.some((f) => f.issue)
-                    ? 'bg-destructive/10 text-destructive'
-                    : 'bg-status-received-muted text-status-received',
-              )}
-            >
-              {/* Комплект отправлен — ждём проверки: часы, чёрные на серой подложке (Кирилл 2026-11-12). */}
-              <Icon icon={waiting ? RiTimeLine : RiFileLine} />
-            </ItemMedia>
-            <ItemContent className="min-w-0 gap-1">
-              {/* Заголовок документа крупнее заголовков файлов — блоки в длинном списке не сливаются (Кирилл 2026-11-11). */}
-              <ItemTitle className="flex-wrap text-base font-semibold max-sm:w-full max-sm:flex-nowrap max-sm:items-start">
-                <span className="min-w-0">{title}</span>
-                {/* У поставщика пометки «необязательный» нет (Кирилл 2026-11-24). */}
-                {!doc.required && owner !== 'supplier' ? (
-                  <Badge variant="secondary" className="font-normal">
-                    {t('document.optional')}
-                  </Badge>
-                ) : null}
-                {/* Телефон: «Help» — в строке заголовка, справа и по верхнему краю, высотой ровно в строку; описание и замечания
-                    под заголовком идут на всю ширину (Кирилл 2026-11-12). */}
-                {help ? (
-                  <span className="ms-auto flex shrink-0 sm:hidden">
-                    <DocumentHelp doc={doc} title={title} compact />
-                  </span>
-                ) : null}
-              </ItemTitle>
-              <ItemDescription className="line-clamp-none">{hint}</ItemDescription>
-            </ItemContent>
-            {/* Справа на уровне заголовка: круглая «Help» и, с 640 px, «Upload» (или статус после отправки) — Кирилл 2026-11-12. */}
-            {help || actionRow ? (
-              <ItemActions className="ms-auto shrink-0 gap-2 self-center max-sm:hidden">
-                {help ? <DocumentHelp doc={doc} title={title} /> : null}
-                {actionRow ? <span className="hidden sm:inline-flex">{actionRow}</span> : null}
-              </ItemActions>
+      <DocumentCard
+        title={title}
+        hint={hint}
+        waiting={waiting}
+        highlighted={highlighted}
+        actionRow={actionRow}
+        hasIssue={issues.length > 0 || doc.files.some((f) => f.issue)}
+        titleExtra={
+          <>
+            {' '}
+            {/* У поставщика пометки «необязательный» нет (Кирилл 2026-11-24). */}
+            {!doc.required && owner !== 'supplier' ? (
+              <Badge variant="secondary" className="font-normal">
+                {t('document.optional')}
+              </Badge>
             ) : null}
-          </Item>
-          {/* Замечания ко всему документу и предупреждения проверки файла (решения Кирилла 2026-11-10/11/12): в общей карточке,
-              под заголовком. Красная точка с пульсом (Кирилл 2026-11-12: как ошибка у поля) — сразу у текста, вся строка — по левому краю заголовка. */}
-          {issues.length > 0 ? (
+            {/* Телефон: «Help» — в строке заголовка, справа и по верхнему краю, высотой ровно в строку; описание и замечания
+                    под заголовком идут на всю ширину (Кирилл 2026-11-12). */}
+            {help ? (
+              <span className="ms-auto flex shrink-0 sm:hidden">
+                <DocumentHelp doc={doc} title={title} compact />
+              </span>
+            ) : null}
+          </>
+        }
+        help={help && <DocumentHelp doc={doc} title={title} />}
+        notices={
+          issues.length > 0 ? (
             <ul className="flex flex-col gap-1 ps-13.5">
               {issues.map((issue) => (
                 <li key={issue.id} id={issue.id} className="flex items-start gap-2 text-sm text-destructive">
@@ -185,39 +155,32 @@ export function DocumentRow({ doc, editable, highlighted = false, archive = fals
                 </li>
               ))}
             </ul>
-          ) : null}
-          {/* Телефон: «Загрузить» — под текстом, по левому краю заголовка, не на всю ширину (Кирилл 2026-11-12). */}
-          {actionRow ? <div className="flex ps-13.5 sm:hidden">{actionRow}</div> : null}
-        </div>
-
-        {/* Отступ до файлов сверху равен нижнему отступу панели (решение Кирилла 2026-11-10). */}
-        {hasPanel ? (
-          <div className="flex flex-col items-start gap-3 p-3 md:p-4">
-            {hasFiles || hasNotices ? (
-              // Файлы без иконок, все — в одном белом контейнере с разделителями, как таблица (Кирилл 2026-11-12).
-              <ul className="flex w-full flex-col divide-y overflow-hidden rounded-lg bg-card" aria-label={t('documents.row.files', { title })}>
-                {doc.files.map((file) => (
-                  <li key={file.id}>
-                    <UploadedFileRow doc={doc} file={file} editable={editable} onReplace={() => openPicker(file.id)} />
-                  </li>
-                ))}
-                {activeTasks.map((task) => (
-                  <li key={task.key}>
-                    <UploadTaskRow task={task} onCancel={() => upload.cancel(task.key)} onDismiss={() => upload.dismiss(task.key)} />
-                  </li>
-                ))}
-                {/* Ошибки загрузки — под файлами, строками той же таблицы (решение 2026-11-10). */}
-                {messages.map((task) => (
-                  <li key={task.key}>
-                    <UploadTaskMessage task={task} onDismiss={() => upload.dismiss(task.key)} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-
+          ) : null
+        }
+        panel={
+          hasFiles || hasNotices ? (
+            // Файлы без иконок, все — в одном белом контейнере с разделителями, как таблица (Кирилл 2026-11-12).
+            <ul className="flex w-full flex-col divide-y overflow-hidden rounded-lg bg-card" aria-label={t('documents.row.files', { title })}>
+              {doc.files.map((file) => (
+                <li key={file.id}>
+                  <UploadedFileRow doc={doc} file={file} editable={editable} onReplace={() => openPicker(file.id)} />
+                </li>
+              ))}
+              {activeTasks.map((task) => (
+                <li key={task.key}>
+                  <UploadTaskRow task={task} onCancel={() => upload.cancel(task.key)} onDismiss={() => upload.dismiss(task.key)} />
+                </li>
+              ))}
+              {/* Ошибки загрузки — под файлами, строками той же таблицы (решение 2026-11-10). */}
+              {messages.map((task) => (
+                <li key={task.key}>
+                  <UploadTaskMessage task={task} onDismiss={() => upload.dismiss(task.key)} />
+                </li>
+              ))}
+            </ul>
+          ) : null
+        }
+      />
       <SourcePicker
         open={picker !== null}
         onOpenChange={(next) => !next && setPicker(null)}

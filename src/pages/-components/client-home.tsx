@@ -94,11 +94,8 @@ export function ClientHome() {
           hasOverdue={repayments.data?.installments.some((i) => i.status === 'overdue') ?? false}
         />
       </GlassBackdrop>
-      {/* «Платежи» — общие для всех лимитов, затем «Как оформить покупку» (Кирилл 2026-11-30); блоки — большими серыми
-          карточками, в две колонки с 1280 px, уже — друг под другом: карточки платежей не сжимаем (Кирилл 2026-11-30).
-          Отступ от карточки лимита до блоков равен отступу между блоками; на телефоне — 16 px, с sm — 24 px
-          (Кирилл 2026-12-01). */}
       <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
+        <HowToBuyBlock />
         {repayments.data ? (
           <RepaymentsCard schedule={repayments.data} company={companyName} />
         ) : repayments.isError ? (
@@ -111,8 +108,6 @@ export function ClientHome() {
         ) : (
           <Skeleton className="h-48 w-full rounded-xl" />
         )}
-        {/* Вместо «Покупок» — инструкция «Как оформить покупку» (Кирилл 2026-11-30, A-086). */}
-        <HowToBuyBlock />
       </div>
     </div>
   );

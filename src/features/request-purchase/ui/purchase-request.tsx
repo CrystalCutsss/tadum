@@ -1,201 +1,204 @@
-// «Новая покупка» на главной (D-100, бриф TD-002 §2, §3): одна главная кнопка под суммой лимита открывает форму —
-// диалог на компьютере, шторка на телефоне. Два поля: сумма и поставщик (свободный текст). «Отправить в WhatsApp»
-// открывает чат поддержки с готовым текстом и закрывает форму. Кнопка всегда активна: проверка — по нажатию, дальше
-// ошибки обновляются по мере ввода (Кирилл 2026-12-03); пустые поля и сумма больше доступной не дают отправить.
-// Значения формы не сохраняются и в аналитику не уходят — только корзины суммы и доли лимита.
-import { RiWhatsappLine } from "@remixicon/react";
-import { useId, useRef, useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import type { Limit } from "@/entities/limit";
-import { amountBucket, track, usedShareBucket } from "@/shared/analytics";
-import type { Money } from "@/shared/api";
-import { formatMoney, isLanguage } from "@/shared/i18n";
+import { DirectFileInput, DocumentCard, FileMenu, SourcePicker, documentFileError } from '@/entities/document';
+import type { Limit } from '@/entities/limit';
+import { track, usedShareBucket } from '@/shared/analytics';
+import { MAX_FILE_SIZE_BYTES } from '@/shared/api';
+import { formatFileSize } from '@/shared/i18n';
+import { network, useIsMobile } from '@/shared/lib';
 import {
   Button,
   Field,
-  FieldDescription,
   FieldError,
   FieldLabel,
-  Icon,
   Input,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
-} from "@/shared/ui";
-
-import {
-  SUPPLIER_MAX,
-  checkPurchase,
-  purchaseRequestUrl,
-  type PurchaseDraft,
-} from "../model/purchase-request";
+  toast,
+} from '@/shared/ui';
+import { SUPPLIER_MAX, supplierErrorOf } from '../model/purchase-request';
 
 export interface PurchaseRequestProps {
-  limit: Pick<Limit, "approved" | "used">;
-  /** Доступно к покупке (availableOf). */
-  available: Money;
-  /** Название компании на языке интерфейса — в текст сообщения. */
-  company: string;
-  /** Вид главной кнопки: на синей карточке лимита — secondary (белая). */
-  triggerVariant?: "default" | "secondary" | "inverse";
-  /** Открыть форму сразу (истории). */
+  limit: Pick<Limit, 'approved' | 'used'>;
+  triggerVariant?: 'default' | 'secondary' | 'inverse';
   defaultOpen?: boolean;
 }
 
-const EMPTY: PurchaseDraft = { amount: "", supplier: "" };
-
-export function PurchaseRequest({
-  limit,
-  available,
-  company,
-  triggerVariant = "default",
-  defaultOpen = false,
-}: PurchaseRequestProps) {
-  const { t, i18n } = useTranslation();
-  const lang = isLanguage(i18n.language) ? i18n.language : "en";
-  const ids = { amount: useId(), supplier: useId(), hint: useId() };
+export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen = false }: PurchaseRequestProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const mobile = useIsMobile();
+  const supplierInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(defaultOpen);
-  const [draft, setDraft] = useState<PurchaseDraft>(EMPTY);
-  // Ошибки показываются после первой попытки отправки (Кирилл 2026-12-03).
-  const [submitted, setSubmitted] = useState(false);
-  const amountRef = useRef<HTMLInputElement>(null);
-  const supplierRef = useRef<HTMLInputElement>(null);
+  const [picker, setPicker] = useState(false);
+  const [supplier, setSupplier] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<ReturnType<typeof documentFileError>>(null);
+  const [attempted, setAttempted] = useState(false);
+  const [pending, setPending] = useState(false);
+  const supplierError = attempted && supplierErrorOf(supplier);
+  const quotationError = fileError ?? (attempted && !file ? 'home.purchase.quotation_required' : null);
 
-  const check = checkPurchase(draft, available);
-  const availableText = formatMoney(available.amount_minor / 100, lang);
-  const share = usedShareBucket(limit.used, limit.approved);
-  const amountError =
-    !submitted || !check.amountError
-      ? null
-      : check.amountError === "home.purchase.amount_over"
-        ? t("home.purchase.amount_over", { amount: availableText })
-        : t(check.amountError);
-  const supplierError =
-    submitted && check.supplierError ? t(check.supplierError) : null;
+  function close() {
+    setOpen(false);
+    setPicker(false);
+    setSupplier('');
+    setFile(null);
+    setFileError(null);
+    setAttempted(false);
+  }
 
-  const onOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (next) track("purchase_request_opened", { used_share_bucket: share });
-    else {
-      setDraft(EMPTY);
-      setSubmitted(false);
-    }
-  };
+  function onOpenChange(next: boolean) {
+    if (pending) return;
+    if (!next) return close();
+    setOpen(true);
+    track('purchase_request_opened', { used_share_bucket: usedShareBucket(limit.used, limit.approved) });
+  }
 
-  const submit = (event: FormEvent) => {
+  function pick(files: File[]) {
+    const next = files[0];
+    if (!next) return;
+    const error = documentFileError(next);
+    setFileError(error);
+    if (!error) setFile(next);
+  }
+
+  function openFilePicker() {
+    if (mobile) setPicker(true);
+    else fileInput.current?.click();
+  }
+
+  function downloadQuotation(quotation: File) {
+    const url = URL.createObjectURL(quotation);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = quotation.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    // Проверка по нажатию: показываем все ошибки и ведём фокус в первое неверное поле — так понятно, почему
-    // сообщение не отправлено (WCAG 3.3.1).
-    if (!check.valid || !check.amount) {
-      setSubmitted(true);
-      (check.amountError ? amountRef : supplierRef).current?.focus();
-      return;
+    if (pending) return;
+    setAttempted(true);
+    if (supplierErrorOf(supplier)) return supplierInput.current?.focus();
+    if (!file) return card.current?.focus();
+    setPending(true);
+    try {
+      // Локальный сценарий прототипа: проверяем доступность файла, данные формы живут только до закрытия.
+      await file.arrayBuffer();
+      if (!network.isOnline()) {
+        toast.error(t('home.purchase.error'));
+        return;
+      }
+      close();
+      toast.success(t('home.purchase.success'));
+    } catch {
+      toast.error(t('home.purchase.error'));
+    } finally {
+      setPending(false);
     }
-    track("purchase_request_whatsapp_opened", {
-      amount_bucket: amountBucket(check.amount),
-      used_share_bucket: share,
-    });
-    window.open(
-      purchaseRequestUrl(t, lang, {
-        company,
-        supplier: draft.supplier,
-        amount: check.amount,
-      }),
-      "_blank",
-      "noopener,noreferrer",
-    );
-    onOpenChange(false);
-  };
+  }
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      {/* Триггер диалога: после закрытия фокус возвращается на кнопку. */}
       <ResponsiveDialogTrigger asChild>
-        <Button
-          type="button"
-          size="lg"
-          variant={triggerVariant}
-          className="min-h-11"
-        >
-          {t("home.purchase.cta")}
+        <Button type="button" size="lg" variant={triggerVariant} className="min-h-11">
+          {t('home.purchase.cta')}
         </Button>
       </ResponsiveDialogTrigger>
-      <ResponsiveDialogContent
-        closeLabel={t("common.close")}
-        aria-describedby={undefined}
-      >
+      <ResponsiveDialogContent closeLabel={t('common.close')} aria-describedby={undefined}>
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {t("home.purchase.title")}
-          </ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{t('home.purchase.title')}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
-        <form
-          noValidate
-          onSubmit={submit}
-          className="flex flex-col gap-5 p-4 pt-0 md:p-0"
-        >
-          <Field data-invalid={amountError !== null}>
-            <FieldLabel htmlFor={ids.amount}>
-              {t("home.purchase.amount")}
-            </FieldLabel>
-            <FieldDescription id={ids.hint}>
-              {t("home.purchase.amount_hint", { amount: availableText })}
-            </FieldDescription>
+        <form noValidate onSubmit={(event) => void submit(event)} aria-busy={pending} className="flex flex-col gap-5 p-4 pt-0 md:p-0">
+          <Field data-invalid={Boolean(supplierError)}>
+            <FieldLabel htmlFor={id}>{t('home.purchase.supplier')}</FieldLabel>
             <Input
-              ref={amountRef}
-              id={ids.amount}
+              ref={supplierInput}
+              id={id}
               size="lg"
-              aria-required="true"
-              dir="ltr"
-              inputMode="decimal"
-              autoComplete="off"
-              value={draft.amount}
-              aria-invalid={amountError !== null}
-              aria-describedby={
-                amountError ? `${ids.hint} ${ids.amount}-error` : ids.hint
-              }
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, amount: e.target.value }))
-              }
-            />
-            {amountError ? (
-              <FieldError id={`${ids.amount}-error`}>{amountError}</FieldError>
-            ) : null}
-          </Field>
-          <Field data-invalid={supplierError !== null}>
-            <FieldLabel htmlFor={ids.supplier}>
-              {t("home.purchase.supplier")}
-            </FieldLabel>
-            <Input
-              ref={supplierRef}
-              id={ids.supplier}
-              size="lg"
-              aria-required="true"
-              // Название латиницей — LTR, арабское — RTL (точка в «Co.» не уходит в начало).
+              className="rounded-lg"
+              required
               dir="auto"
               autoComplete="organization"
               maxLength={SUPPLIER_MAX}
-              value={draft.supplier}
-              aria-invalid={supplierError !== null}
-              aria-describedby={
-                supplierError ? `${ids.supplier}-error` : undefined
+              value={supplier}
+              disabled={pending}
+              onChange={(e) => setSupplier(e.target.value)}
+              aria-invalid={Boolean(supplierError)}
+              aria-describedby={supplierError ? id + '-error' : undefined}
+            />
+            {supplierError && <FieldError id={id + '-error'}>{t(supplierError)}</FieldError>}
+          </Field>
+          <div
+            role="group"
+            tabIndex={-1}
+            ref={card}
+            aria-label={t('home.purchase.quotation')}
+            aria-describedby={quotationError ? id + '-quotation-error' : undefined}
+          >
+            <DocumentCard
+              title={t('home.purchase.quotation')}
+              hint={t('home.purchase.quotation_hint')}
+              hasIssue={Boolean(quotationError)}
+              actionRow={
+                <Button type="button" disabled={pending} variant={file ? 'secondary' : 'default'} className="min-h-11" onClick={openFilePicker}>
+                  {t('documents.row.upload')}
+                </Button>
               }
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, supplier: e.target.value }))
+              notices={quotationError && <FieldError id={id + '-quotation-error'}>{t(quotationError, { max_mb: MAX_FILE_SIZE_BYTES / 1048576 })}</FieldError>}
+              panel={
+                file && (
+                  <Item size="sm" className="w-full flex-nowrap rounded-lg border-0 bg-card">
+                    <ItemContent className="min-w-0">
+                      <ItemTitle className="w-full min-w-0">
+                        <bdi className="truncate">{file.name}</bdi>
+                      </ItemTitle>
+                      <ItemDescription>{formatFileSize(file.size, t)}</ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <FileMenu
+                        side={mobile ? 'top' : 'bottom'}
+                        name={file.name}
+                        editable
+                        disabled={pending}
+                        onDownload={() => downloadQuotation(file)}
+                        onReplace={openFilePicker}
+                        onDelete={() => {
+                          setFile(null);
+                          setFileError(null);
+                          card.current?.focus();
+                        }}
+                      />
+                    </ItemActions>
+                  </Item>
+                )
               }
             />
-            {supplierError ? (
-              <FieldError id={`${ids.supplier}-error`}>
-                {supplierError}
-              </FieldError>
-            ) : null}
-          </Field>
-          <Button type="submit" size="lg" className="min-h-11 w-full">
-            <Icon icon={RiWhatsappLine} data-icon="inline-start" />
-            {t("home.purchase.submit")}
+            <DirectFileInput ref={fileInput} multiple={false} onPick={pick} />
+            <SourcePicker
+              open={picker}
+              onOpenChange={setPicker}
+              multiple={false}
+              title={t('home.purchase.quotation')}
+              hint={t('home.purchase.quotation_hint')}
+              onPick={pick}
+            />
+          </div>
+          <Button type="submit" size="lg" disabled={pending} className="min-h-11 w-full">
+            {t('home.purchase.submit')}
           </Button>
         </form>
       </ResponsiveDialogContent>

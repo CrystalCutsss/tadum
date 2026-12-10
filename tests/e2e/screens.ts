@@ -77,6 +77,15 @@ export const SCREENS: readonly Screen[] = [
     // Снимок — после анимации появления (на 768 окно иначе снималось полупрозрачным).
     await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   }),
+  persona('client.home.quotation_menu', 'client_active', '/c/home', async (page, lang) => {
+    await page.getByRole('button', { name: tr(lang, 'home.purchase.cta') }).click();
+    const dialog = page.getByRole('dialog', { name: tr(lang, 'home.purchase.title') });
+    const name = 'quotation.pdf';
+    await dialog.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    await dialog.getByRole('button', { name: tr(lang, 'documents.file.actions', { name }) }).click();
+    await expect(page.getByRole('menuitem', { name: tr(lang, 'documents.file.replace') })).toBeVisible();
+    await page.getByRole('menu').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  }),
   persona('client.documents', 'client_new', '/c/documents', heading('documents.title')),
   // Этапы «Заявки» после одобрения (A-063): «Решение», «Подписание», «Лимит одобрен» и подробности заявки.
   persona('client.application.decision', 'client_offer_pending', '/c/documents', heading('documents.title')),

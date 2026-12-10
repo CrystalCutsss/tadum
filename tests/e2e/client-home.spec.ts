@@ -6,19 +6,6 @@ import { asPersona, expect, openSidebar, test, tr } from './fixtures';
 const limitHeading = (page: Page) => page.getByRole('heading', { name: tr('en', 'limit.available') });
 const homeNav = (page: Page) => page.getByRole('navigation', { name: tr('en', 'nav.main') }).getByRole('link', { name: tr('en', 'nav.home') });
 
-/** Перехват window.open: WhatsApp — внешняя ссылка, в тесте только проверяем адрес. */
-async function captureWindowOpen(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __opened: string[] };
-    w.__opened = [];
-    window.open = ((url?: string | URL) => {
-      w.__opened.push(String(url));
-      return null;
-    });
-  });
-  return () => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
-}
-
 test('@smoke client_active → / → /c/home: лимит по центру, одна кнопка покупки, «Покупки» и «Платежи», Home первым в меню', async ({ page }) => {
   await asPersona(page, 'client_active');
   await expect(page).toHaveURL(/\/c\/home/);
@@ -37,6 +24,7 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   // Вместо «Покупок» — инструкция «Как оформить покупку»: три шага (A-086).
   const howTo = main.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') }).locator('xpath=ancestor::section[1]');
   await expect(howTo.getByRole('listitem')).toHaveCount(3);
+  await expect(howTo.locator('xpath=following-sibling::*[1]')).toHaveAttribute('id', 'repayments');
   // Кнопки в инструкции нет (Кирилл 2026-11-30).
   await expect(howTo.getByRole('link')).toHaveCount(0);
   // Платежей нет — пустое состояние: свой заголовок вместо заголовка блока (Кирилл 2026-12-02).
@@ -49,45 +37,66 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   await expect(items.first()).toHaveText(tr('en', 'nav.home'));
 });
 
-test('@smoke форма покупки: кнопка активна, проверка по нажатию, WhatsApp — с компанией, поставщиком и суммой', async ({ page }) => {
-  const opened = await captureWindowOpen(page);
+test('@smoke форма покупки: валидация имени и файла, подтверждение создания', async ({ page }) => {
+  await asPersona(page, 'client_active');
+  const trigger = page.getByRole('button', { name: tr('en', 'home.purchase.cta') });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: tr('en', 'home.purchase.title') });
+  const supplier = dialog.getByLabel(tr('en', 'home.purchase.supplier'));
+  const submit = dialog.getByRole('button', { name: tr('en', 'home.purchase.submit') });
+  await submit.click();
+  await expect(supplier).toBeFocused();
+  await expect(dialog.getByText(tr('en', 'home.purchase.supplier_error'))).toBeVisible();
+  await expect(dialog.getByText(tr('en', 'home.purchase.quotation_required'))).toBeVisible();
+  await supplier.fill('Al Noor Trading');
+  const input = dialog.locator('input[type=file]').first();
+  await input.setInputFiles({ name: 'quote.txt', mimeType: 'text/plain', buffer: Buffer.from('quote') });
+  await expect(dialog.getByText(tr('en', 'upload.error.unsupported_type'))).toBeVisible();
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: tr('en', 'documents.row.upload') }).click();
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    const picker = page.getByRole('dialog', { name: tr('en', 'home.purchase.quotation') });
+    await picker.getByRole('button', { name: tr('en', 'source_picker.files') }).click();
+  }
+  await (await chooser).setFiles({ name: 'quote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await expect(dialog.getByText('quote.pdf')).toBeVisible();
+  await submit.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(tr('en', 'home.purchase.success'))).toBeVisible();
+  await trigger.click();
+  await expect(supplier).toHaveValue('');
+  await expect(dialog.getByText('quote.pdf')).toHaveCount(0);
+});
+
+test('квотация: скачивание, замена и удаление через меню файла', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 393, height: 852 });
   await asPersona(page, 'client_active');
   await page.getByRole('button', { name: tr('en', 'home.purchase.cta') }).click();
   const dialog = page.getByRole('dialog', { name: tr('en', 'home.purchase.title') });
+  const input = dialog.locator('input[type=file]').first();
+  const file = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await input.setInputFiles(file('first.pdf'));
+  const actions = (name: string) => dialog.getByRole('button', { name: tr('en', 'documents.file.actions', { name }) });
+  await actions('first.pdf').click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toHaveAttribute('data-side', isMobile ? 'top' : 'bottom');
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: tr('en', 'documents.file.download') }).click();
+  expect((await downloaded).suggestedFilename()).toBe('first.pdf');
+  await actions('first.pdf').click();
+  const chosen = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: tr('en', 'documents.file.replace') }).click();
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('dialog', { name: tr('en', 'home.purchase.quotation') }).getByRole('button', { name: tr('en', 'source_picker.files') }).click();
+  }
+  await (await chosen).setFiles(file('second.pdf'));
+  await expect(actions('first.pdf')).toHaveCount(0);
+  await actions('second.pdf').click();
+  await page.getByRole('menuitem', { name: tr('en', 'documents.file.delete') }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: tr('en', 'documents.file.delete') }).click();
+  await expect(actions('second.pdf')).toHaveCount(0);
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(tr('en', 'home.purchase.amount_hint', { amount: 'SAR 150,000' }));
-  const amount = dialog.getByRole('textbox', { name: tr('en', 'home.purchase.amount') });
-  const supplier = dialog.getByRole('textbox', { name: tr('en', 'home.purchase.supplier') });
-  const submit = dialog.getByRole('button', { name: tr('en', 'home.purchase.submit') });
-
-  // Фокус — в форме; Enter в пустой форме показывает обе ошибки и ведёт в поле суммы (WCAG 3.3.1).
-  await expect(amount).toBeFocused();
-  await amount.press('Enter');
-  await expect(dialog.getByText(tr('en', 'home.purchase.amount_error'))).toBeVisible();
-  await expect(dialog.getByText(tr('en', 'home.purchase.supplier_error'))).toBeVisible();
-  await expect(amount).toBeFocused();
-  await amount.fill('200000');
-  await expect(dialog.getByText(tr('en', 'home.purchase.amount_over', { amount: 'SAR 150,000' }))).toBeVisible();
-  await expect(submit).toBeEnabled();
-  await supplier.fill('A');
-  await supplier.blur();
-  await expect(dialog.getByText(tr('en', 'home.purchase.supplier_short'))).toBeVisible();
-  await amount.fill('0');
-  await expect(dialog.getByText(tr('en', 'home.purchase.amount_invalid'))).toBeVisible();
-
-  await amount.fill('25000');
-  await supplier.fill('Al Noor Trading');
-  await submit.click();
-  await expect(dialog).toBeHidden();
-  // Фокус возвращается на «Новая покупка».
-  await expect(page.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toBeFocused();
-  const urls = await opened();
-  expect(urls).toHaveLength(1);
-  const url = new URL(urls[0]!);
-  expect(url.origin + url.pathname).toBe('https://wa.me/966579768881');
-  expect(url.searchParams.get('text')).toBe(
-    tr('en', 'support.prefill.purchase_request', { company: 'Ufuq Office Furniture', supplier: 'Al Noor Trading', amount: 'SAR 25,000' }),
-  );
 });
 
 test('@smoke D-105, A-084: два лимита — показан лимит текущей заявки, платежи общие, инструкция покупки', async ({ page }) => {
