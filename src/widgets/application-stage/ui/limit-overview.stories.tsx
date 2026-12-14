@@ -68,7 +68,7 @@ export const Active: Story = {
 
 export const Overdue: Story = {
   name: 'есть просроченный платёж — без «Новой покупки»',
-  render: () => render({ limit: limit(150_000, 42_500), hasOverdue: true }),
+  render: () => render({ limit: limit(150_000, 42_500), purchaseUnavailable: true }),
   play: async ({ canvasElement }) => {
     for (const { el, c } of panels(canvasElement)) {
       await expect(el).toHaveTextContent('107,500');
@@ -89,7 +89,7 @@ export const NotUsedYet: Story = {
 };
 
 export const FullyUsed: Story = {
-  name: 'available = 0 — 100 %, подсказка и «Написать менеджеру» вместо покупки',
+  name: 'available = 0 — 100 % и текстовая кнопка связи с менеджером',
   loaders: [() => ({ captured: eventsLoader() })],
   render: () => render({ limit: limit(100_000, 100_000) }),
   play: async ({ canvasElement, loaded }) => {
@@ -97,9 +97,9 @@ export const FullyUsed: Story = {
     try {
       for (const { c, t } of panels(canvasElement)) {
         await expect(c.getByRole('progressbar')).toHaveAttribute('aria-valuetext', t('limit.fully_used'));
-        await expect(c.getByText(t('limit.fully_used_hint'))).toBeVisible();
         await expect(c.queryByRole('button', { name: t('home.purchase.cta') })).toBeNull();
         const manager = c.getByRole('link', { name: t('home.manager.cta') });
+        await expect(manager.querySelector('svg')).toBeNull();
         await expect(decodeURIComponent(manager.getAttribute('href') ?? '')).toContain(t('support.prefill.limit_full', { company: 'Ufuq Office Furniture' }));
       }
       await expect(names(events, 'limit_fully_used_viewed')).toHaveLength(4);

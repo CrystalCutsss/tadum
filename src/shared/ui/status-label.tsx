@@ -11,13 +11,14 @@ import { Icon } from "./icon/icon"
 // Соответствие для платежей и покупок: Upcoming — pending, Overdue — rejected (тёплый, в тон SpotlightCard
 // overdue), Repaying — received, Approved и Repaid — approved.
 
-export type StatusLabelTone = "pending" | "received" | "rejected" | "approved"
+export type StatusLabelTone = "pending" | "received" | "rejected" | "approved" | "completed"
 
 const TONE_CLASS: Record<StatusLabelTone, string> = {
   pending: "text-status-pending",
   received: "text-status-received",
   rejected: "text-status-rejected",
   approved: "text-status-approved",
+  completed: "text-status-completed",
 }
 
 export type StatusLabelProps = {

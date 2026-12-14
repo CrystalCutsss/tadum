@@ -1,5 +1,5 @@
 // Общие части графика платежей (D-102): сумма, дата и срок взноса, метка «Срок платежа прошёл», строка списка.
-import { RiArrowRightSLine, RiErrorWarningLine } from '@remixicon/react';
+import { RiArrowRightSLine, RiCalendarScheduleLine, RiErrorWarningLine } from '@remixicon/react';
 import { cn } from 'cn';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { daysUntil, type Installment } from '@/entities/repayment';
 import { formatDateLong, formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
 import { useNow } from '@/shared/lib';
-import { Icon, Ltr } from '@/shared/ui';
+import { track } from '@/shared/analytics';
+import { supportWhatsappUrl } from '@/shared/config';
+import { Button, Icon, Item, ItemActions, ItemMedia, Ltr } from '@/shared/ui';
 
 const MINUTE = 60_000;
 const NBSP = '\u00a0';
@@ -23,25 +25,6 @@ export function MoneyText({ value }: { value: string }) {
         </Fragment>
       ))}
     </>
-  );
-}
-
-/** Крупная сумма карточки платежа: валюта мелко сверху сбоку (EN до числа, AR после), число крупно (Кирилл 2026-11-30). */
-export function BigMoney({ value, className }: { value: string; className?: string }) {
-  return (
-    <span className={cn('flex items-start gap-1 tabular-nums', className)}>
-      {value.split(NBSP).map((part) =>
-        /\d/.test(part) ? (
-          <span key={part} className="text-3xl leading-none font-medium">
-            <Ltr>{part}</Ltr>
-          </span>
-        ) : (
-          <span key={part} className="mt-0.5 text-xs leading-none opacity-75">
-            {part}
-          </span>
-        ),
-      )}
-    </span>
   );
 }
 
@@ -67,52 +50,65 @@ export function useDueText() {
   };
 }
 
-/** Метка просроченного взноса: нейтрально-предупреждающий цвет и иконка, без красного (D-102); в деталях — крупнее (Кирилл 2026-12-03). */
-export function OverdueBadge({ className, size = 'default' }: { className?: string; size?: 'default' | 'lg' }) {
+/** Общая строка главной и полного списка платежей. */
+export function InstallmentRow({ item, onOpen, action }: { item: Installment; onOpen: () => void; action?: React.ReactNode }) {
   const { t } = useTranslation();
+  const { money, shortDate } = useMoneyAndDate();
   return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full bg-status-rejected-muted font-medium text-status-rejected',
-        size === 'lg' ? 'gap-2 px-3 py-1.5 text-sm' : 'gap-1.5 px-2.5 py-1 text-xs',
-        className,
-      )}
-    >
-      <Icon icon={RiErrorWarningLine} className={size === 'lg' ? 'size-5' : 'size-4'} />
-      {t('repayments.overdue')}
-    </span>
+    <Item asChild className="relative isolate flex-nowrap gap-2 rounded-none border-0 px-3 py-2 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-(--home-list-hover-radius) hover:before:bg-muted/50 has-focus-visible:before:bg-muted/50">
+      <li>
+        <ItemMedia
+          variant="icon"
+          className={cn(
+            'flex size-10 self-center rounded-lg',
+            item.status === 'overdue' ? 'bg-destructive/10 text-destructive' : 'bg-status-received-muted text-status-received',
+          )}
+        >
+          <Icon icon={item.status === 'overdue' ? RiErrorWarningLine : RiCalendarScheduleLine} />
+        </ItemMedia>
+        <Button
+          variant="ghost"
+          aria-haspopup="dialog"
+          onClick={onOpen}
+          className="h-auto min-h-11 min-w-0 flex-1 justify-between gap-1 whitespace-normal px-0 py-1 text-start after:absolute after:inset-0 hover:bg-transparent dark:hover:bg-transparent"
+        >
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-semibold text-foreground">
+              <MoneyText value={money(item)} />
+            </span>
+            <bdi className={cn('text-sm font-normal', item.status === 'overdue' ? 'text-destructive' : 'text-foreground')}>
+              {shortDate(item.due_date)}
+            </bdi>
+            {item.status === 'overdue' && <span className="sr-only">{t('home.payments.status.overdue')}</span>}
+          </span>
+          {!action && <Icon icon={RiArrowRightSLine} className="size-5 text-muted-foreground" />}
+        </Button>
+        {action && <ItemActions className="relative shrink-0">{action}</ItemActions>}
+      </li>
+    </Item>
   );
 }
 
-/** Строка взноса: дата и срок, поставщик, сумма; нажатие открывает детали. */
-export function InstallmentRow({ item, onOpen }: { item: Installment; onOpen: () => void }) {
+export function PaymentAction({ item, company, compact = false }: { item: Installment; company: string; compact?: boolean }) {
   const { t } = useTranslation();
-  const { money, date } = useMoneyAndDate();
-  const due = useDueText();
-  const overdue = item.status === 'overdue';
-  const paid = item.status === 'paid';
+  const { date } = useMoneyAndDate();
+  if (item.status === 'paid') return null;
+  const status = item.status;
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+    <Button
+      asChild
+      size={compact ? 'sm' : 'default'}
+      variant="default"
+      className={compact ? 'shrink-0' : 'min-h-11 w-full sm:w-auto sm:self-start'}
+    >
+      <a
+        href={supportWhatsappUrl(t('support.prefill.repayment_pay', { date: date(item.due_date), company }))}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => track('repayment_pay_clicked', { status })}
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-sm font-medium">
-            <bdi>{date(item.due_date)}</bdi>
-          </span>
-          <span className={cn('truncate text-xs', overdue ? 'text-status-rejected' : 'text-muted-foreground')}>
-            {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : overdue ? t('repayments.overdue') : due(item)}
-            {' · '}
-            <bdi>{item.supplier_name}</bdi>
-          </span>
-        </span>
-        <span className="text-sm font-medium tabular-nums">
-          <MoneyText value={money(item)} />
-        </span>
-        <Icon icon={RiArrowRightSLine} className="size-5 text-muted-foreground" />
-      </button>
-    </li>
+        {t('repayments.how_to_pay.cta')}
+      </a>
+    </Button>
   );
 }

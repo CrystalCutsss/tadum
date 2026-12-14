@@ -30,10 +30,12 @@ export const NAV: Readonly<Record<Family, readonly NavItem[]>> = {
 export interface NavOptions {
   /** Клиенту доступна главная (hasClientHome, D-098). */
   clientHome: boolean;
+  homeOnly?: boolean;
 }
 
 /** Пункты меню семьи: у клиента без активного лимита «Home» скрыт, первым остаётся «Application» (D-098). */
-export function navFor(family: Family, { clientHome }: NavOptions): readonly NavItem[] {
+export function navFor(family: Family, { clientHome, homeOnly }: NavOptions): readonly NavItem[] {
+  if (family === 'client' && homeOnly) return NAV.client.filter((n) => n.to === ROUTES.clientHome);
   if (family === 'client' && !clientHome) return NAV.client.filter((n) => n.to !== ROUTES.clientHome);
   return NAV[family];
 }

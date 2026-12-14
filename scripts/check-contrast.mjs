@@ -71,6 +71,8 @@ export const REQUIRED = [
     { fg: `--status-${s}`, bg: '--card', min: 4.5, what: 'статус на карточке' },
   ]),
   { fg: '--limit-fill', bg: '--limit-track', min: 3, what: 'заполнение лимита против дорожки (1.4.11)' },
+  { fg: '--status-completed', bg: '--card', min: 4.5, what: 'текст завершённой сделки на карточке' },
+  { fg: '--status-completed', on: ['--card'], bg: '--muted', bgOpacity: 0.5, min: 4.5, what: 'текст завершённой сделки при наведении на строку' },
   { fg: '--limit-track', bg: '--card', min: 1, what: 'дорожка видна на карточке (информативно)' },
   { fg: '--status-done', bg: '--secondary', min: 3, what: 'галочка шкалы на панели шагов (1.4.11)' },
   { fg: '--status-done', bg: '--background', min: 3, what: 'галочка шкалы на фоне страницы (1.4.11)' },

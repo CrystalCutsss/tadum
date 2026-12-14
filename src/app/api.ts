@@ -19,6 +19,8 @@ import {
   personaFromParam,
   type MockDomain,
 } from '@/shared/api';
+import { resolveHomePreview } from '@/shared/config';
+import { dismissInitialHomePreview, setHomePreviewCase } from '@/shared/lib';
 
 export const mockDomain: MockDomain = {
   deriveClientStatus,
@@ -48,8 +50,23 @@ export const landingUrl: string = import.meta.env.VITE_LANDING_URL ?? 'https://t
  * VITE_DEMO_PANEL не равен 0 (прод); литерал `get('persona')` — маркер `check:demo-excluded`.
  */
 async function applyPersonaFromUrl(): Promise<void> {
-  const persona = personaFromParam(new URL(window.location.href).searchParams.get('persona'));
-  if (!persona) return;
+  const search = new URL(window.location.href).searchParams;
+  const requested = search.get('persona');
+  const item = requested ?? demoPersona.homeItem();
+  if (!item) return;
+  const normalized = personaFromParam(item)!;
+  const selected = await resolveHomePreview(item, normalized, search.get('case'));
+  const persona = selected?.persona ?? normalized;
+  const selection = selected?.id ?? persona;
+  const mode = selected?.mode;
+  setHomePreviewCase(mode);
+  if (!requested) {
+    // После перехода внутри кабинета URL может уже не содержать параметры меню.
+    // Перезагрузка использует данные этой вкладки и оставляет закрытые панели закрытыми.
+    dismissInitialHomePreview();
+    return;
+  }
+  if (!selected) demoPersona.clearHomeItem();
   // Любой пункт меню витрины задаёт вариант входа: особые варианты — только у своих пунктов (A-071, A-074).
   const loginVariant = demoLoginVariant.fromItem(persona);
   demoLoginVariant.set(loginVariant ?? 'plain');
@@ -58,15 +75,25 @@ async function applyPersonaFromUrl(): Promise<void> {
     await (await getApi()).auth.logout();
     return;
   }
-  if (!(PERSONA_IDS as readonly string[]).includes(persona)) return;
-  setAnalyticsContext({ persona });
+  // Сценарии Home для превью используют обычные персоны и действия демо.
+  const basePersona = persona === 'client_purchase_pending' || persona === 'client_blocked'
+    ? 'client_active'
+    : persona === 'client_blocked_overdue' ? 'client_first_purchase' : persona;
+  if (!(PERSONA_IDS as readonly string[]).includes(basePersona)) return;
+  setAnalyticsContext({ persona: basePersona });
   const api = await getApi();
   // Та же персона уже выбрана — состояние не трогаем (перезагрузка ссылки не теряет загрузки). Но если сохранённое
   // состояние мока сброшено (новая версия схемы, 2026-11-11) и сессии нет — входим заново, иначе ссылка ведёт на /login.
   // Истёкшая сессия бросает ошибку — её оставляем: экран «Сессия истекла» (SC-10).
-  if (demoPersona.get() === persona && (await api.auth.getSession().catch(() => 'expired' as const)) !== null) return;
-  api.demo?.setPersona(persona);
-  demoPersona.set(persona);
+  if (!mode && demoPersona.get() === selection && (await api.auth.getSession().catch(() => 'expired' as const)) !== null) return;
+  api.demo?.setPersona(basePersona);
+  if (persona === 'client_purchase_pending') {
+    api.demo?.createDeal({ amount_minor: 300_000, currency: 'SAR' }, 'sup_ext_01');
+  } else if (persona === 'client_blocked' || persona === 'client_blocked_overdue') {
+    api.demo?.uwReject();
+  }
+  if (selected) demoPersona.setHomeItem(selection);
+  else demoPersona.set(selection);
 }
 
 /** Готово, когда персона из ?persona= применена: гарды маршрутов спрашивают сессию уже у неё. */

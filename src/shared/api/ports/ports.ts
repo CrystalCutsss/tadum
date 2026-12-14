@@ -14,6 +14,7 @@ import type {
   OfferContent,
   OnboardingChecklist,
   PortalKey,
+  PurchaseDocumentKind,
   RepaymentSchedule,
   Session,
   Supplier,
@@ -91,13 +92,19 @@ export interface LimitPort {
 /** Сделки клиента по всем заявкам компании (D-105): покупки на главной, по лимиту — через application_id. */
 export interface DealPort {
   list(): Promise<Deal[]>;
+  /** До 20 сделок от новых к старым; курсор — последняя полученная сделка. */
+  page(cursor: string | null): Promise<{ items: Deal[]; next_cursor: string | null }>;
+  get(id: string): Promise<Deal>;
+  create(quotation: UploadFile): Promise<Deal>;
+  uploadOrder(id: string, file: UploadFile): Promise<Deal>;
+  document(id: string, kind: PurchaseDocumentKind): Promise<Blob>;
 }
 
-/** График платежей клиента (D-102, 01-entities.md §2.9a). До оплаты первой сделки поставщику — пустой список. */
+/** Финальные графики по выставленным инвойсам клиента. Предварительные платежи в кабинет не поступают. */
 export interface RepaymentPort {
   /**
-   * D-102, D-104: все взносы по сделкам текущей заявки; статус взноса считает бэкенд. Реквизитов оплаты нет.
-   * До оплаты первой сделки поставщику — `installments: []`. Только клиент; поставщику — `Forbidden`.
+   * Все взносы по сделкам компании, включая оплаченные; статус взноса считает бэкенд. Реквизитов оплаты нет.
+   * До первого инвойса — `installments: []`. Только клиент; поставщику — `Forbidden`.
    */
   getSchedule(): Promise<RepaymentSchedule>;
 }

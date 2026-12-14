@@ -5,10 +5,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { matrix } from '../../../../.storybook/decorators';
-import { tr } from '../../../../.storybook/story-helpers';
+import { signedIn, tr } from '../../../../.storybook/story-helpers';
 import type { Installment, RepaymentSchedule } from '@/entities/repayment';
 import { setAnalyticsProviders, type CapturedEvent } from '@/shared/analytics';
-import { createI18n } from '@/shared/i18n';
+import { createI18n, formatDateLong, formatDateShort } from '@/shared/i18n';
 import { now, toDate } from '@/shared/lib';
 
 import { RepaymentsCard } from './repayments-card';
@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 const date = (days: number) => toDate(now() + 3 * 3_600_000 + days * DAY).toISOString().slice(0, 10);
 const item = (n: number, days: number, status: Installment['status']): Installment => ({
   id: `i${n}`,
-  deal_id: 'deal_1',
+  deal_id: 'deal_crp_1',
   reference: `DEAL-1-${n}`,
   supplier_name: 'Al Noor Trading',
   due_date: date(days),
@@ -40,20 +40,49 @@ function panels(canvasElement: HTMLElement) {
   });
 }
 
+async function expectInlineActions(list: HTMLElement) {
+  const rows = within(list).getAllByRole('listitem');
+  await expect(rows.length).toBeGreaterThan(1);
+  await expect(list.querySelector('[data-slot=separator]')).toBeNull();
+  for (const row of rows) {
+    const pay = within(row).queryByRole('link');
+    if (!pay) continue;
+    const detailsBox = within(row).getByRole('button').getBoundingClientRect();
+    const payBox = pay.getBoundingClientRect();
+    await expect(payBox.top).toBeLessThan(detailsBox.bottom);
+    await expect(payBox.bottom).toBeGreaterThan(detailsBox.top);
+  }
+}
+
 export const OverdueFirst: Story = {
-  name: 'Срок платежа прошёл — выделенная тёплая карточка: статус «Просрочен» и «Как оплатить», ещё два',
+  name: 'Срок платежа прошёл — первая строка с красной датой и кнопкой оплаты',
   ...matrix,
+  render: (args) => (
+    <div className="w-full max-w-72">
+      <RepaymentsCard {...args} />
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    for (const { c, t } of panels(canvasElement)) {
+    for (const { el, c, t } of panels(canvasElement)) {
       await expect(c.getByRole('heading', { name: t('home.payments.title') })).toBeVisible();
-      // О просрочке — только статус одним словом (A-085).
-      const badges = c.getAllByText(t('home.payments.status.overdue'));
-      await expect(badges[0]).toBeVisible();
+      await expectInlineActions(c.getByRole('list'));
+      const firstRow = within(c.getAllByRole('listitem')[0]!);
+      await expect(firstRow.getByRole('button')).toHaveAccessibleName(new RegExp(t('home.payments.status.overdue')));
+      const lang = el.lang === 'en' ? 'en' : 'ar';
+      const dateLabel = firstRow.getByText(formatDateShort(withOverdue.installments[1]!.due_date, lang));
+      const amountLabel = firstRow.getByText('10,000');
+      await expect(dateLabel).toHaveClass('text-destructive');
+      await expect(amountLabel.getBoundingClientRect().bottom).toBeLessThanOrEqual(dateLabel.getBoundingClientRect().top);
       // У просроченного — «Как оплатить», без «Написать нам» (Кирилл 2026-12-03).
-      await expect(c.getByRole('link', { name: t('repayments.how_to_pay.cta') }).getAttribute('href')).toContain(encodeURIComponent('DEAL-1-2'));
+      const pay = firstRow.getByRole('link', { name: t('repayments.how_to_pay.cta') });
+      const dueDate = formatDateLong(withOverdue.installments[1]!.due_date, lang);
+      await expect(decodeURIComponent(pay.getAttribute('href') ?? '')).toContain(dueDate);
+      await expect(pay.getAttribute('href')).not.toContain('DEAL-');
       await expect(c.queryByRole('link', { name: t('home.manager.cta') })).toBeNull();
       // Выделенный и ещё два — оплаченный на главной не показывается (D-105).
       await expect(c.getAllByRole('listitem')).toHaveLength(3);
+      await expect(firstRow.getByRole('button').querySelector('svg')).toBeNull();
+      await expect(c.getByRole('button', { name: t('purchases.view_all') })).toHaveAttribute('data-variant', 'secondary');
       // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30).
       await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
     }
@@ -61,7 +90,7 @@ export const OverdueFirst: Story = {
 };
 
 export const UpcomingOnly: Story = {
-  name: 'Только предстоящие — выделенная синяя карточка с «Как оплатить», у остальных статус «Предстоит»',
+  name: 'Только предстоящие — кнопка оплаты у ближайшего платежа',
   ...matrix,
   args: { schedule: onlyUpcoming },
   play: async ({ canvasElement }) => {
@@ -70,36 +99,76 @@ export const UpcomingOnly: Story = {
       await expect(c.getByRole('link', { name: t('repayments.how_to_pay.cta') })).toBeVisible();
       await expect(c.queryByText(t('repayments.due_in_days', { count: 12 }))).toBeNull();
       await expect(c.queryByText(t('home.payments.status.overdue'))).toBeNull();
-      await expect(c.getAllByText(t('home.payments.status.upcoming')).length).toBeGreaterThan(0);
+      await expect(c.queryByText(t('home.payments.status.upcoming'))).toBeNull();
+      await expect(c.getAllByRole('listitem')).toHaveLength(3);
     }
   },
 };
 
 export const Empty: Story = {
-  name: 'Взносов нет — график появится после оплаты поставщику',
+  name: 'Взносов нет — график появится после выставления инвойса',
   ...matrix,
   args: { schedule: empty },
   play: async ({ canvasElement }) => {
     for (const { c, t } of panels(canvasElement)) {
       await expect(c.getByRole('heading', { name: t('home.payments.empty_title') })).toBeVisible();
       await expect(c.getByText(t('home.payments.empty'))).toBeVisible();
-      // Заголовок блока «Платежи» в пустом состоянии скрыт (Кирилл 2026-12-02).
-      await expect(c.queryByRole('heading', { name: t('home.payments.title') })).toBeNull();
+      await expect(c.getByRole('heading', { name: t('home.payments.title'), level: 2 })).toBeVisible();
       await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
     }
+  },
+};
+
+export const HistoryRowActions: Story = {
+  name: 'Действия в строке платежа и доступность оплаты при фокусе',
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: tr('purchases.view_all') }));
+    const dialog = within(await within(document.body).findByRole('dialog'));
+    const overdue = within(dialog.getByRole('region', { name: tr('home.payments.status.overdue') }));
+    await expect(overdue.queryByRole('heading')).toBeNull();
+    const upcoming = within(dialog.getByRole('region', { name: tr('repayments.groups.upcoming') }));
+    await expectInlineActions(upcoming.getByRole('list'));
+    const first = within(upcoming.getAllByRole('listitem')[0]!);
+    const trigger = first.getByRole('button');
+    const pay = first.getByRole('link', { name: tr('repayments.how_to_pay.cta') });
+    await waitFor(() => expect(pay).toBeVisible());
+    await userEvent.hover(trigger);
+    trigger.focus();
+    await expect(pay).toBeVisible();
+    await userEvent.tab();
+    await expect(pay).toHaveFocus();
+  },
+};
+
+export const DirectPaidDetails: Story = {
+  name: 'Прямой вход в оплаченный платёж → назад в список',
+  args: { initialCase: 'paid' },
+  loaders: [async () => ({ api: await signedIn('client_repaying') })],
+  play: async () => {
+    const body = within(document.body);
+    const details = within(await body.findByRole('dialog', { name: tr('repayments.details.title') }));
+    await expect(details.queryByRole('link', { name: tr('repayments.how_to_pay.cta') })).toBeNull();
+    details.getByRole('button', { name: tr('common.back') }).focus();
+    await userEvent.keyboard('{Enter}');
+    const history = within(await body.findByRole('dialog', { name: tr('purchases.all_payments') }));
+    await expect(history.getByRole('heading', { name: tr('repayments.groups.paid') })).toBeVisible();
+    await userEvent.click(history.getByRole('button', { name: tr('common.close') }));
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
   },
 };
 
 export const HistoryAndDetails: Story = {
   name: 'Карточка взноса → детали с «Как оплатить» (точка входа, D-104)',
   loaders: [
-    () => {
+    async () => {
+      const api = await signedIn('client_repaying');
+      const deal = await api.deals.get(withOverdue.installments[1]!.deal_id);
       const events: CapturedEvent[] = [];
-      return { events, restore: setAnalyticsProviders([{ capture: (e) => events.push(e) }]) };
+      return { purchaseDate: deal.created_at, events, restore: setAnalyticsProviders([{ capture: (e) => events.push(e) }]) };
     },
   ],
   play: async ({ canvasElement, loaded }) => {
-    const { events, restore } = loaded as { events: CapturedEvent[]; restore: () => void };
+    const { events, restore, purchaseDate } = loaded as { purchaseDate: string; events: CapturedEvent[]; restore: () => void };
     const body = within(document.body);
     try {
       // Нажатие на карточку (первая — выделенный просроченный взнос) открывает детали.
@@ -113,14 +182,22 @@ export const HistoryAndDetails: Story = {
         { timeout: 5000 },
       );
       const d = within(dialog);
-      // «Как оплатить» — точка входа в WhatsApp с номером платежа (D-104), без реквизитов.
+      // «Как оплатить» — точка входа в WhatsApp с датой платежа и компанией (D-104).
       const pay = await d.findByRole('link', { name: tr('repayments.how_to_pay.cta') });
-      await expect(decodeURIComponent(pay.getAttribute('href') ?? '')).toContain('DEAL-1-2');
+      const lang = document.documentElement.lang === 'en' ? 'en' : 'ar';
+      await expect(decodeURIComponent(pay.getAttribute('href') ?? '')).toContain(formatDateLong(withOverdue.installments[1]!.due_date, lang));
+      await expect(pay.getAttribute('href')).not.toContain('DEAL-');
+      await expect(await d.findByText(formatDateShort(purchaseDate, lang))).toBeVisible();
       await expect(dialog).not.toHaveTextContent(/IBAN|SA\d{20}/);
       // Просроченный: без подсказки с «Написать нам», номера платежа в деталях нет (Кирилл 2026-12-03).
       await expect(d.queryByRole('link', { name: tr('home.manager.cta') })).toBeNull();
       await expect(d.queryByText(tr('repayments.details.reference'))).toBeNull();
-      await expect(d.getByText(tr('repayments.overdue'))).toBeVisible();
+      const notice = d.getByRole('alert');
+      await expect(notice).toContainElement(pay);
+      const overdueStatus = within(notice).getByText(tr('repayments.overdue'));
+      await expect(overdueStatus).toBeVisible();
+      await expect(getComputedStyle(overdueStatus).fontWeight).toBe('400');
+      await expect(d.queryByText(tr('repayments.overdue_days', { count: 5 }))).toBeNull();
       // Открыто с главной — без «Назад к истории».
       await expect(d.queryByRole('button', { name: tr('repayments.details.back') })).toBeNull();
       const names = events.map((e) => e.name);

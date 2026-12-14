@@ -9,9 +9,9 @@ import { LanguageSwitch } from '@/widgets/language-switch';
 import { SupportBar, SupportCard } from '@/widgets/support-bar';
 import { ThemeToggle } from '@/widgets/theme-switch';
 
-export function CabinetLayout({ family, children }: { family: Family; children: ReactNode }) {
+export function CabinetLayout({ family, children, homeOnly = false }: { family: Family; homeOnly?: boolean; children: ReactNode }) {
   return (
-    <CabinetShell family={family} languageSwitch={<LanguageSwitch />} themeToggle={<ThemeToggle />} support={<SupportCard />}>
+    <CabinetShell family={family} homeOnly={homeOnly} languageSwitch={<LanguageSwitch />} themeToggle={<ThemeToggle />} support={<SupportCard />}>
       {children}
     </CabinetShell>
   );

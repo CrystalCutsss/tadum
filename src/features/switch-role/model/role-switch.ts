@@ -29,7 +29,7 @@ const DEMO_CLIENT = 'client_active';
 export function demoPersonaFor(current: Family, next: Family): string {
   if (current === 'client') {
     const persona = demoPersona.get();
-    if (persona?.startsWith('client_')) storage.set(LAST_CLIENT_KEY, persona);
+    if (persona && /^(client_|purchase-|payment-)/.test(persona)) storage.set(LAST_CLIENT_KEY, persona);
   }
   return next === 'supplier' ? DEMO_SUPPLIER : (storage.get(LAST_CLIENT_KEY) ?? DEMO_CLIENT);
 }

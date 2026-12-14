@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DirectFileInput, DocumentCard, FileMenu, SourcePicker, documentFileError } from '@/entities/document';
 import type { Limit } from '@/entities/limit';
+import { usePurchaseMutation } from '@/entities/purchase';
 import { track, usedShareBucket } from '@/shared/analytics';
 import { MAX_FILE_SIZE_BYTES } from '@/shared/api';
 import { formatFileSize } from '@/shared/i18n';
@@ -33,6 +34,7 @@ export interface PurchaseRequestProps {
 export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen = false }: PurchaseRequestProps) {
   const { t } = useTranslation();
   const id = useId();
+  const create = usePurchaseMutation();
   const mobile = useIsMobile();
   const fileInput = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -88,12 +90,11 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
     if (!file) return card.current?.focus();
     setPending(true);
     try {
-      // Локальный сценарий прототипа: проверяем доступность файла, данные формы живут только до закрытия.
-      await file.arrayBuffer();
       if (!network.isOnline()) {
         toast.error(t('home.purchase.error'));
         return;
       }
+      await create.mutateAsync(file);
       close();
       toast.success(t('home.purchase.success'));
     } catch {

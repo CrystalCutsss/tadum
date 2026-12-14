@@ -105,6 +105,7 @@
     "title": "This application is closed"
   },
   "common": {
+    "back": "Back",
     "cached_at": "Shown as of {time}",
     "cancel": "Cancel",
     "clear": "Clear",
@@ -307,7 +308,7 @@
       "cta": "Message us"
     },
     "payments": {
-      "empty": "Your payments will appear once your purchase is confirmed",
+      "empty": "Your payments will appear once we issue a tax invoice.",
       "empty_title": "No payments yet",
       "status": {
         "overdue": "Overdue",
@@ -376,8 +377,8 @@
     "available": "Available",
     "cancelled": "Your trade limit is not active right now",
     "fully_used": "Your limit is fully used",
-    "fully_used_hint": "As payments are made, the available amount will grow again",
     "not_used_yet": "You haven't used your limit yet. Your full amount is available",
+    "temporarily_unavailable": "Temporarily unavailable",
     "updated_at": "Updated {time}",
     "used": "Used",
     "used_label": "Used {percent}",
@@ -459,6 +460,60 @@
       "generic": "Double-check this file"
     }
   },
+  "purchases": {
+    "active": "Active",
+    "all_paid_hint": "Select View all to see your payment history.",
+    "all_paid_title": "All payments complete",
+    "all_payments": "All payments",
+    "amount": "Amount",
+    "await_invoice": "Your payment schedule will appear here once we issue the tax invoice.",
+    "back": "Back to purchase",
+    "blocked": "We can no longer process purchases for your account",
+    "date": "Date created",
+    "details": "Purchase details",
+    "documents": "Purchase documents",
+    "file_error": "We couldn’t open this document. Try again.",
+    "inactive": "Inactive purchases",
+    "instruction_pay": "Check your payment schedule",
+    "instruction_pay_hint": "Once we issue the tax invoice, open your purchase to see payment dates and amounts.",
+    "instruction_po": "Review the Tadum quotation",
+    "instruction_po_hint": "Check the final price, then upload your signed and stamped purchase order.",
+    "instruction_quote": "Send the supplier quotation",
+    "instruction_quote_hint": "Select New purchase and attach your supplier’s quotation.",
+    "invoice": "Tax invoice",
+    "load_error": "We couldn’t load your purchases. Try again.",
+    "more": "Load more purchases",
+    "no_active": "No active purchases",
+    "number": "Purchase number",
+    "overdue_notice": "Pay overdue amounts before making a new purchase",
+    "payment_deal": "Purchase",
+    "payments_error": "We couldn’t load your payments. Try again.",
+    "po": "Purchase order",
+    "po_hint": "Sign and stamp the purchase order before uploading it.",
+    "schedule": "Payment schedule",
+    "stage": {
+      "cancelled": "Inactive",
+      "completed": "Completed",
+      "delivery": "Delivery in progress",
+      "preparing_delivery": "Preparing goods for dispatch",
+      "preparing_invoice": "Preparing tax invoice",
+      "quotation": "Reviewing quotation",
+      "waiting_po": "Awaiting your purchase order"
+    },
+    "status": "Status",
+    "supplier": "Supplier",
+    "supplier_quote": "Supplier quotation",
+    "support": "Support contacts",
+    "tadum_quote": "Tadum quotation",
+    "title": "Purchases",
+    "unknown": "Not available yet",
+    "upload_error": "We couldn’t upload the purchase order. Try again.",
+    "upload_po": "Upload order",
+    "upload_success": "Purchase order received",
+    "used": "Trade limit used for this purchase",
+    "view_all": "View all",
+    "view_file": "Open document"
+  },
   "referral": {
     "copied": "Copied",
     "copy": "Copy link",
@@ -500,7 +555,6 @@
     "due_today": "Due today",
     "empty": "Your payment schedule will appear once we pay your supplier for your purchase",
     "groups": {
-      "overdue": "Past payment date",
       "paid": "Paid",
       "upcoming": "Upcoming"
     },
@@ -674,7 +728,7 @@
       "purchase_request": "Hello, I'd like to make a purchase through Tadum for {company}. Supplier: {supplier}. Amount: {amount}.",
       "quotation": "Hello, I'd like to make a purchase through Tadum for {company}. Here is the quotation:",
       "repayment": "Hello, I have a question about payment {reference} for {company}.",
-      "repayment_pay": "Hello, I'd like to make payment {reference} for {company}.",
+      "repayment_pay": "Hello, how can I make the payment due on {date} for {company}?",
       "under_review": "Hello, I have a question about my Tadum application for {company}."
     },
     "whatsapp": "WhatsApp"

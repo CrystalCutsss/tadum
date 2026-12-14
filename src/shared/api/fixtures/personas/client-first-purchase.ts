@@ -16,6 +16,7 @@ export const clientFirstPurchase: PersonaFixture = (now) => {
     amount: sar(40_000),
     stage: 'payment_done' as const,
     outstanding: sar(30_000),
+    created_at: ago(now, { days: 70 }),
     paid_at: ago(now, { days: 65 }),
   };
   return {

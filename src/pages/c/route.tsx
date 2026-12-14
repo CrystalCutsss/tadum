@@ -1,6 +1,10 @@
 // Кабинет клиента /c/*: есть сессия и клиентская роль (01-cabinet-structure.md §1). Ошибка данных маршрута — карточка внутри оболочки (SC-10 §1.8).
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Navigate, Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 
+import { useQuery } from '@tanstack/react-query';
+import { repaymentScheduleQuery } from '@/entities/repayment';
+import { applicationQuery } from '@/entities/application';
+import { useStatusPolling } from '@/shared/api';
 import { decideCabinet, familyMemory, loadSessionState } from '@/entities/session';
 import { setAnalyticsContext } from '@/shared/analytics';
 
@@ -14,10 +18,26 @@ export const Route = createFileRoute('/c')({
     familyMemory.remember('client');
     setAnalyticsContext({ role: 'client' });
   },
-  component: () => (
+  component: ClientLayout,
+  errorComponent: () => <CabinetRouteError family="client" />,
+});
+
+function ClientLayout() {
+  const application = useStatusPolling(applicationQuery);
+  const path = useLocation({ select: (location) => location.pathname });
+  if (application.data?.account_blocked) {
+    if (!path.endsWith('/c/home')) return <Navigate to="/c/home" replace />;
+    return <BlockedClientLayout />;
+  }
+  return (
     <CabinetLayout family="client">
       <Outlet />
     </CabinetLayout>
-  ),
-  errorComponent: () => <CabinetRouteError family="client" />,
-});
+  );
+}
+
+function BlockedClientLayout() {
+  const schedule = useQuery(repaymentScheduleQuery);
+  if (!schedule.data?.installments.some((item) => item.status === 'overdue')) return <Outlet />;
+  return <CabinetLayout family="client" homeOnly><Outlet /></CabinetLayout>;
+}

@@ -15,6 +15,9 @@ describe('crumbsFor', () => {
 });
 
 describe('navFor (D-098)', () => {
+  it('заблокированный клиент с просрочкой — доступна только главная', () => {
+    expect(navFor('client', { clientHome: false, homeOnly: true }).map((n) => n.to)).toEqual(['/c/home']);
+  });
   it('клиент без активного лимита — только «Application»', () => {
     expect(navFor('client', { clientHome: false }).map((n) => n.to)).toEqual(['/c/documents']);
   });

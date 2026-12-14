@@ -2,10 +2,11 @@
 // Состояние — в памяти и в storage('mock:<persona>') со schemaVersion; при несовпадении — сброс к фикстуре.
 // Время — только clock.now(); задержки и канал OTP детерминированы от hash(persona_id).
 
-import { MOCK_LATENCY, MOCK_REVIEW_DELAY_MS, OTP, SESSION_TTL_MS } from '@/shared/config';
-import { now as clockNow, storage, toDate } from '@/shared/lib';
+import { MOCK_LATENCY, MOCK_REVIEW_DELAY_MS, OTP, SESSION_TTL_MS, STATUS_POLL_INTERVAL_MS } from '@/shared/config';
+import { getHomePreviewBlockState, getHomePreviewCase, now as clockNow, sessionStore, storage, toDate } from '@/shared/lib';
 
 import { CLIENT_BASE_KEYS, checklist, installmentsFor } from '../../fixtures/build';
+import { applyHomePreview } from '../../fixtures/home-preview';
 import { PERSONAS } from '../../fixtures/personas';
 import { PersonaGraphSchema } from '../../fixtures/schema';
 import { PERSONA_IDS, type PersonaGraph, type PersonaId } from '../../fixtures/types';
@@ -37,6 +38,8 @@ import {
   type Role,
   type Session,
 } from '../../ports/schemas';
+import { settlePurchases } from './purchase-lifecycle';
+import { purchaseDocument, readUpload, storeUpload } from './purchase-documents';
 import { loadOfferContent } from '../static/offer';
 import { normalize, referredClients } from './derive';
 import type { MockDocumentEvent, MockDomain } from './domain';
@@ -120,22 +123,26 @@ export function createMockApi(options: MockApiOptions): Api {
   const d = options.domain;
   const landingUrl = options.landingUrl;
   const latency = options.latency ?? true;
+  const previewCase = getHomePreviewCase();
+  // Просмотрщики Proto могут одновременно открыть разные графы одной персоны в соседних вкладках.
+  const stateStore = previewCase ? sessionStore : storage;
   let network: NetworkMode = 'ok';
   const challenges = new Map<string, Challenge>();
   const otpRequests = new Map<string, number[]>();
 
   // ---------- Хранилище ----------
 
-  const fixtureState = (id: PersonaId): PersonaState => ({
-    schemaVersion: MOCK_SCHEMA_VERSION,
-    seq: 0,
-    graph: normalize(PERSONAS[id](clockNow()), d, landingUrl),
-  });
+  function fixtureState(id: PersonaId): PersonaState {
+    const now = clockNow();
+    const graph = PERSONAS[id](now);
+    applyHomePreview(graph, previewCase, now);
+    return { schemaVersion: MOCK_SCHEMA_VERSION, seq: 0, graph: normalize(graph, d, landingUrl) };
+  }
 
-  const savePersona = (s: PersonaState) => storage.set(personaKey(s.graph.persona_id), JSON.stringify(s));
+  const savePersona = (s: PersonaState) => stateStore.set(personaKey(s.graph.persona_id), JSON.stringify(s));
 
   function loadPersona(id: PersonaId): PersonaState {
-    const raw = storage.get(personaKey(id));
+    const raw = stateStore.get(personaKey(id));
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as Partial<PersonaState>;
@@ -152,7 +159,7 @@ export function createMockApi(options: MockApiOptions): Api {
   }
 
   function loadActive(): ActiveState {
-    const raw = storage.get(ACTIVE_KEY);
+    const raw = stateStore.get(ACTIVE_KEY);
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as ActiveState;
@@ -164,7 +171,7 @@ export function createMockApi(options: MockApiOptions): Api {
     return { schemaVersion: MOCK_SCHEMA_VERSION, persona_id: null, session: null };
   }
 
-  const saveActive = (a: ActiveState) => storage.set(ACTIVE_KEY, JSON.stringify(a));
+  const saveActive = (a: ActiveState) => stateStore.set(ACTIVE_KEY, JSON.stringify(a));
 
   // ---------- Время: отложенные переходы ----------
 
@@ -190,7 +197,7 @@ export function createMockApi(options: MockApiOptions): Api {
   /** Задержка проверки — по часам, при каждом чтении. */
   function settle(g: PersonaGraph): boolean {
     const t = clockNow();
-    let changed = false;
+    let changed = settlePurchases(g, t);
     for (const set of g.document_sets) {
       // Автополноты нет (решение Кирилла 2026-11-11, A-061): комплект уходит на проверку только по кнопке Send.
       if (set.status === 'draft' && set.completion_grace_until) {
@@ -310,6 +317,25 @@ export function createMockApi(options: MockApiOptions): Api {
     return app;
   };
 
+  function clientDeals(g: PersonaGraph): Deal[] {
+    const apps = new Set(g.applications.map((app) => app.id));
+    return g.deals.filter((deal) => apps.has(deal.application_id)).map((deal) => {
+      // Совместимость с более ранними демонстрационными сделками, у которых нет клиентского этапа.
+      const stage = deal.purchase_stage ?? ({ quotation: 'quotation', approved: 'delivery', payment_done: 'completed', repaid: 'completed', cancelled: 'cancelled' } as const)[deal.stage];
+      const documents: NonNullable<Deal['documents']> = [{ kind: 'supplier_quote' }];
+      if (stage !== 'quotation' && stage !== 'cancelled') documents.push({ kind: 'tadum_quote' });
+      if (['preparing_delivery', 'delivery', 'preparing_invoice', 'completed'].includes(stage)) documents.push({ kind: 'po' });
+      if (stage === 'completed') documents.push({ kind: 'invoice' });
+      return { ...deal, purchase_stage: stage, documents: deal.documents ?? documents };
+    });
+  }
+
+  function clientDeal(g: PersonaGraph, id: string): Deal {
+    const deal = clientDeals(g).find((item) => item.id === id);
+    if (!deal) throw new NotFound('deal');
+    return deal;
+  }
+
   const currentLimit = (g: PersonaGraph): Limit | undefined => {
     const app = g.applications.at(-1);
     return app?.limit_id ? g.limits.find((l) => l.id === app.limit_id) : undefined;
@@ -361,7 +387,7 @@ export function createMockApi(options: MockApiOptions): Api {
 
   // ---------- Сеть ----------
 
-  async function io<T>(method: string, fn: () => T | Promise<T>): Promise<T> {
+  async function io<T>(method: string, fn: () => T | Promise<T>, block?: 'purchases' | 'payments'): Promise<T> {
     if (latency) {
       const persona = loadActive().persona_id ?? 'anonymous';
       const base = hashRange(`${persona}:${method}`, MOCK_LATENCY.min_ms, MOCK_LATENCY.max_ms);
@@ -369,6 +395,12 @@ export function createMockApi(options: MockApiOptions): Api {
     }
     if (network === 'offline') throw new NetworkError();
     if (network === 'error') throw new ServerError();
+    if (block) {
+      const state = getHomePreviewBlockState(block);
+      if (state === 'error') throw new ServerError();
+      // Загрузка должна оставаться видимой до выбора следующего сценария в просмотрщике.
+      if (state === 'loading') return new Promise<T>(() => {});
+    }
     return fn();
   }
 
@@ -619,19 +651,54 @@ export function createMockApi(options: MockApiOptions): Api {
         io('repayment.getSchedule', (): RepaymentSchedule => {
           const g = fresh(asClient().state);
           // Платежи общие для всех лимитов компании (D-105): взносы по сделкам всех её заявок.
-          const apps = new Set(g.applications.map((a) => a.id));
-          const deals = new Set(g.deals.filter((x) => apps.has(x.application_id)).map((x) => x.id));
+          const deals = new Set(clientDeals(g).filter((deal) => deal.purchase_stage === 'completed' && deal.documents?.some((doc) => doc.kind === 'invoice')).map((deal) => deal.id));
           const installments = (g.installments ?? []).filter((i) => deals.has(i.deal_id)).sort((a, b) => a.due_date.localeCompare(b.due_date));
           return { installments };
-        }),
+        }, 'payments'),
     },
     deals: {
-      list: () =>
-        io('deals.list', (): Deal[] => {
-          const g = fresh(asClient().state);
-          const apps = new Set(g.applications.map((a) => a.id));
-          return g.deals.filter((x) => apps.has(x.application_id));
-        }),
+      list: () => io('deals.list', () => clientDeals(fresh(asClient().state))),
+      page: (cursor) => io('deals.page', () => {
+        const deals = clientDeals(fresh(asClient().state)).sort((a, b) =>
+          (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id.localeCompare(a.id, 'en', { numeric: true }));
+        const start = cursor ? deals.findIndex((deal) => deal.id === cursor) + 1 : 0;
+        const items = deals.slice(start, start + 20);
+        return { items, next_cursor: start + items.length < deals.length ? items.at(-1)!.id : null };
+      }, 'purchases'),
+      get: (id) => io('deals.get', () => clientDeal(fresh(asClient().state), id)),
+      document: (id, kind) => io('deals.document', () => purchaseDocument(clientDeal(fresh(asClient().state), id), kind)),
+      create: (file) => io('deals.create', async () => {
+        const identity = asClient().session;
+        const encoded = await readUpload(file);
+        const { state, session } = asClient();
+        if (identity.phone !== session.phone || identity.issued_at !== session.issued_at) throw new Unauthorized();
+        return commit(state, (g) => {
+          const app = currentApp(g);
+          const limit = currentLimit(g);
+          if (app.account_blocked || limit?.status !== 'active' || !limit.available.amount_minor || g.installments?.some((i) => i.status === 'overdue')) throw new DomainError('not_allowed');
+          const zero = { currency: 'SAR' as const, amount_minor: 0 };
+          const deal: Deal = { id: nextId(state, 'deal'), application_id: app.id, created_at: iso(clockNow()),
+            supplier_id: '', amount: zero, outstanding: zero, stage: 'quotation', purchase_stage: 'quotation', next_update_at: iso(clockNow() + STATUS_POLL_INTERVAL_MS),
+            documents: [{ kind: 'supplier_quote', file_key: storeUpload(encoded) }] };
+          g.deals.push(deal);
+          return deal;
+        });
+      }),
+      uploadOrder: (id, file) => io('deals.uploadOrder', async () => {
+        const identity = asClient().session;
+        const encoded = await readUpload(file);
+        const { state, session } = asClient();
+        if (identity.phone !== session.phone || identity.issued_at !== session.issued_at) throw new Unauthorized();
+        return commit(state, (g) => {
+          const deal = clientDeal(g, id);
+          if (currentApp(g).account_blocked || deal.purchase_stage !== 'waiting_po') throw new DomainError('not_allowed');
+          deal.documents = [...(deal.documents ?? []), { kind: 'po', file_key: storeUpload(encoded) }];
+          deal.purchase_stage = 'preparing_delivery';
+          deal.next_update_at = iso(clockNow() + STATUS_POLL_INTERVAL_MS);
+          g.deals[g.deals.findIndex((item) => item.id === id)] = deal;
+          return deal;
+        });
+      }),
     },
     limit: {
       get: () =>
@@ -725,6 +792,7 @@ export function createMockApi(options: MockApiOptions): Api {
 
   function createApplicationIn(state: PersonaState, g: PersonaGraph): Application {
     const old = currentApp(g);
+    if (old.account_blocked) throw new DomainError('not_allowed');
     if (d.deriveClientStatus(old.odoo_stage) !== 'closed') throw new DomainError('application_not_closed');
     const t = iso(clockNow());
     const appId = nextId(state, 'app');
@@ -903,7 +971,7 @@ export function createMockApi(options: MockApiOptions): Api {
         // available никогда не уходит ниже 0 (01-statuses.md §10).
         if (amount.amount_minor > limit.available.amount_minor) throw new DomainError('limit_exceeded');
         const id = nextId(state, 'deal');
-        g.deals.push({ id, application_id: app.id, supplier_id: supplierId, supplier_name: DEMO_SUPPLIER_NAME, amount, stage: 'approved', outstanding: amount });
+        g.deals.push({ id, created_at: iso(clockNow()), application_id: app.id, supplier_id: supplierId, supplier_name: DEMO_SUPPLIER_NAME, amount, stage: 'approved', outstanding: amount });
         return id;
       }),
     payDeal: (dealId) =>
@@ -926,6 +994,7 @@ export function createMockApi(options: MockApiOptions): Api {
         touch(app);
         const limit = currentLimit(g);
         if (limit) {
+          if (limit.status === 'active') app.account_blocked = true;
           limit.status = 'rejected';
         } else {
           const zero = { amount_minor: 0, currency: 'SAR' as const };

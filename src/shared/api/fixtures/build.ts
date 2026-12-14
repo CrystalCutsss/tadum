@@ -1,6 +1,6 @@
 // Помощники для рукописных фикстур: даты от «сейчас», деньги в SAR, документы и файлы.
 
-import { toDate } from '@/shared/lib';
+import { purchaseReference, toDate } from '@/shared/lib';
 import type { Deal, Document, DocumentSet, DocumentStatus, FileAsset, Installment, Money, PortalKey, PrevalidationResult } from '../ports/schemas';
 
 const MINUTE = 60_000;
@@ -27,7 +27,7 @@ export const sar = (amount: number): Money => ({ amount_minor: amount * 100, cur
 export const ZERO: Money = sar(0);
 
 /** Дата `YYYY-MM-DD` по Эр-Рияду (UTC+3) для момента `ms`. */
-const riyadhDate = (ms: number): string => toDate(ms + 3 * HOUR).toISOString().slice(0, 10);
+export const riyadhDate = (ms: number): string => toDate(ms + 3 * HOUR).toISOString().slice(0, 10);
 
 /**
  * Взносы по сделке (D-102): `count` помесячных взносов (каждые 30 дней от оплаты поставщику), последний забирает
@@ -48,7 +48,7 @@ export function installmentsFor(
     return {
       id: `${deal.id}_i${i + 1}`,
       deal_id: deal.id,
-      reference: `${deal.id.toUpperCase().replace(/_/g, '-')}-${i + 1}`,
+      reference: `${purchaseReference(deal.id)}-${i + 1}`,
       supplier_name: supplierName,
       due_date: riyadhDate(due),
       amount: { amount_minor: amount, currency: 'SAR' as const },

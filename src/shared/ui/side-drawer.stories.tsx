@@ -16,12 +16,15 @@ type Story = StoryObj<typeof meta>;
 function Demo({ initialOpen = true }: { initialOpen?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(initialOpen);
+  const [detail, setDetail] = useState(initialOpen);
   return (
     <>
       <Button onClick={() => setOpen(true)}>
         <T k="nav.more" />
       </Button>
-      <SideDrawer open={open} onOpenChange={setOpen} title={t('nav.more')} description={t('support.cta.question')} closeLabel={t('common.close')}>
+      <SideDrawer open={open} onOpenChange={setOpen} title={detail ? t('nav.documents') : t('nav.more')}
+        description={t('support.cta.question')} closeLabel={t('common.close')}
+        {...(detail && { backAction: { label: t('repayments.details.back'), onClick: () => setDetail(false) } })}>
         {/* Содержимое выше окна — тело должно прокручиваться, а не растягивать панель. */}
         <div className="h-svh rounded-lg border bg-muted" />
       </SideDrawer>
@@ -51,6 +54,18 @@ async function checkPanel(en: boolean, panel: HTMLElement) {
   });
   const close = within(panel).getByRole('button', { name: en ? 'Close' : 'إغلاق' });
   await waitFor(() => expect(close).toBeVisible());
+  const heading = within(panel).getByRole('heading');
+  const centerY = (element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    return rect.y + rect.height / 2;
+  };
+  for (const button of within(panel).getAllByRole('button')) {
+    await expect(Math.abs(centerY(heading) - centerY(button))).toBeLessThan(1);
+  }
+  const surface = getComputedStyle(panel, '::before');
+  await expect(parseFloat(surface.top)).toBeGreaterThan(0);
+  await expect(parseFloat(surface.borderStartStartRadius)).toBeGreaterThan(0);
+  await waitFor(() => expect(within(panel).getByRole('heading')).toHaveFocus());
   // Ширина ≤ max-w-xl (36rem) на десктопе, высота — всё окно.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   await expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(36 * rem + 1);
@@ -66,7 +81,10 @@ const story = (locale: 'ar' | 'en', theme: 'light' | 'dark'): Story => ({
   render: () => <Demo />,
   play: async () => {
     // Открыта до загрузки vaul (первая история) — Sheet, иначе Drawer; проверки одинаковы для обоих.
-    await checkPanel(locale === 'en', await findPanel());
+    const panel = await findPanel();
+    await checkPanel(locale === 'en', panel);
+    await userEvent.click(within(panel).getAllByRole('button')[0]!);
+    await expect(within(panel).getAllByRole('button')).toHaveLength(1);
   },
 });
 
@@ -94,8 +112,10 @@ export const OpensAsDrawer: Story = {
     // Фокус: при открытии — внутри панели (не на кнопке под оверлеем), Tab не выходит из панели,
     // Escape закрывает и возвращает фокус на кнопку открытия.
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
-    await userEvent.tab();
-    await expect(panel.contains(document.activeElement)).toBe(true);
+    for (let step = 0; step < 3; step++) {
+      await userEvent.tab();
+      await expect(panel.contains(document.activeElement)).toBe(true);
+    }
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(document.querySelector('[data-slot="side-drawer-content"]')).toBeNull(), { timeout: 5000 });
     await waitFor(() => expect(document.activeElement).toBe(trigger));

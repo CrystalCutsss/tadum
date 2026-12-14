@@ -29,10 +29,11 @@ export interface LimitOverviewProps {
   /** Подпись над суммой — заявка лимита в слайдере (D-105). */
   caption?: ReactNode;
   /** Есть просроченный платёж — «Новой покупки» нет (Кирилл 2026-12-03). */
-  hasOverdue?: boolean;
+  purchaseUnavailable?: boolean;
+  purchaseInitiallyOpen?: boolean;
 }
 
-export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption, hasOverdue = false }: LimitOverviewProps) {
+export function LimitOverview({ limit, company, updatedAt, forceOffline = false, caption, purchaseUnavailable = false, purchaseInitiallyOpen = false }: LimitOverviewProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
@@ -41,6 +42,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
   const available = availableOf(limit);
   const cancelled = limit.status === 'cancelled';
   const fullyUsed = !cancelled && available.amount_minor === 0;
+  const locked = purchaseUnavailable || cancelled || fullyUsed;
   const money = (m: Limit['approved']) => formatMoney(m.amount_minor / 100, lang);
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
       <div className="flex flex-col items-center gap-2">
         {caption ? <p className="text-sm text-on-glass-muted">{caption}</p> : null}
         <h2 id={titleId} tabIndex={-1} className="font-heading text-base font-medium outline-none">
-          {t('limit.available')}
+          {t(locked ? 'limit.temporarily_unavailable' : 'limit.available')}
         </h2>
         <LimitAmount value={available} centered />
       </div>
@@ -80,16 +82,15 @@ export function LimitOverview({ limit, company, updatedAt, forceOffline = false,
             </dd>
           </div>
         </dl>
-        {fullyUsed ? <p className="text-sm text-on-glass-muted">{t('limit.fully_used_hint')}</p> : null}
       </div>
-      <LimitActions limit={limit} company={company} hasOverdue={hasOverdue} />
+      <LimitActions limit={limit} company={company} purchaseUnavailable={purchaseUnavailable} purchaseInitiallyOpen={purchaseInitiallyOpen} />
       {online ? null : <p className="text-xs text-on-glass-muted">{t('common.cached_at', { time: formatTime(updatedAt) })}</p>}
     </div>
   );
 }
 
 /** Действие под суммами карточки лимита. */
-function LimitActions({ limit, company, hasOverdue }: Pick<LimitOverviewProps, 'limit' | 'company' | 'hasOverdue'>) {
+function LimitActions({ limit, company, purchaseUnavailable, purchaseInitiallyOpen = false }: Pick<LimitOverviewProps, 'limit' | 'company' | 'purchaseUnavailable' | 'purchaseInitiallyOpen'>) {
   const { t } = useTranslation();
   const available = availableOf(limit);
   const cancelled = limit.status === 'cancelled';
@@ -100,16 +101,15 @@ function LimitActions({ limit, company, hasOverdue }: Pick<LimitOverviewProps, '
     action = (
       <Button asChild size="lg" variant="inverse" className="min-h-11">
         <a href={supportWhatsappUrl(t('support.prefill.limit_full', { company }))} target="_blank" rel="noopener noreferrer">
-          <Icon icon={RiWhatsappLine} data-icon="inline-start" />
           {t('home.manager.cta')}
         </a>
       </Button>
     );
-  } else if (hasOverdue) {
+  } else if (purchaseUnavailable) {
     // Просроченный платёж — новую покупку не предлагаем: сначала оплата (Кирилл 2026-12-03).
     return null;
   } else {
-    action = <PurchaseRequest limit={limit} triggerVariant="inverse" />;
+    action = <PurchaseRequest limit={limit} triggerVariant="inverse" defaultOpen={purchaseInitiallyOpen} />;
   }
 
   // На телефоне отступ от сумм до кнопки вдвое больше (Кирилл 2026-11-30): gap-8 группы + mt-8. Кнопка — по ширине

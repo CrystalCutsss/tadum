@@ -2,7 +2,7 @@
 // и инварианты мока из §10 (правки после submitted, available ≥ 0, состав нового комплекта, turnover).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storage } from '@/shared/lib';
+import { recoverHomePreviewBlock, setHomePreviewCase, storage } from '@/shared/lib';
 import { TEST_NOW, testApi } from '@/test-utils/mock-api';
 import { readProductDoc, section, tableWithHeader } from '@/test-utils/markdown';
 
@@ -616,4 +616,116 @@ describe('оффер и валидация ответов', () => {
     const broken = withValidation({ ...api, application: { ...api.application, getCurrent: () => Promise.resolve({ id: 1 } as never) } });
     await expect(broken.application.getCurrent()).rejects.toBeInstanceOf(ServerError);
   });
+});
+
+describe('Покупки на главной', () => {
+  it('квотация → PO → доставка с расходом лимита → инвойс с шестью взносами', async () => {
+    vi.useRealTimers();
+    const api = as('client_active');
+    const before = await api.limit.get();
+    const created = await api.deals.create(pdf('quotation.pdf', 'original quotation'));
+    expect(created.purchase_stage).toBe('quotation');
+    expect((await api.deals.page(null)).items[0]?.id).toBe(created.id);
+    expect(await (await api.deals.document(created.id, 'supplier_quote')).text()).toBe('original quotation');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const tick = () => advance(31_000);
+    tick();
+    expect((await api.deals.get(created.id)).purchase_stage).toBe('waiting_po');
+    const uploaded = await api.deals.uploadOrder(created.id, pdf('po.pdf', 'signed order'));
+    expect(uploaded.purchase_stage).toBe('preparing_delivery');
+    expect(await (await api.deals.document(created.id, 'po')).text()).toBe('signed order');
+    expect((await api.limit.get()).used).toEqual(before.used);
+    tick();
+    expect((await api.deals.get(created.id)).purchase_stage).toBe('delivery');
+    expect((await api.limit.get()).used).toEqual(uploaded.amount);
+    expect((await api.repayment.getSchedule()).installments).toHaveLength(0);
+    tick();
+    expect((await api.deals.get(created.id)).purchase_stage).toBe('preparing_invoice');
+    tick();
+    expect((await api.deals.get(created.id)).documents?.at(-1)?.kind).toBe('invoice');
+    const payments = (await api.repayment.getSchedule()).installments;
+    expect(payments).toHaveLength(6);
+    expect(payments.every((item) => item.deal_id === created.id)).toBe(true);
+    expect((await api.repayment.getSchedule()).installments).toEqual(payments);
+  });
+
+  it('21 покупка, страницы по 20 без повторов', async () => {
+    vi.useRealTimers();
+    const api = as('client_active');
+    for (let index = 0; index < 21; index++) await api.deals.create(pdf());
+    const first = await api.deals.page(null);
+    const second = await api.deals.page(first.next_cursor);
+    expect(first.items).toHaveLength(20);
+    expect(second.next_cursor).toBeNull();
+    expect(new Set([...first.items, ...second.items].map((item) => item.id)).size).toBe(21);
+  });
+});
+
+describe('Сценарии главной в Proto', () => {
+  afterEach(() => setHomePreviewCase(undefined));
+  function preview(mode: string) {
+    setHomePreviewCase(mode);
+    return as('client_on_schedule');
+  }
+
+  it('просмотр кейса, перезагрузка и выход оставляют исходный граф и сессию обычной персоны', async () => {
+    const ordinary = as('client_on_schedule');
+    const original = await ordinary.deals.page(null);
+    const session = await ordinary.auth.getSession();
+    preview('quotation');
+    const reloaded = testApi();
+    expect(await reloaded.auth.getSession()).toEqual(session);
+    expect((await reloaded.deals.page(null)).items).toHaveLength(1);
+    expect(await ordinary.deals.page(null)).toEqual(original);
+    await reloaded.auth.logout();
+    expect(await testApi().auth.getSession()).toBeNull();
+    expect(await ordinary.auth.getSession()).toEqual(session);
+  });
+
+  it('квотация без графика и отдельная страница длинной истории', async () => {
+    const quotation = preview('quotation');
+    expect((await quotation.deals.page(null)).items).toMatchObject([
+      { purchase_stage: 'quotation', amount: sar(0), supplier_name: 'Riyadh Packaging Co.' },
+    ]);
+    expect((await quotation.repayment.getSchedule()).installments).toHaveLength(0);
+    const many = preview('many');
+    const first = await many.deals.page(null);
+    expect(first.items).toHaveLength(20);
+    expect((await many.deals.page(first.next_cursor)).items).toHaveLength(7);
+  });
+
+  it.each(['preparing_delivery', 'delivery', 'preparing_invoice'])('этап %s согласован с документами и расходом лимита', async (stage) => {
+    const api = preview(stage);
+    const deal = await api.deals.get('deal_cos_po');
+    expect(deal.purchase_stage).toBe(stage);
+    expect(deal.documents?.map((doc) => doc.kind)).toEqual(['supplier_quote', 'tadum_quote', 'po']);
+    expect((await api.limit.get()).used).toEqual(sar(stage === 'preparing_delivery' ? 30_000 : 38_000));
+  });
+
+  it('исчерпанный лимит и погашенный график пересчитаны из сделок', async () => {
+    expect((await preview('limit_full').limit.get()).available).toEqual(sar(0));
+    const paid = preview('all_paid');
+    expect((await paid.limit.get()).used).toEqual(sar(0));
+    expect((await paid.repayment.getSchedule()).installments.map((i) => i.status)).toEqual(['paid', 'paid', 'paid']);
+  });
+
+  it('ошибки обоих блоков сохраняются при опросе и восстанавливаются независимо', async () => {
+    const api = preview('both_error');
+    await expect(api.deals.page(null)).rejects.toBeInstanceOf(ServerError);
+    await expect(api.repayment.getSchedule()).rejects.toBeInstanceOf(ServerError);
+    recoverHomePreviewBlock('purchases');
+    expect((await api.deals.page(null)).items).toHaveLength(3);
+    await expect(api.repayment.getSchedule()).rejects.toBeInstanceOf(ServerError);
+    recoverHomePreviewBlock('payments');
+    expect((await api.repayment.getSchedule()).installments).toHaveLength(3);
+  });
+});
+
+it('блокировка активного клиента сохраняет просрочку и закрывает новые покупки и заявки', async () => {
+  const api = as('client_first_purchase');
+  api.demo!.uwReject();
+  expect((await api.application.getCurrent()).account_blocked).toBe(true);
+  expect((await api.repayment.getSchedule()).installments.some((i) => i.status === 'overdue')).toBe(true);
+  await expect(api.application.createApplication()).rejects.toBeInstanceOf(DomainError);
+  await expect(api.deals.create(pdf())).rejects.toBeInstanceOf(DomainError);
 });

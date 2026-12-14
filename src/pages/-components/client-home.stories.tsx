@@ -2,10 +2,11 @@
 // первая покупка, покупок нет (client_active), загрузка и ошибка. Экран целиком — одна копия (язык и тема из глобалов);
 // блоки в матрице — в историях виджетов.
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { signedIn, tr } from '../../../.storybook/story-helpers';
-import { withRouter } from '../../../.storybook/decorators';
+import { withRouter, withTheme } from '../../../.storybook/decorators';
+import { supportWhatsappUrl } from '@/shared/config';
 import { storage } from '@/shared/lib';
 
 import { ClientHome } from './client-home';
@@ -13,7 +14,7 @@ import { ClientHome } from './client-home';
 const meta = {
   title: 'pages/ClientHome',
   component: ClientHome,
-  decorators: [withRouter('/c/home')],
+  decorators: [withRouter('/c/home'), withTheme],
   loaders: [
     async () => {
       storage.remove('status:last_seen');
@@ -50,14 +51,15 @@ export const TwoLimits: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     // Слайдер убран (A-084): одна карточка — лимит текущей (второй) заявки, доступно 55,000.
-    await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.available') })).toBeVisible());
+    await waitFor(() => expect(c.getByRole('heading', { name: tr('limit.temporarily_unavailable') })).toBeVisible());
     await expect(c.queryByRole('region', { name: tr('home.limit.slides') })).toBeNull();
     await expect(canvasElement).toHaveTextContent('55,000');
-    // Покупки текущего (второго) лимита: две сделки.
-    await expect(c.queryByRole('heading', { name: tr('home.purchases.title') })).toBeNull();
-    await expect(c.getByRole('heading', { name: tr('home.how_to_buy.title') })).toBeVisible();
+    // История включает сделки обеих заявок.
+    await expect(await c.findByRole('heading', { name: tr('purchases.title') })).toBeVisible();
+    await expect(c.queryByRole('heading', { name: tr('home.how_to_buy.title') })).toBeNull();
+    await expect(c.getAllByRole('row')).toHaveLength(4);
     // Платежи — общие: взнос первого лимита со сроком в прошлом выделен первым.
-    await waitFor(() => expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible());
+    await waitFor(() => expect(c.getByRole('button', { name: new RegExp(tr('home.payments.status.overdue')) })).toBeVisible());
   },
 };
 
@@ -68,7 +70,7 @@ export const FirstPurchase: Story = {
     const c = within(canvasElement);
     await waitFor(() => expect(canvasElement).toHaveTextContent('70,000'));
     await waitFor(() => expect(c.getByRole('heading', { name: tr('home.payments.title') })).toBeVisible());
-    await expect(c.getAllByText(tr('home.payments.status.overdue'))[0]).toBeVisible();
+    await expect(c.getByRole('button', { name: new RegExp(tr('home.payments.status.overdue')) })).toBeVisible();
   },
 };
 
@@ -112,5 +114,79 @@ export const Loading: Story = {
     } finally {
       (loaded as { restore: () => void }).restore();
     }
+  },
+};
+
+export const BlockedWithOverdue: Story = {
+  name: 'Заблокирован и есть просрочка — лимит, сделки и график на главной',
+  loaders: [async () => { const api = await signedIn('client_first_purchase'); api.demo!.uwReject(); }],
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('button', { name: new RegExp(tr('home.payments.status.overdue')) })).toBeVisible();
+    await expect(c.queryByText(tr('limit.available'))).toBeNull();
+    await expect(c.queryByText(tr('purchases.blocked'))).toBeNull();
+    await expect(c.getByRole('heading', { name: tr('limit.temporarily_unavailable') })).toBeVisible();
+    await expect(c.getByRole('table', { name: tr('purchases.title') })).toBeVisible();
+    await expect(c.queryByRole('button', { name: tr('home.purchase.cta') })).toBeNull();
+    await expect(c.getAllByRole('listitem')).toHaveLength(3);
+  },
+};
+
+export const Blocked: Story = {
+  name: 'Заблокирован без просрочки — контакты поддержки',
+  loaders: [async () => { const api = await signedIn('client_active'); api.demo!.uwReject(); }],
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('heading', { name: tr('purchases.blocked') })).toBeVisible();
+    await expect(c.getByRole('link', { name: tr('application.cancelled.contact') })).toHaveAttribute('href', supportWhatsappUrl());
+    await expect(c.queryByRole('button', { name: tr('home.purchase.cta') })).toBeNull();
+  },
+};
+
+export const PurchasesRetry: Story = {
+  name: 'Ошибка истории покупок: платежи доступны, повтор восстанавливает историю',
+  loaders: [async () => {
+    const api = await signedIn('client_repaying');
+    const page = api.deals.page.bind(api.deals);
+    api.deals.page = () => Promise.reject(new Error('unavailable'));
+    return { restore: () => { api.deals.page = page; } };
+  }],
+  play: async ({ canvasElement, loaded }) => {
+    const c = within(canvasElement);
+    const restore = (loaded as { restore: () => void }).restore;
+    try {
+      await expect(await c.findByText(tr('purchases.load_error'))).toBeVisible();
+      await expect(await c.findByRole('heading', { name: tr('home.payments.title') })).toBeVisible();
+      restore();
+      await userEvent.click(c.getByRole('button', { name: tr('common.retry') }));
+      await expect(await c.findByRole('heading', { name: tr('purchases.title') })).toBeVisible();
+    } finally { restore(); }
+  },
+};
+
+export const PaymentsRetry: Story = {
+  name: 'Ошибка платежей: история покупок доступна, новая покупка ждёт проверки долга',
+  loaders: [async () => {
+    const api = await signedIn('client_on_schedule');
+    const schedule = api.repayment.getSchedule.bind(api.repayment);
+    api.repayment.getSchedule = () => Promise.reject(new Error('unavailable'));
+    return { restore: () => { api.repayment.getSchedule = schedule; } };
+  }],
+  play: async ({ canvasElement, loaded }) => {
+    const c = within(canvasElement);
+    const restore = (loaded as { restore: () => void }).restore;
+    try {
+      await expect(await c.findByText(tr('purchases.payments_error'))).toBeVisible();
+      await expect(await c.findByRole('heading', { name: tr('purchases.title') })).toBeVisible();
+      await expect(c.queryByRole('button', { name: tr('home.purchase.cta') })).toBeNull();
+      restore();
+      await userEvent.click(c.getByRole('button', { name: tr('common.retry') }));
+      await expect(await c.findByText(tr('purchases.inactive'))).toBeVisible();
+      await waitFor(() => expect(c.getByRole('button', { name: tr('home.purchase.cta') })).toBeVisible());
+      await userEvent.click(c.getByRole('button', { name: tr('purchases.inactive') }));
+      const archive = within(await within(document.body).findByRole('dialog'));
+      await expect(archive.getByText(tr('purchases.stage.cancelled'), { exact: true })).toBeVisible();
+      await expect(archive.queryByRole('button', { name: tr('home.purchase.cta') })).toBeNull();
+    } finally { restore(); }
   },
 };

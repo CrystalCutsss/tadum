@@ -19,6 +19,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import homePreviewCases from '../src/shared/config/home-preview-cases.json' with { type: 'json' };
 
 export const SLUG = 'tadum';
 const VERSION_RE = /^v[1-9][0-9]{0,3}$/;
@@ -72,6 +73,7 @@ export const PERSONA_ITEMS = [
   { id: 'supplier-partner', title: 'Партнёр, реферальная ссылка', group: 'Поставщик' },
   { id: 'supplier-declined', title: 'Заявка отклонена', group: 'Поставщик' },
   { id: 'supplier-lost', title: 'Работа приостановлена', group: 'Поставщик' },
+  ...homePreviewCases.map(({ id, title, group }) => ({ id, title, group })),
 ];
 
 export const PROTOTYPE_META = {

@@ -88,6 +88,11 @@ const limit: LimitPort = {
 };
 
 const deals: DealPort = {
+  async page(_cursor) { return todo('deals', 'page'); },
+  async get(_id) { return todo('deals', 'get'); },
+  async create(_quotation) { return todo('deals', 'create'); },
+  async uploadOrder(_id, _file) { return todo('deals', 'uploadOrder'); },
+  async document(_id, _kind) { return todo('deals', 'document'); },
   async list() {
     return todo('deals', 'list');
   },
