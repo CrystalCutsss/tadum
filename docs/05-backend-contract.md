@@ -58,12 +58,17 @@
 | Метод | Сигнатура | Ответ описан в | Примечание |
 |---|---|---|---|
 | `list` | `list(): Promise<Deal[]>` | `01-entities.md` §2.9 | — |
+| `page` | `page(cursor: string \| null): Promise<{ items: Deal[]; next_cursor: string \| null }>` | `01-entities.md` §2.9 | До 20 сделок от новых к старым; курсор — последняя полученная сделка. |
+| `get` | `get(id: string): Promise<Deal>` | `01-entities.md` §2.9 | — |
+| `create` | `create(quotation: UploadFile): Promise<Deal>` | `01-entities.md` §2.9 | — |
+| `uploadOrder` | `uploadOrder(id: string, file: UploadFile): Promise<Deal>` | `01-entities.md` §2.9 | — |
+| `document` | `document(id: string, kind: PurchaseDocumentKind): Promise<Blob>` | — | — |
 
 ### `repayment` — `RepaymentPort`
 
 | Метод | Сигнатура | Ответ описан в | Примечание |
 |---|---|---|---|
-| `getSchedule` | `getSchedule(): Promise<RepaymentSchedule>` | `01-entities.md` §2.9a | D-102, D-104: все взносы по сделкам текущей заявки; статус взноса считает бэкенд. Реквизитов оплаты нет. До оплаты первой сделки поставщику — `installments: []`. Только клиент; поставщику — `Forbidden`. |
+| `getSchedule` | `getSchedule(): Promise<RepaymentSchedule>` | `01-entities.md` §2.9a | Все взносы по сделкам компании, включая оплаченные; статус взноса считает бэкенд. Реквизитов оплаты нет. До первого инвойса — `installments: []`. Только клиент; поставщику — `Forbidden`. |
 
 ### `supplier` — `SupplierPort`
 

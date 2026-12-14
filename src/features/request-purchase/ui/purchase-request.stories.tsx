@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { tr } from '../../../../.storybook/story-helpers';
+import { signedIn, tr } from '../../../../.storybook/story-helpers';
 import { Toaster } from '@/shared/ui';
 import { network } from '@/shared/lib';
 
@@ -49,6 +49,7 @@ export const Errors: Story = {
 };
 
 export const Retry: Story = {
+  loaders: [async () => { await signedIn('client_active'); }],
   decorators: [
     (Story) => (
       <>

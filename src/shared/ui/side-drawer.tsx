@@ -1,14 +1,14 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Direction } from "radix-ui"
-import { RiCloseLine } from "@remixicon/react"
+import { RiArrowLeftLine, RiCloseLine } from "@remixicon/react"
 
 import { Button } from "@/shared/ui/button"
 import { Icon } from "@/shared/ui/icon/icon"
 import { useDrawerModule } from "@/shared/ui/lazy-drawer"
+import { useDialogTitleFocus } from "@/shared/ui/use-dialog-title-focus"
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -21,6 +21,29 @@ import {
 // не загрузился — та же панель на Sheet (Radix Dialog) с той же стороны, окно всегда рабочее.
 // Открытая как Sheet панель не переключается на Drawer до закрытия — иначе содержимое смонтируется заново.
 
+type DrawerBackAction = { label: string; onClick: () => void }
+
+function DrawerHeadingRow({ children, backAction, closeLabel, onClose }: {
+  children: React.ReactNode
+  backAction?: DrawerBackAction
+  closeLabel: string
+  onClose: () => void
+}) {
+  return (
+    <div className="flex items-center gap-2 text-start">
+      {backAction && (
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={backAction.label} onClick={backAction.onClick}>
+          <Icon icon={RiArrowLeftLine} />
+        </Button>
+      )}
+      {children}
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={closeLabel} className="ms-auto" onClick={onClose}>
+        <Icon icon={RiCloseLine} />
+      </Button>
+    </div>
+  )
+}
+
 type SideDrawerProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -30,6 +53,7 @@ type SideDrawerProps = {
   description?: string
   /** Подпись кнопки закрытия для скринридера — строка из i18n. */
   closeLabel: string
+  backAction?: DrawerBackAction
   /** Тело панели: занимает высоту под шапкой и прокручивается. */
   children?: React.ReactNode
   /** Классы контента, например ширина: по умолчанию w-full, на ≥ sm max-w-xl. */
@@ -44,6 +68,7 @@ function SideDrawer({
   title,
   description,
   closeLabel,
+  backAction,
   children,
   className,
   dir,
@@ -60,43 +85,17 @@ function SideDrawer({
 
   const contentClass = cn("w-full sm:max-w-xl", className)
   const describedBy = description ? {} : { "aria-describedby": undefined }
-  // Возврат фокуса. Панель открывают внешней кнопкой, а не Dialog.Trigger: у модального Radix Dialog
-  // onCloseAutoFocus гасит возврат FocusScope и фокусирует пустой triggerRef — фокус падал на body.
-  // Запоминаем элемент с фокусом в момент открытия (до автофокуса) и возвращаем на него при закрытии.
-  const returnFocusRef = React.useRef<HTMLElement | null>(null)
-  const focusProps = {
-    onOpenAutoFocus: () => {
-      const active = document.activeElement
-      returnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null
-    },
-    onCloseAutoFocus: (event: Event) => {
-      const target = returnFocusRef.current
-      returnFocusRef.current = null
-      if (!target?.isConnected) return
-      event.preventDefault()
-      target.focus()
-    },
-  }
-  const close = (Close: typeof SheetClose, inDrawer: boolean) => (
-    <Close asChild>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={closeLabel}
-        className={cn("absolute", inDrawer ? "top-6 end-6" : "top-4 end-4")}
-      >
-        <Icon icon={RiCloseLine} />
-      </Button>
-    </Close>
+  const { titleProps, focusProps } = useDialogTitleFocus()
+  const heading = (Title: typeof SheetTitle) => (
+    <DrawerHeadingRow {...(backAction && { backAction })} closeLabel={closeLabel} onClose={() => onOpenChange(false)}>
+      <Title {...titleProps}>{title}</Title>
+    </DrawerHeadingRow>
   )
 
   if (drawer) {
-    const { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } =
+    const { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } =
       drawer
     return (
-      // autoFocus: vaul 1.1.x по умолчанию (autoFocus=false) гасит onOpenAutoFocus Radix Dialog — фокус
-      // оставался на кнопке под оверлеем, первый Tab уходил в страницу. С ним фокус входит в панель
-      // (первый фокусируемый элемент, иначе крестик), ловушка держится, при закрытии — возврат на кнопку.
       <Drawer open={open} onOpenChange={onOpenChange} direction={side} autoFocus>
         <DrawerContent
           data-slot="side-drawer-content"
@@ -107,14 +106,13 @@ function SideDrawer({
           {...focusProps}
           {...describedBy}
         >
-          <DrawerHeader className="pe-12">
-            <DrawerTitle>{title}</DrawerTitle>
+          <DrawerHeader>
+            {heading(DrawerTitle)}
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
           <div data-slot="side-drawer-body" className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
             {children}
           </div>
-          {close(DrawerClose, true)}
         </DrawerContent>
       </Drawer>
     )
@@ -128,21 +126,20 @@ function SideDrawer({
         dir={direction}
         showCloseButton={false}
         customWidth
-        className={contentClass}
+        className={cn("border-0! bg-transparent p-4 shadow-none before:absolute before:inset-2 before:-z-10 before:rounded-xl before:border before:border-border before:bg-popover", contentClass)}
         {...focusProps}
         {...describedBy}
       >
-        <SheetHeader className="pe-12">
-          <SheetTitle>{title}</SheetTitle>
+        <SheetHeader className="gap-0.5 p-4 md:gap-1.5">
+          {heading(SheetTitle)}
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
-        <div data-slot="side-drawer-body" className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div data-slot="side-drawer-body" className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           {children}
         </div>
-        {close(SheetClose, false)}
       </SheetContent>
     </Sheet>
   )
 }
 
-export { SideDrawer, type SideDrawerProps }
+export { DrawerHeadingRow, SideDrawer, type DrawerBackAction, type SideDrawerProps }

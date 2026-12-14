@@ -31,6 +31,7 @@ const WIDE_PATHS: ReadonlySet<string> = new Set(['/c/home']);
 
 export interface CabinetShellProps {
   family: Family;
+  homeOnly?: boolean;
   children: ReactNode;
   languageSwitch: ReactNode;
   /** Кнопка темы в шапке, после разделителя. */
@@ -42,7 +43,7 @@ export interface CabinetShellProps {
 /** Номер для показа: +966 5X XXX XXXX. */
 const displayPhone = (phone: string) => `+966 ${formatNationalInput(nationalDigits(phone))}`;
 
-export function CabinetShell({ family, children, languageSwitch, themeToggle, support }: CabinetShellProps) {
+export function CabinetShell({ family, children, languageSwitch, themeToggle, support, homeOnly = false }: CabinetShellProps) {
   const { i18n } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const wide = WIDE_PATHS.has(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
@@ -80,8 +81,9 @@ export function CabinetShell({ family, children, languageSwitch, themeToggle, su
     >
       <AppSidebar
         family={family}
+        homeOnly={homeOnly}
         support={support}
-        account={<NavAccount family={family} name={contextName} nameLoading={nameLoading} phone={phone} dual={dual} hint={{ pending: hintPending, dismiss: () => setHintPending(false) }} />}
+        account={homeOnly ? null : <NavAccount family={family} name={contextName} nameLoading={nameLoading} phone={phone} dual={dual} hint={{ pending: hintPending, dismiss: () => setHintPending(false) }} />}
       />
       <SidebarInset className="min-w-0 text-foreground md:overflow-y-auto">
         <AppHeader crumbs={crumbsFor(family, pathname)} languageSwitch={languageSwitch} themeToggle={themeToggle} />

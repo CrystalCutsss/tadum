@@ -16,6 +16,7 @@ export const clientOnSchedule: PersonaFixture = (now) => {
     amount: sar(30_000),
     stage: 'payment_done' as const,
     outstanding: sar(30_000),
+    created_at: ago(now, { days: 24 }),
     paid_at: ago(now, { days: 20 }),
   };
   return {
@@ -60,7 +61,13 @@ export const clientOnSchedule: PersonaFixture = (now) => {
         activated_at: ago(now, { days: 80 }),
       },
     ],
-    deals: [deal],
+    deals: [
+      deal,
+      { id: 'deal_cos_po', application_id: deal.application_id, supplier_id: deal.supplier_id, supplier_name: deal.supplier_name,
+        amount: sar(8_000), outstanding: sar(0), stage: 'quotation', purchase_stage: 'waiting_po', created_at: ago(now, { days: 1 }) },
+      { id: 'deal_cos_cancelled', application_id: deal.application_id, supplier_id: deal.supplier_id, supplier_name: deal.supplier_name,
+        amount: sar(4_000), outstanding: sar(0), stage: 'cancelled', purchase_stage: 'cancelled', created_at: ago(now, { days: 7 }) },
+    ],
     installments: installmentsFor(deal, deal.supplier_name, now, { count: 3, paid: 0 }),
     supplier: null,
     referrals: [],

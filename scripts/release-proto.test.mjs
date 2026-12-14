@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LOGIN_ITEMS, personaFromParam } from '../src/shared/api/demo-persona';
 import { PERSONA_IDS } from '../src/shared/api/fixtures/types';
+import homePreviewCases from '../src/shared/config/home-preview-cases.json';
 
 import { PERSONA_ITEMS, PROTOTYPE_META, PROTO_INSTALL_ARGS, frozenManifest, pendingVersion, releaseVersions, touchedOutsideTadum, injectProtoTags, parseReleaseNotes, versionMeta, versionPackage } from './release-proto.mjs';
 
@@ -51,14 +52,16 @@ describe('parseReleaseNotes', () => {
 });
 
 describe('метаданные Proto', () => {
-  it('ось «Сценарии и роли» в рамках Proto: вкладки ролей ≤ 20 пунктов, id через дефис, все — персоны мока; первый — обычный вход', () => {
+  it('меню Proto содержит две роли и две вкладки состояний с уникальными идентификаторами', () => {
     // Схема Proto (ADR-0029): у каждого пункта вкладка, не больше 4 вкладок по 20 пунктов (с 2026-12-01, PR CrystalCutsss/proto#69).
     const groups = Map.groupBy(PERSONA_ITEMS, (i) => i.group);
-    expect([...groups.keys()]).toEqual(['Клиент', 'Поставщик']);
+    expect([...groups.keys()]).toEqual(['Клиент', 'Поставщик', 'Сделки', 'Платежи']);
+    expect(new Set(PERSONA_ITEMS.map(({ id }) => id)).size).toBe(PERSONA_ITEMS.length);
     for (const items of groups.values()) expect(items.length).toBeLessThanOrEqual(20);
     expect(PERSONA_ITEMS[0].id).toBe('login');
     for (const { id, title, group } of PERSONA_ITEMS) {
       expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(id.length).toBeLessThanOrEqual(40);
       expect(title.length).toBeLessThanOrEqual(40);
       expect(group.length).toBeLessThanOrEqual(20);
     }
@@ -66,9 +69,12 @@ describe('метаданные Proto', () => {
     // остальные — персоны мока. Вход идёт первым в своей вкладке.
     const isLogin = (id) => id.startsWith('login');
     for (const { id } of PERSONA_ITEMS.filter((i) => isLogin(i.id))) expect(Object.values(LOGIN_ITEMS)).toContain(personaFromParam(id));
-    for (const { id } of PERSONA_ITEMS.filter((i) => !isLogin(i.id))) expect(PERSONA_IDS).toContain(personaFromParam(id));
+    const roles = [...groups.get('Клиент'), ...groups.get('Поставщик')];
+    for (const { id } of roles.filter((i) => !isLogin(i.id))) expect(PERSONA_IDS).toContain(personaFromParam(id));
+    const cases = [...groups.get('Сделки'), ...groups.get('Платежи')];
+    expect(cases).toEqual(homePreviewCases.map(({ id, title, group }) => ({ id, title, group })));
     for (const { id } of groups.get('Поставщик').slice(1)) expect(id.startsWith('supplier-')).toBe(true);
-    expect(PERSONA_ITEMS.map((i) => i.id)).toEqual([
+    expect(roles.map((i) => i.id)).toEqual([
       'login',
       'login-business-name',
       'login-new-client',

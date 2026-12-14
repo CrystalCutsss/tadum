@@ -28,12 +28,13 @@ import { navFor } from '../model/nav';
 
 export interface AppSidebarProps {
   family: Family;
+  homeOnly?: boolean;
   /** Блок помощи (SupportCard) — над аккаунтом. */
   support?: ReactNode;
   account: ReactNode;
 }
 
-export function AppSidebar({ family, support, account }: AppSidebarProps) {
+export function AppSidebar({ family, support, account, homeOnly = false }: AppSidebarProps) {
   const { t } = useTranslation();
   const { setOpenMobile } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -43,7 +44,7 @@ export function AppSidebar({ family, support, account }: AppSidebarProps) {
   // «Home» — по лимитам компании; лимит текущей заявки опрашивает «Заявка» (D-035) — пункт появляется без перезагрузки.
   const limits = useQuery({ ...limitsQuery, enabled: family === 'client' });
   const limit = useQuery({ ...limitQuery, enabled: family === 'client' });
-  const items = navFor(family, { clientHome: homeLimits(limits.data).length > 0 || hasClientHome(limit.data) });
+  const items = navFor(family, { homeOnly, clientHome: homeLimits(limits.data).length > 0 || hasClientHome(limit.data) });
 
   return (
     <Sidebar variant="inset" mobileTitle={t('nav.mobile_title')} mobileDescription={t('nav.mobile_description')}>

@@ -23,6 +23,7 @@
     --color-status-rejected-foreground: var(--status-rejected-foreground);
     --color-status-rejected-muted: var(--status-rejected-muted);
     --color-status-approved: var(--status-approved);
+    --color-status-completed: var(--status-completed);
     --color-status-approved-foreground: var(--status-approved-foreground);
     --color-status-approved-muted: var(--status-approved-muted);
     --color-status-done: var(--status-done);
@@ -162,6 +163,26 @@
   animation: pulse-ring calc(var(--motion-pulse) + var(--motion-pulse-rest)) var(--ease-pulse) infinite;
   @media (prefers-reduced-motion: reduce) {
     display: none;
+  }
+}
+
+/* В списках кабинета радиус подсветки концентричен внутренней кромке Card.
+   На телефоне сохраняем боковое выравнивание полей сделок и платежей. */
+@utility home-list-geometry {
+  --home-list-inset: --spacing(2);
+  --home-list-hover-radius: calc(var(--radius-2xl) - var(--surface-border-width) - var(--home-list-inset));
+
+  @variant md {
+    --home-list-inset: --spacing(3);
+  }
+  @variant xl {
+    --home-list-inset: --spacing(1);
+    @variant @5xl/home {
+      --home-list-inset: --spacing(2);
+    }
+    @variant @7xl/home {
+      --home-list-inset: --spacing(3);
+    }
   }
 }
 

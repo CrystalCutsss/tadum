@@ -1,11 +1,18 @@
 // Текущая персона демо-режима (витрина): чтобы ?persona= не сбрасывал состояние при каждой перезагрузке.
-import { storage } from '@/shared/lib';
+import { sessionStore, storage } from '@/shared/lib';
 
 const KEY = 'demo:persona';
+const HOME_ITEM = 'demo:home_item';
 
 export const demoPersona = {
-  get: (): string | null => storage.get(KEY),
-  set: (id: string): void => storage.set(KEY, id),
+  get: (): string | null => sessionStore.get(HOME_ITEM) ?? storage.get(KEY),
+  set: (id: string): void => {
+    sessionStore.remove(HOME_ITEM);
+    storage.set(KEY, id);
+  },
+  homeItem: (): string | null => sessionStore.get(HOME_ITEM),
+  setHomeItem: (id: string): void => sessionStore.set(HOME_ITEM, id),
+  clearHomeItem: (): void => sessionStore.remove(HOME_ITEM),
 };
 
 /**

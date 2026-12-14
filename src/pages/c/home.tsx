@@ -17,7 +17,7 @@ export const Route = createFileRoute('/c/home')({
     void queryClient.prefetchQuery(repaymentScheduleQuery);
     // Главная — если хотя бы один лимит компании активен (D-105). Ошибка лимитов — не редирект: экран покажет «Повторить».
     const limits = await queryClient.ensureQueryData(limitsQuery).catch(() => undefined);
-    if (limits !== undefined && homeLimits(limits).length === 0) {
+    if (limits !== undefined && homeLimits(limits).length === 0 && !(await queryClient.ensureQueryData(applicationQuery)).account_blocked) {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- redirect() TanStack Router бросается по контракту
       throw redirect({ to: ROUTES.clientDocuments, replace: true });
     }

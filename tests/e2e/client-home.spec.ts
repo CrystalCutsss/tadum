@@ -24,13 +24,15 @@ test('@smoke client_active → / → /c/home: лимит по центру, од
   // Вместо «Покупок» — инструкция «Как оформить покупку»: три шага (A-086).
   const howTo = main.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') }).locator('xpath=ancestor::section[1]');
   await expect(howTo.getByRole('listitem')).toHaveCount(3);
-  await expect(howTo.locator('xpath=following-sibling::*[1]')).toHaveAttribute('id', 'repayments');
+  const paymentBlock = page.locator('#repayments');
+  const [purchaseBox, paymentBox] = await Promise.all([howTo.boundingBox(), paymentBlock.boundingBox()]);
+  if (!(await page.evaluate(() => matchMedia('(min-width: 80rem)').matches))) expect(paymentBox!.y).toBeLessThan(purchaseBox!.y);
   // Кнопки в инструкции нет (Кирилл 2026-11-30).
   await expect(howTo.getByRole('link')).toHaveCount(0);
-  // Платежей нет — пустое состояние: свой заголовок вместо заголовка блока (Кирилл 2026-12-02).
+  // Заголовок раздела и собственный заголовок пустого состояния.
   await expect(main.getByRole('heading', { name: tr('en', 'home.payments.empty_title') })).toBeVisible();
   await expect(main.getByText(tr('en', 'home.payments.empty'))).toBeVisible();
-  await expect(main.getByRole('heading', { name: tr('en', 'home.payments.title'), exact: true })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: tr('en', 'home.payments.title'), exact: true })).toBeVisible();
   await expect(main.getByRole('link', { name: tr('en', 'home.docs_link') })).toHaveCount(0);
   await openSidebar(page, 'en');
   const items = page.getByRole('navigation', { name: tr('en', 'nav.main') }).getByRole('link');
@@ -64,6 +66,7 @@ test('@smoke форма покупки: валидация квотации, п�
   await submit.click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(tr('en', 'home.purchase.success'))).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('en', 'purchases.title') })).toBeVisible();
   await trigger.click();
   await expect(dialog.getByText('quote.pdf')).toHaveCount(0);
 });
@@ -101,16 +104,23 @@ test('квотация: скачивание, замена и удаление �
 
 test('@smoke D-105, A-084: два лимита — показан лимит текущей заявки, платежи общие, инструкция покупки', async ({ page }) => {
   await asPersona(page, 'client_repaying');
-  await expect(limitHeading(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('en', 'limit.temporarily_unavailable') })).toBeVisible();
+  const limitCard = page.locator('[data-slot="glass-backdrop"]');
+  const overdueNotice = limitCard.getByRole('status').filter({ hasText: tr('en', 'purchases.overdue_notice') });
+  await expect(overdueNotice).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    const [noticeBox, limitBox] = await Promise.all([overdueNotice.boundingBox(), limitCard.boundingBox()]);
+    expect(noticeBox!.width).toBeLessThan(limitBox!.width / 2);
+  }
   // Слайдер убран (Кирилл 2026-11-30): одна карточка — лимит последней заявки (100,000, использовано 45,000).
   await expect(page.getByRole('region', { name: tr('en', 'home.limit.slides') })).toHaveCount(0);
   const main = page.getByRole('main');
   await expect(main).toContainText('55,000');
   // Есть просроченный платёж — «Новой покупки» нет (Кирилл 2026-12-03).
   await expect(main.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('en', 'purchases.title') })).toBeVisible();
   const payments = page.locator('#repayments');
-  await expect(payments.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
+  await expect(payments.getByRole('button', { name: new RegExp(tr('en', 'home.payments.status.overdue')) }).first()).toBeVisible();
   await expect(payments.getByRole('listitem')).toHaveCount(3);
 });
 
@@ -121,19 +131,192 @@ test('лимит, отменённый до активации (client_limit_can
   await expect(homeNav(page)).toHaveCount(0);
 });
 
+test('наведение на оплату подсвечивает всю строку так же, как в таблице сделок', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Наведение проверяется для указателя мыши');
+  await asPersona(page, 'client_repaying');
+  const table = page.getByRole('table', { name: tr('en', 'purchases.title') });
+  const header = table.getByRole('row').first();
+  const row = table.getByRole('row').last();
+  const firstCell = row.getByRole('cell').first();
+  const background = (el: Element) => getComputedStyle(el).backgroundColor;
+  await header.hover();
+  await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await row.hover();
+  await expect.poll(() => firstCell.evaluate(background)).not.toBe('rgba(0, 0, 0, 0)');
+  await firstCell.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)).then(() => undefined));
+  const hoverColor = await firstCell.evaluate(background);
+  const payment = page.locator('#repayments').getByRole('listitem').first();
+  await payment.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') }).hover();
+  await expect.poll(() => payment.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(hoverColor);
+  const hoverRadius = await payment.evaluate((el) => getComputedStyle(el, '::before').borderStartStartRadius);
+  await expect(firstCell).toHaveCSS('border-start-start-radius', hoverRadius);
+  await expect(row.getByRole('cell').last()).toHaveCSS('border-end-end-radius', hoverRadius);
+  const insets = await row.evaluate((el) => {
+    const frame = el.closest('[data-slot="card"]')!.getBoundingClientRect();
+    const highlight = el.getBoundingClientRect();
+    return [highlight.left - frame.left, frame.right - highlight.right, frame.bottom - highlight.bottom];
+  });
+  expect(Math.max(...insets) - Math.min(...insets)).toBeLessThan(1);
+});
+
 test('@smoke D-102/D-104: платежи — срок прошёл выделен; карточка открывает детали с «Как оплатить»', async ({ page }) => {
   await asPersona(page, 'client_first_purchase');
   const block = page.locator('#repayments');
   await expect(block.getByRole('heading', { name: tr('en', 'home.payments.title') })).toBeVisible();
   // Просроченный взнос — выделенная карточка с меткой и «Как оплатить» (Кирилл 2026-12-03); всего три, без оплаченного.
-  await expect(block.getByText(tr('en', 'home.payments.status.overdue')).first()).toBeVisible();
-  await expect(block.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') })).toHaveAttribute('href', /wa\.me/);
+  await expect(block.getByRole('button', { name: new RegExp(tr('en', 'home.payments.status.overdue')) }).first()).toBeVisible();
+  await expect(block.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') })).toHaveCount(2);
+  await expect(block.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') }).first()).toHaveAttribute('href', /wa\.me/);
   await expect(block.getByRole('link', { name: tr('en', 'home.manager.cta') })).toHaveCount(0);
   await expect(block.getByRole('listitem')).toHaveCount(3);
   // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30); детали открываются нажатием на карточку взноса.
   await expect(block.getByRole('button', { name: tr('en', 'repayments.history') })).toHaveCount(0);
   await block.getByRole('button', { name: /10,000/ }).first().click();
   const details = page.getByRole('dialog', { name: tr('en', 'repayments.details.title') });
-  // «Как оплатить» — только точка входа в WhatsApp с номером платежа (D-104).
-  await expect(details.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') })).toHaveAttribute('href', /wa\.me\/.*DEAL-CFP-1-2/);
+  const alert = details.getByRole('alert');
+  const pay = alert.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') });
+  await expect(alert).toHaveCSS('border-color', await alert.evaluate((el) => getComputedStyle(el).color));
+  const [icon, action] = await Promise.all([alert.locator('svg').boundingBox(), pay.boundingBox()]);
+  expect(Math.abs(icon!.x - action!.x)).toBeLessThan(1);
+  const message = new URL((await pay.getAttribute('href'))!).searchParams.get('text');
+  expect(message).toBe(tr('en', 'support.prefill.repayment_pay', { date: '30 October 2026', company: 'Marjan Cosmetics' }));
+});
+
+test('Purchase Order сохраняется, документы открываются в новой вкладке', async ({ page }) => {
+  await asPersona(page, 'client_on_schedule');
+  const upload = page.getByRole('button', { name: tr('en', 'purchases.upload_po') });
+  await expect(upload).toBeVisible();
+  await expect(page.getByText(tr('en', 'purchases.stage.waiting_po'), { exact: true })).toHaveCount(0);
+  const row = page.getByRole('row').filter({ hasText: 'DEAL-COS-PO' });
+  const date = row.getByRole('button', { name: /DEAL-COS-PO/ });
+  await date.click();
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByRole('button', { name: tr('en', 'purchases.upload_po') })).toHaveCount(0);
+  const quote = panel.getByRole('link', { name: tr('en', 'purchases.tadum_quote'), exact: true });
+  await expect(quote).toHaveAttribute('target', '_blank');
+  const pdf = await quote.evaluate(async (el: HTMLAnchorElement) => (await fetch(el.href)).text());
+  expect(pdf).toContain('2026-11-03');
+  expect(pdf).not.toContain('deal_cos_po');
+  const opened = page.context().waitForEvent('page');
+  await quote.click();
+  const documentTab = await opened;
+  await documentTab.close();
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: tr('en', 'common.close') }).click();
+  const chooseOrder = async (name: string, mimeType: string, content: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await upload.click();
+    await (await chooser).setFiles({ name, mimeType, buffer: Buffer.from(content) });
+  };
+  await chooseOrder('order.txt', 'text/plain', 'unsupported');
+  await expect(row.getByRole('alert')).toBeVisible();
+  await expect(panel).toBeHidden();
+  await chooseOrder('order.pdf', 'application/pdf', '%PDF-1.4 signed order');
+  await expect(row.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
+  await date.click();
+  await expect(panel.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
+  const order = panel.getByRole('link', { name: tr('en', 'purchases.po'), exact: true });
+  await expect(order).toHaveAttribute('target', '_blank');
+  const url = await order.getAttribute('href');
+  expect(await page.evaluate(async (href) => (await fetch(href!)).text(), url)).toBe('%PDF-1.4 signed order');
+});
+
+test('первое и повторное открытие списка платежей сохраняют скругления и фокус на заголовке', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Боковая панель используется на десктопе');
+  await asPersona(page, 'client_repaying');
+  const trigger = page.getByRole('button', { name: tr('en', 'purchases.view_all') });
+  const panel = page.getByRole('dialog');
+  let firstRadius: string | undefined;
+  for (const input of ['pointer', 'keyboard']) {
+    if (input === 'pointer') await trigger.click();
+    else await trigger.press('Enter');
+    await expect(panel.getByRole('heading', { name: tr('en', 'purchases.all_payments') })).toBeFocused();
+    const radius = await panel.evaluate((el) => getComputedStyle(el, '::before').borderTopLeftRadius);
+    expect(parseFloat(radius)).toBeGreaterThan(0);
+    if (firstRadius) expect(radius).toBe(firstRadius);
+    firstRadius = radius;
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+});
+
+test('Все платежи → детали взноса → сделка с инвойсом и полным графиком', async ({ page, isMobile }) => {
+  await asPersona(page, 'client_repaying');
+  const purchaseDate = await page.getByRole('row').filter({ hasText: '60,000' }).getByRole('button').locator('bdi').first().innerText();
+  await page.getByRole('button', { name: tr('en', 'purchases.view_all') }).click();
+  const panel = page.getByRole('dialog');
+  if (isMobile) {
+    await expect.poll(() => panel.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const surface = getComputedStyle(element, '::before');
+      return rect.width === window.innerWidth && rect.height === window.innerHeight
+        && Math.abs(rect.x) < 1 && Math.abs(rect.y) < 1
+        && [surface.top, surface.bottom, surface.left, surface.right].every((inset) => parseFloat(inset) === 0);
+    })).toBe(true);
+  }
+  const initialPanel = await panel.elementHandle();
+  await panel.getByRole('listitem').first().getByRole('button').click();
+  await expect(panel.getByText(tr('en', 'repayments.overdue'), { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: purchaseDate, exact: true }).click();
+  await expect(panel.getByRole('heading', { name: tr('en', 'purchases.details') })).toBeVisible();
+  const heading = panel.getByRole('heading', { name: tr('en', 'purchases.details') });
+  const positions = await Promise.all([
+    heading,
+    panel.getByRole('button', { name: tr('en', 'common.back') }),
+    panel.getByRole('button', { name: tr('en', 'common.close') }),
+  ].map((control) => control.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.y + rect.height / 2;
+  })));
+  expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
+  await expect(panel.getByRole('link', { name: tr('en', 'purchases.invoice') })).toBeVisible();
+  await expect(panel.getByText(purchaseDate, { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText(/DEAL-CRP/i);
+  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  // Длина даты и статуса меняется, но суммы графика выровнены в одной колонке.
+  const amounts = panel.getByRole('listitem').getByText('SAR 20,000', { exact: true });
+  await expect(amounts).toHaveCount(3);
+  const starts = await amounts.evaluateAll((elements) => elements.map((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().x;
+  }));
+  expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
+  expect(await initialPanel.evaluate((element) => element.isConnected)).toBe(true);
+  await panel.getByRole('button', { name: tr('en', 'common.back') }).click();
+  await expect(panel.getByRole('heading', { name: tr('en', 'repayments.details.title') })).toBeVisible();
+  await panel.getByRole('button', { name: tr('en', 'common.back') }).click();
+  await expect(panel.getByRole('listitem')).toHaveCount(6);
+});
+
+test('архив и подробности архивной сделки используют одну панель', async ({ page, isMobile }) => {
+  await asPersona(page, 'client_on_schedule');
+  await page.getByRole('button', { name: tr('en', 'purchases.inactive') }).click();
+  const panel = page.getByRole('dialog');
+  const archive = await panel.elementHandle();
+  await expect(panel.getByRole('button', { name: tr('en', 'home.purchase.cta') })).toHaveCount(0);
+  await expect(panel.getByText(tr('en', 'purchases.stage.cancelled'), { exact: true })).toBeVisible();
+  if (isMobile) {
+    const lastCard = panel.getByRole('row').last();
+    const paymentsFrame = page.locator('#repayments [data-slot="card"]');
+    const radius = await paymentsFrame.evaluate((el) => getComputedStyle(el).borderRadius);
+    await expect(lastCard).toHaveCSS('border-radius', radius);
+    await expect(lastCard).toHaveCSS('border-bottom-width', '1px');
+    const numberCell = panel.getByRole('cell').filter({ hasText: tr('en', 'purchases.number') });
+    await expect(numberCell).toContainText('DEAL-COS-CANCELLED');
+    await expect(panel.getByRole('heading', { level: 3 }).getByText('28 Oct', { exact: true })).toBeVisible();
+  }
+  await panel.getByRole('button', { name: /28 Oct.*DEAL-COS-CANCELLED/ }).click();
+  await expect(panel.getByRole('heading', { name: tr('en', 'purchases.details') })).toBeVisible();
+  expect(await archive.evaluate((element) => element.isConnected)).toBe(true);
+  await panel.getByRole('button', { name: tr('en', 'common.back') }).click();
+  await expect(panel.getByRole('heading', { name: tr('en', 'purchases.inactive') })).toBeVisible();
+});
+
+test('превью сделки без графика — список сделок и пустой блок платежей', async ({ page }) => {
+  await asPersona(page, 'client_purchase_pending');
+  await expect(page.getByRole('heading', { name: tr('en', 'purchases.title') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('en', 'home.payments.empty_title') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('en', 'home.how_to_buy.title') })).toHaveCount(0);
 });

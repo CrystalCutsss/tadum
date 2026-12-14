@@ -95,6 +95,7 @@
   --status-rejected-muted: oklch(0.962 0.03 60);
 
   --status-approved: oklch(0.47 0.12 155);
+  --status-completed: oklch(0.52 0.135 153);
   --status-approved-foreground: oklch(0.985 0.015 155);
   --status-approved-muted: oklch(0.962 0.035 155);
 
@@ -363,6 +364,7 @@
   --status-rejected-muted: oklch(0.3 0.06 50);
 
   --status-approved: oklch(0.8 0.13 155);
+  --status-completed: oklch(0.82 0.15 153);
   --status-approved-foreground: oklch(0.148 0.004 228.8);
   --status-approved-muted: oklch(0.29 0.05 155);
 

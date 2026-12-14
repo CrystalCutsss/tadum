@@ -38,7 +38,11 @@ export const RESPONSE_SCHEMAS: { [K in keyof Ports]: Schemas<Ports[K]> } = {
     download: DownloadLinkSchema,
   },
   limit: { get: LimitSchema, list: z.array(LimitSchema), getChecklist: OnboardingChecklistSchema },
-  deals: { list: z.array(DealSchema) },
+  deals: {
+    list: z.array(DealSchema), get: DealSchema, create: DealSchema, uploadOrder: DealSchema,
+    page: z.object({ items: z.array(DealSchema), next_cursor: z.string().nullable() }),
+    document: z.instanceof(Blob),
+  },
   repayment: { getSchedule: RepaymentScheduleSchema },
   supplier: { get: SupplierSchema, getCounters: SupplierCountersSchema, setCrNumber: SupplierSchema, setProfile: SupplierSchema },
   referredClients: { list: ReferredClientsPageSchema },

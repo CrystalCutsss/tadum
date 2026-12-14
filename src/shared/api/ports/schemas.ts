@@ -100,6 +100,7 @@ export const ApplicationSchema = z.object({
   client_status: ClientStatusSchema,
   permission_state: PermissionStateSchema,
   next_step: NextStepSchema,
+  account_blocked: z.boolean().optional(),
   current_document_set_id: z.string(),
   limit_id: z.string().optional(),
   created_at: DateTimeSchema,
@@ -220,12 +221,21 @@ export const LimitSchema = z.object({
 
 export const DealStageSchema = z.enum(['quotation', 'approved', 'payment_done', 'repaid', 'cancelled']);
 
+export const PurchaseStageSchema = z.enum(['quotation', 'waiting_po', 'preparing_delivery', 'delivery', 'preparing_invoice', 'completed', 'cancelled']);
+export const PurchaseDocumentKindSchema = z.enum(['supplier_quote', 'tadum_quote', 'po', 'invoice']);
+export type PurchaseStage = z.infer<typeof PurchaseStageSchema>;
+export type PurchaseDocumentKind = z.infer<typeof PurchaseDocumentKindSchema>;
+
 export const DealSchema = z.object({
   id: z.string(),
   application_id: z.string(),
   supplier_id: z.string(),
   amount: MoneySchema,
   stage: DealStageSchema,
+  created_at: DateTimeSchema.optional(),
+  purchase_stage: PurchaseStageSchema.optional(),
+  next_update_at: DateTimeSchema.optional(),
+  documents: z.array(z.object({ kind: PurchaseDocumentKindSchema, file_key: z.string().optional() })).optional(),
   outstanding: MoneySchema,
   paid_at: DateTimeSchema.optional(),
   /** Название поставщика — для карточки покупки на главной (D-105). */

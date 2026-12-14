@@ -51,12 +51,14 @@ function scoped(kind: StorageKind): ScopedStorage {
   return {
     get(key) {
       const full = PREFIX + key;
+      const cached = memory[kind].get(full);
+      if (cached !== undefined) return cached;
       const store = backend(kind);
-      if (!store) return memory[kind].get(full) ?? null;
+      if (!store) return null;
       try {
         return store.getItem(full);
       } catch {
-        return memory[kind].get(full) ?? null;
+        return null;
       }
     },
     set(key, value) {
@@ -65,6 +67,7 @@ function scoped(kind: StorageKind): ScopedStorage {
       try {
         if (store) {
           store.setItem(full, value);
+          memory[kind].delete(full);
           return;
         }
       } catch {

@@ -25,6 +25,7 @@ export const clientRepaying: PersonaFixture = (now) => {
   const recent = ago(now, { days: 40 });
   const first = {
     id: 'deal_crp_1',
+    created_at: ago(now, { days: 100 }),
     application_id: 'app_crp_1',
     supplier_id: 'sup_ext_01',
     supplier_name: 'Al Noor Trading',
@@ -35,6 +36,7 @@ export const clientRepaying: PersonaFixture = (now) => {
   };
   const second = {
     id: 'deal_crp_2',
+    created_at: ago(now, { days: 15 }),
     application_id: 'app_crp_2',
     supplier_id: 'sup_ext_02',
     supplier_name: 'Riyadh Packaging Co.',
@@ -45,6 +47,7 @@ export const clientRepaying: PersonaFixture = (now) => {
   };
   const third = {
     id: 'deal_crp_3',
+    created_at: ago(now, { days: 3 }),
     application_id: 'app_crp_2',
     supplier_id: 'sup_ext_01',
     supplier_name: 'Al Noor Trading',

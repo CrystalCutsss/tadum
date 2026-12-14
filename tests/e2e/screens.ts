@@ -62,12 +62,16 @@ export const SCREENS: readonly Screen[] = [
   },
   // /c/home — главная активного клиента (D-098, TD-002); клиент без активного лимита попадает в «Заявку».
   persona('client.home', 'client_active', '/', heading('limit.available')),
-  // Два лимита (D-105): слайдер, «Покупки» текущего лимита, «Платежи» общие; детали взноса в панели (D-102, D-104).
+  persona('client.home.purchase_pending', 'client_purchase_pending', '/c/home', heading('purchases.title')),
+  persona('client.home.purchase_action', 'client_on_schedule', '/c/home', heading('purchases.title')),
+  // Два лимита: покупки и платежи по обеим заявкам, просроченный взнос первым.
   persona('client.home.repayments', 'client_repaying', '/', heading('home.payments.title')),
   persona('client.home.repayment_details', 'client_first_purchase', '/c/home', async (page, lang) => {
     await page.locator('#repayments').getByRole('listitem').first().getByRole('button').first().click();
     const panel = page.getByRole('dialog', { name: tr(lang, 'repayments.details.title') });
     await expect(panel.getByRole('link', { name: tr(lang, 'repayments.how_to_pay.cta') })).toBeVisible();
+    const purchaseField = panel.getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..');
+    await expect(purchaseField.getByRole('button')).toBeVisible();
     await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   }),
   persona('client.home.purchase', 'client_active', '/c/home', async (page, lang) => {

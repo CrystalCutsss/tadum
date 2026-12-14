@@ -1,20 +1,20 @@
-import * as React from "react"
+import { useCallback, useSyncExternalStore } from 'react';
 
-// Хук shadcn CLI (алиас hooks), адаптирован Tadum: useSyncExternalStore вместо setState в эффекте
-// (react-hooks/set-state-in-effect) — значение верно уже на первом рендере, без мигания десктопного вида.
-// Порог совпадает с брейкпоинтом md Tailwind (48rem).
-const MOBILE_BREAKPOINT = 768
-const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`
+const serverSnapshot = () => false;
 
-function subscribe(onChange: () => void) {
-  const mql = window.matchMedia(QUERY)
-  mql.addEventListener("change", onChange)
-  return () => mql.removeEventListener("change", onChange)
+export function useMediaQuery(query: string) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, serverSnapshot);
 }
 
-const getSnapshot = () => window.matchMedia(QUERY).matches
-const getServerSnapshot = () => false
-
+/** Совпадает с брейкпоинтом md Tailwind. */
 export function useIsMobile() {
-  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return useMediaQuery('(max-width: 767px)');
 }
