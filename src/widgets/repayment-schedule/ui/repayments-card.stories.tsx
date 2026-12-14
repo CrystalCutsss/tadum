@@ -192,10 +192,10 @@ export const HistoryAndDetails: Story = {
       // Просроченный: без подсказки с «Написать нам», номера платежа в деталях нет (Кирилл 2026-12-03).
       await expect(d.queryByRole('link', { name: tr('home.manager.cta') })).toBeNull();
       await expect(d.queryByText(tr('repayments.details.reference'))).toBeNull();
-      const notice = d.getByRole('alert');
-      await expect(notice).toContainElement(pay);
-      const overdueStatus = within(notice).getByText(tr('repayments.overdue'));
+      const overdueStatus = d.getByText(tr('repayments.overdue'));
       await expect(overdueStatus).toBeVisible();
+      await expect(overdueStatus.querySelector('[data-slot="pulse-dot"][data-tone="destructive"]')).toBeVisible();
+      await expect(overdueStatus.previousElementSibling).toHaveTextContent('10,000');
       await expect(getComputedStyle(overdueStatus).fontWeight).toBe('400');
       await expect(d.queryByText(tr('repayments.overdue_days', { count: 5 }))).toBeNull();
       // Открыто с главной — без «Назад к истории».

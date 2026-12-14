@@ -14,13 +14,23 @@ test('Proto: смена этапа сделки в одной вкладке и 
   await expect(panel.getByRole('heading', { name: tr('en', 'purchases.inactive') })).toBeVisible();
 });
 
+test('после погашения всех платежей видны инструкция покупки и история платежей', async ({ page }) => {
+  await asPersona(page, 'payment-all-paid');
+  const instructions = page.getByRole('region', { name: tr('en', 'home.how_to_buy.title') });
+  await expect(instructions.getByRole('listitem')).toHaveCount(3);
+  const payments = page.getByRole('region', { name: tr('en', 'home.payments.title'), exact: true });
+  await expect(payments.getByRole('heading', { name: tr('en', 'purchases.all_paid_title') })).toBeVisible();
+  await payments.getByRole('button', { name: tr('en', 'purchases.view_all') }).click();
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
+});
+
 test('Proto: прямая ссылка на сделку из платежа сохраняет путь назад в RTL', async ({ page }) => {
   await asPersona(page, 'payment-linked-purchase', 'ar');
   const panel = page.getByRole('dialog');
   await expect(panel.getByRole('heading', { name: tr('ar', 'purchases.schedule') })).toBeVisible();
   const back = panel.getByRole('button', { name: tr('ar', 'common.back') });
   await back.click();
-  await expect(panel.getByRole('alert')).toContainText(tr('ar', 'repayments.overdue'));
+  await expect(panel.getByText(tr('ar', 'repayments.overdue'), { exact: true })).toBeVisible();
   await back.click();
   await expect(panel.getByRole('heading', { name: tr('ar', 'purchases.all_payments') })).toBeVisible();
 });

@@ -12,17 +12,14 @@ import type { Limit } from '@/entities/limit';
 import { track } from '@/shared/analytics';
 import { supportWhatsappUrl } from '@/shared/config';
 import { formatMoney, isLanguage } from '@/shared/i18n';
-import { Button, Icon, Ltr, MetalCard } from '@/shared/ui';
+import { Button, GlassBackdrop, Icon, Ltr } from '@/shared/ui';
 
 
 const NBSP = '\u00a0';
 
-/**
- * Поверхность карточки лимита — «металлическая» карточка с глубиной и бликом за указателем (MetalCard, Кирилл 2026-11-11);
- * общая для этапов и «Лимит одобрен». Мелкий текст на ней — только primary-foreground без прозрачности (AA под бликом).
- */
+/** Общая поверхность этапов заявки с градиентом и скруглением лимита на главной. */
 export function LimitSurface({ className, ...props }: ComponentProps<'section'>) {
-  return <MetalCard as="section" className={cn('flex flex-col gap-6 p-6 md:p-7', className)} {...props} />;
+  return <GlassBackdrop as="section" className={cn('flex flex-col gap-6 rounded-4xl p-6 md:p-7', className)} {...props} />;
 }
 
 
@@ -112,8 +109,8 @@ export function LimitCard({ limit, action, className, style }: LimitCardProps & 
  */
 function LimitHint({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p className={cn('flex items-center gap-3 text-sm text-primary-foreground', className)}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15">
+    <p className={cn('flex items-center gap-3 text-sm text-on-glass', className)}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-on-glass/15">
         <Icon icon={RiInformationLine} />
       </span>
       <span>{children}</span>

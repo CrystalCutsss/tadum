@@ -1,5 +1,5 @@
 import type { ParseKeys } from 'i18next';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Card } from '@/shared/ui';
@@ -10,14 +10,15 @@ const STEPS: readonly { title: ParseKeys; hint: ParseKeys }[] = [
   { title: 'purchases.instruction_pay', hint: 'purchases.instruction_pay_hint' },
 ];
 
-export function HowToBuyBlock() {
+export function HowToBuyBlock({ action }: { action?: ReactNode }) {
   const { t } = useTranslation();
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-3">
-      <h2 id={titleId} className="flex min-h-8 items-center font-heading text-xl font-semibold">
-        {t('home.how_to_buy.title')}
-      </h2>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <h2 id={titleId} className="font-heading text-xl font-semibold">{t('home.how_to_buy.title')}</h2>
+        {action}
+      </div>
       <Card className="min-w-0 gap-3 border border-border p-5 pb-4 ring-0 sm:p-7 sm:pb-5">
         <ol className="flex flex-1 flex-col sm:min-h-64">
           {STEPS.map((s, i) => (

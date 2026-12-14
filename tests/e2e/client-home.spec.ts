@@ -145,8 +145,11 @@ test('наведение на оплату подсвечивает всю ст�
   await expect.poll(() => firstCell.evaluate(background)).not.toBe('rgba(0, 0, 0, 0)');
   await firstCell.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)).then(() => undefined));
   const hoverColor = await firstCell.evaluate(background);
+  const iconSelector = '[data-slot="item-media"]';
+  const purchaseIconColor = await firstCell.locator(iconSelector).evaluate(background);
   const payment = page.locator('#repayments').getByRole('listitem').first();
   await payment.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') }).hover();
+  await expect(payment.locator(iconSelector)).toHaveCSS('background-color', purchaseIconColor);
   await expect.poll(() => payment.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(hoverColor);
   const hoverRadius = await payment.evaluate((el) => getComputedStyle(el, '::before').borderStartStartRadius);
   await expect(firstCell).toHaveCSS('border-start-start-radius', hoverRadius);
@@ -157,6 +160,25 @@ test('наведение на оплату подсвечивает всю ст�
     return [highlight.left - frame.left, frame.right - highlight.right, frame.bottom - highlight.bottom];
   });
   expect(Math.max(...insets) - Math.min(...insets)).toBeLessThan(1);
+});
+
+test('после закрытия деталей платежа подложка иконки возвращает исходный цвет', async ({ page, isMobile }) => {
+  await asPersona(page, 'client_first_purchase');
+  const payment = page.locator('#repayments').getByRole('listitem').first();
+  const icon = payment.locator('[data-slot="item-media"]');
+  const initialColor = await icon.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const trigger = payment.getByRole('button');
+  const close = page.getByRole('dialog').getByRole('button', { name: tr('en', 'common.close') });
+  if (isMobile) {
+    await trigger.tap();
+    await close.tap();
+  } else {
+    await trigger.click();
+    await close.click();
+    await page.mouse.move(0, 0);
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(icon).toHaveCSS('background-color', initialColor);
 });
 
 test('@smoke D-102/D-104: платежи — срок прошёл выделен; карточка открывает детали с «Как оплатить»', async ({ page }) => {
@@ -173,11 +195,9 @@ test('@smoke D-102/D-104: платежи — срок прошёл выделе�
   await expect(block.getByRole('button', { name: tr('en', 'repayments.history') })).toHaveCount(0);
   await block.getByRole('button', { name: /10,000/ }).first().click();
   const details = page.getByRole('dialog', { name: tr('en', 'repayments.details.title') });
-  const alert = details.getByRole('alert');
-  const pay = alert.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') });
-  await expect(alert).toHaveCSS('border-color', await alert.evaluate((el) => getComputedStyle(el).color));
-  const [icon, action] = await Promise.all([alert.locator('svg').boundingBox(), pay.boundingBox()]);
-  expect(Math.abs(icon!.x - action!.x)).toBeLessThan(1);
+  const notice = details.getByText(tr('en', 'repayments.overdue'), { exact: true });
+  await expect(notice.locator('[data-slot="pulse-dot"][data-tone="destructive"]')).toBeVisible();
+  const pay = details.getByRole('link', { name: tr('en', 'repayments.how_to_pay.cta') });
   const message = new URL((await pay.getAttribute('href'))!).searchParams.get('text');
   expect(message).toBe(tr('en', 'support.prefill.repayment_pay', { date: '30 October 2026', company: 'Marjan Cosmetics' }));
 });
