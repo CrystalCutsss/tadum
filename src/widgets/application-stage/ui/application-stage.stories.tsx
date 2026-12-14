@@ -1,6 +1,5 @@
 // Этапы экрана «Заявка» после одобрения (A-063): карточка лимита (на «Подписании» — с кнопкой, D-083), лимит отменён, «Лимит одобрен»,
 // подробности заявки и папка документов — каждое состояние в матрице AR/EN × light/dark, axe по всем четырём панелям.
-// MetalCard в историях может рисоваться без WebGL (CSS-запасной вариант) — это ожидаемо.
 import type { ParseKeys } from 'i18next';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';

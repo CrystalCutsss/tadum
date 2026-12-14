@@ -60,7 +60,7 @@ export function InstallmentRow({ item, onOpen, action }: { item: Installment; on
         <ItemMedia
           variant="icon"
           className={cn(
-            'flex size-10 self-center rounded-lg',
+            'flex size-10 self-center rounded-lg group-hover/item:bg-card',
             item.status === 'overdue' ? 'bg-destructive/10 text-destructive' : 'bg-status-received-muted text-status-received',
           )}
         >

@@ -1,5 +1,4 @@
 // Полный список и детали платежа: боковая панель на компьютере и модальное представление на телефоне.
-import { RiErrorWarningLine } from '@remixicon/react';
 import { useCallback, useRef, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useIsMobile } from '@/shared/lib';
@@ -9,11 +8,9 @@ import { purchaseDetails } from '@/entities/purchase';
 import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { track } from '@/shared/analytics';
 import {
-  Alert,
-  AlertTitle,
   Button,
   DrawerHeadingRow,
-  Icon,
+  PulseDot,
   SideDrawer,
   Skeleton,
   ResponsiveDialog,
@@ -166,7 +163,12 @@ function Details({
         <p className="text-3xl font-medium tabular-nums">
           <MoneyText value={money(item)} />
         </p>
-        {!overdue && (
+        {overdue ? (
+          <p className="flex items-center gap-2.5 text-sm text-destructive">
+            <PulseDot tone="destructive" />
+            {t('repayments.overdue')}
+          </p>
+        ) : (
           <p className="text-sm text-muted-foreground">
             {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : due(item)}
           </p>
@@ -194,17 +196,7 @@ function Details({
       </dl>
       {/* «Как оплатить» — только точка входа (D-104): способ оплаты не прорабатывается, кнопка ведёт в WhatsApp Tadum.
           У просроченного — та же кнопка, без подсказки «Написать нам» (Кирилл 2026-12-03); без иконки. */}
-      {overdue ? (
-        <Alert variant="destructive" className="flex flex-col gap-3 border-destructive">
-          <AlertTitle className="flex items-center gap-2.5 font-normal">
-            <Icon icon={RiErrorWarningLine} className="size-4 shrink-0" />
-            {t('repayments.overdue')}
-          </AlertTitle>
-          <PaymentAction item={item} company={company} />
-        </Alert>
-      ) : (
-        <PaymentAction item={item} company={company} />
-      )}
+      <PaymentAction item={item} company={company} />
     </div>
   );
 }

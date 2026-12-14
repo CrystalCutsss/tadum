@@ -1,4 +1,4 @@
-import { RiCheckLine } from '@remixicon/react';
+import { RiArrowRightSLine, RiCheckLine } from '@remixicon/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +56,12 @@ export function Purchases({ initialCase, readOnly = false }: { initialCase?: str
   if (!items.length) return <HowToBuyBlock />;
   const active = items.filter((deal) => !isPastPurchase(deal));
   const inactive = items.filter(isPastPurchase);
+  const allRepaid = !hasNextPage && !active.length && inactive.some((deal) => deal.purchase_stage === 'completed');
+  const archiveButton = inactive.length > 0 && (
+    <Button variant="secondary" size="sm" onClick={() => setView({ view: 'archive' })}>
+      {t('purchases.inactive')}
+    </Button>
+  );
   const more = hasNextPage && (
     <div className="mt-3 text-center">
       {isFetchNextPageError && <p role="alert">{t('purchases.load_error')}</p>}
@@ -65,27 +71,29 @@ export function Purchases({ initialCase, readOnly = false }: { initialCase?: str
     </div>
   );
   return (
-    <section aria-label={t('purchases.title')} className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-xl font-semibold">{t('purchases.title')}</h2>
-        {inactive.length > 0 && (
-          <Button variant="secondary" size="sm" onClick={() => setView({ view: 'archive' })}>
-            {t('purchases.inactive')}
-          </Button>
-        )}
-      </div>
-      <Card
-        className={active.length
-          ? 'min-w-0 gap-3 overflow-visible rounded-none bg-transparent p-0 ring-0 md:overflow-hidden home-list-geometry md:rounded-2xl md:border md:border-border md:bg-card md:p-(--home-list-inset)'
-          : 'min-w-0 home-list-geometry border border-border p-(--home-list-inset) ring-0 max-md:@xs:p-3 max-md:@md:p-5'}
-      >
-        {active.length ? (
-          <PurchaseList deals={active} readOnly={readOnly} onOpen={(id) => setView({ view: 'details', id })} label={t('purchases.title')} />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('purchases.no_active')}</p>
-        )}
-        {!archive && more}
-      </Card>
+    <>
+      {allRepaid ? (
+        <HowToBuyBlock action={archiveButton} />
+      ) : (
+        <section aria-label={t('purchases.title')} className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-xl font-semibold">{t('purchases.title')}</h2>
+            {archiveButton}
+          </div>
+          <Card
+            className={active.length
+              ? 'min-w-0 gap-3 overflow-visible rounded-none bg-transparent p-0 ring-0 md:overflow-hidden home-list-geometry md:rounded-2xl md:border md:border-border md:bg-card md:p-(--home-list-inset)'
+              : 'min-w-0 home-list-geometry border border-border p-(--home-list-inset) ring-0 max-md:@xs:p-3 max-md:@md:p-5'}
+          >
+            {active.length ? (
+              <PurchaseList deals={active} readOnly={readOnly} onOpen={(id) => setView({ view: 'details', id })} label={t('purchases.title')} />
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('purchases.no_active')}</p>
+            )}
+            {!archive && more}
+          </Card>
+        </section>
+      )}
       {view?.view === 'details' && <PurchasePanel key={view.id} id={view.id} onClose={() => setView(null)} />}
       {archive && (
         <SideDrawer
@@ -109,7 +117,7 @@ export function Purchases({ initialCase, readOnly = false }: { initialCase?: str
           )}
         </SideDrawer>
       )}
-    </section>
+    </>
   );
 }
 
@@ -164,7 +172,10 @@ function PurchaseRow({ deal, onOpen, readOnly }: { deal: Deal; onOpen: () => voi
             onOpen();
           }}
         >
-          <bdi className="text-base font-semibold">{date}</bdi>
+          <span className="flex items-center gap-1">
+            <bdi className="text-base font-semibold">{date}</bdi>
+            <Icon icon={RiArrowRightSLine} className="size-5 shrink-0 text-muted-foreground md:hidden" />
+          </span>
           <bdi dir="ltr" className="max-w-full truncate text-xs text-on-tile-muted max-md:sr-only" title={reference}>{reference}</bdi>
         </button>
       </h3>
