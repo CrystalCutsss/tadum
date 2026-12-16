@@ -28,7 +28,7 @@
 | `next_step.reupload_rejected_*`, `.upload_documents_*`, `.more_docs_requested_*`, `.supplier.reupload_rejected_*`, `home.documents_summary_*`, `next_step.under_review_eta_*`, `.supplier.under_review_eta_*` | ar, en | все 6 арабских форм (`one` — «مستند واحد…», `two` — «مستندان/مستندين…», `few` — «{count} مستندات…», `many` — «{count} مستندًا…», `zero`/`other` — «{count} مستند…»; для часов — «ساعة واحدة / ساعتين / {hours} ساعات / {hours} ساعة»); en `one`/`other` | в сценариях одна форма |
 | `status.changed_banner_dismiss` | ar, en | Got it / حسنًا — ключ SC-05 `status.changed_banner.dismiss` переименован: строка `status.changed_banner` не может одновременно быть объектом | конфликт ключей i18next |
 | `theme.toggle` | ar, en | Toggle theme / تبديل المظهر — подпись кнопки темы в шапке | в документах не задан (кнопка добавлена решением Кирилла 2026-11-06) |
-| `nav.settings` | ar, en | Settings / الإعدادات | пункт меню аккаунта, ведёт на экран `help.title`; в документах не задан |
+| `nav.settings` | ar, en | الملف الشخصي / Profile | 2026-12-16. Пункт меню аккаунта. Название задано Кириллом. |
 | `nav.toggle_sidebar` | ar, en | Show or hide menu / إظهار القائمة أو إخفاؤها | aria-label кнопки сайдбара (desktop — скрыть/показать, телефон — открыть шторку) |
 | `nav.account` | ar, en | Account / الحساب | aria-label кнопки меню аккаунта |
 | `nav.switch_role` | ar, en | Switch role / تبديل الدور | подпись группы «Клиент / Поставщик» в меню аккаунта; Кирилл 2026-11-06: оставить «Switch role» (не «Switch account») |
@@ -200,3 +200,17 @@
 | `purchases.number` | ar, en | رقم عملية الشراء / Purchase number | 2026-12-14. Подпись номера сделки в мобильной карточке. |
 | `purchases.view_all` | ar, en | عرض الكل / View all | 2026-12-10. Кнопка полного списка платежей в заголовке. |
 | `home.how_to_buy.title` | ar, en | كيف تتم عملية الشراء / How to make purchases | 2026-12-14. Общий заголовок инструкции на главной, в том числе после погашения всех платежей. Английский текст задан Кириллом. |
+| `help.title` | ar, en | الملف الشخصي / Profile | 2026-12-16. Заголовок профиля совпадает с пунктом меню аккаунта. |
+| `settings.name` | ar, en | الاسم / Name | 2026-12-16. Настройки. Имя контактного лица. |
+| `settings.businessName` | ar, en | الاسم التجاري / Business name | 2026-12-16. Настройки. Название компании, как при входе. Только для чтения. |
+| `settings.phone` | ar, en | رقم الهاتف / Phone number | 2026-12-16. Настройки. Контактный номер, в том числе стационарный. |
+| `settings.addPhone` | ar, en | إضافة رقم هاتف / Add phone number | 2026-12-16. Настройки. Добавление поля телефона. |
+| `settings.removePhone` | ar, en | إزالة رقم الهاتف / Remove phone number | 2026-12-16. Настройки. Удаление дополнительного номера из формы. |
+| `settings.email` | ar, en | البريد الإلكتروني / Email | 2026-12-16. Настройки. Контактная почта. |
+| `settings.social` | ar, en | حساب التواصل الاجتماعي (اسم المستخدم أو الرابط) / Social media (username or link) | 2026-12-16. Настройки. Форматы ввода без привязки к конкретной соцсети. |
+| `settings.addSocial` | ar, en | إضافة حساب تواصل / Add social profile | 2026-12-16. Настройки. Добавление поля соцсети. |
+| `settings.removeSocial` | ar, en | إزالة حساب التواصل / Remove social profile | 2026-12-16. Настройки. Удаление контакта из формы. |
+| `settings.save` | ar, en | حفظ التغييرات / Save changes | 2026-12-16. Настройки. Одно действие для всех полей. |
+| `settings.saved` | ar, en | تم حفظ التغييرات / Changes saved | 2026-12-16. Настройки. Подтверждение сохранения в тосте. |
+| `settings.invalidPhone` | ar, en | أدخل رقم هاتف يتكوّن من 7 إلى 15 رقمًا / Enter a phone number with 7 to 15 digits | 2026-12-16. Настройки. Допустимая длина телефона. |
+| `settings.invalidEmail` | ar, en | تحقّق من صيغة البريد الإلكتروني وأدخل العنوان كاملًا / Check the format and enter the full email address | 2026-12-16. Настройки. Подсказка при неверном формате адреса. |

@@ -19,6 +19,7 @@ export const router = createRouter({
 });
 
 setUnauthorizedHandler(() => {
+  authMemory.clearContacts();
   const { pathname, searchStr } = router.state.location;
   if (pathname === ROUTES.sessionExpired) return;
   // Сессии уже нет (клиент сам вышел): запросы, ещё открытые после выхода и «Назад», отвечают 401 — это не

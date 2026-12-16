@@ -18,6 +18,7 @@ export async function performLogout(queryClient: QueryClient): Promise<{ offline
     // A10: без сети серверная сессия инвалидируется при следующем онлайне; локально выходим всё равно.
   }
   track('logout', { offline });
+  authMemory.clearContacts();
   authMemory.clearReturnTo();
   loginFlow.finish();
   // «Назад» после выхода не покажет данные: кэш очищен, гарды снова спросят сессию.

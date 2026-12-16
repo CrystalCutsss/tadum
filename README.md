@@ -74,6 +74,14 @@ pnpm dev
 
 Без ввода номера: `http://localhost:5173/?persona=client_active` (можно добавить `&lang=en`). Демо-панель (кнопка «Демо» в углу экрана) переключает персону и выполняет действия команды Tadum «за бэкенд»: одобрить или отклонить документ, одобрить заявку, истечь сессию и т. п.; там же режим сети (медленно, офлайн, ошибка сервера) и лента событий аналитики. Состояние мока хранится в `localStorage` браузера; выбор персоны в панели (или `?persona=`) всегда начинает её с исходных данных.
 
+## Профиль клиента и поставщика
+
+Откройте меню аккаунта внизу боковой панели и выберите **Profile** / **الملف الشخصي**. Прямые ссылки для локальной проверки — [клиент](http://localhost:5173/c/help?persona=client_active&lang=en) и [поставщик](http://localhost:5173/s/help?persona=supplier_partner&lang=ar). Прежние маршруты и идентификаторы экранов сохранены.
+
+Имя, телефоны, email и соцсети можно изменить. Название компании приходит из кабинета и недоступно для редактирования. Дополнительные строки добавляются под последним полем группы. При изменениях появляется **Save changes**, после сохранения — **Changes saved** с зелёной галочкой.
+
+В прототипе контакты привязаны к сессии и роли в текущей вкладке. Перезагрузка сохраняет правки, если доступно хранилище сессии. Выход или истечение сессии очищает их. Изменения не влияют на номер входа и реквизиты заявки. Ограничения описаны в [A-089](docs/decisions/assumptions.md).
+
 ## Команды
 
 | Команда | Что делает |
@@ -102,7 +110,7 @@ pnpm dev
 | `pnpm size` / `pnpm lhci` | бюджеты размера / Lighthouse CI (нужна сборка) |
 | `pnpm deploy:preview` | сборка и `wrangler deploy` превью-воркера (обычно делает CI) |
 | `pnpm deploy:branch <ветка> [--delete]` | сборка и `wrangler preview` — превью ветки (делает CI) |
-| `pnpm release:proto vN` | публикация версии на витрину Proto (блок 9) |
+| `pnpm run release:proto --ci` | публикация в Proto из workflow `release` после слияния PR с описанием версии (ADR-004) |
 
 `pnpm verify` = typecheck, lint, `lint:rtl`, `lint:gitlab-ci`, `deps:check`, knip, jscpd, `lint:i18n`, `check:events`, `contract:md --check`, `check:contrast`, `check:docs`, unit-тесты, сборка Storybook и истории, сборка, проверка первого чанка, e2e smoke, проверка, что демо-код не попадает в прод-сборку. Занимает несколько минут.
 
@@ -131,7 +139,8 @@ VITE_BASE_PATH=/p/tadum/v1/ pnpm build
 
 - `.github/workflows/ci.yml` и зеркальный `.gitlab-ci.yml`: install → typecheck → lint → test → build → e2e (+ axe, скриншоты-артефакты) → size, плюс commitlint и changeset в PR, `pnpm audit`, gitleaks. Итоговый job `ci` — обязательная проверка. Ночью и при ручном запуске (Actions → ci → Run workflow) e2e идёт ещё и в desktop-safari и desktop-edge (Edge ставится в job).
 - `lighthouse.yml` — Lighthouse CI на `main` и по ночам (в v1 только отчёт).
-- `deploy-preview.yml` — каждый push в `main` выкладывает превью-воркер `tadum`. Push в любую другую ветку и открытие PR выкладывают **превью ветки** на свой адрес `https://<ветка>-tadum.kirillgloba.workers.dev` (`/` и `_` в имени ветки становятся `-`): ссылка — комментарием в PR и в сводке запуска Actions, прод не меняется; удаление ветки удаляет превью. Нужны секреты репозитория `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID`; без них деплой пропускается.
+- `deploy-preview.yml` — каждый push в `main` выкладывает превью-воркер `tadum`. Push в любую другую ветку выкладывает **превью ветки** на свой адрес `https://<ветка>-tadum.kirillgloba.workers.dev` (`/` и `_` в имени ветки становятся `-`): ссылка — комментарием в PR и в сводке запуска Actions, прод не меняется; удаление ветки удаляет превью. Нужны секреты репозитория `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID`; без них деплой пропускается.
+- `release.yml` — после слияния PR с новым `docs/releases/vN.md` публикует замороженную версию в Proto, ставит тег и создаёт GitHub Release. Код и описание версии идут в одном PR. Подробности — [ADR-004](docs/decisions/ADR-004-one-pr-release.md).
 
 ## Частые проблемы
 
