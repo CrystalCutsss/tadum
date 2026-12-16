@@ -130,22 +130,7 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
 
   return (
     <Field className="gap-2">
-      <div className="-mt-2 flex items-center justify-between gap-2">
-        <FieldLabel htmlFor={prefix + '-0'}>{label}</FieldLabel>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="-me-2 text-primary max-sm:min-h-11 max-sm:min-w-11 dark:text-foreground"
-          onClick={() => {
-            focusNew.current = true;
-            onChange([...rows, '']);
-          }}
-        >
-          <Icon icon={RiAddLine} className="size-3 max-sm:size-5" />
-          <span className="sr-only @sm:not-sr-only">{phone ? t('settings.addPhone') : t('settings.addSocial')}</span>
-        </Button>
-      </div>
+      <FieldLabel htmlFor={prefix + '-0'}>{label}</FieldLabel>
       {rows.map((value, i) => {
         const id = prefix + '-' + i;
         const invalid = tried && phone && (i === 0 || value.trim() !== '') && !validPhone(value);
@@ -192,6 +177,21 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
           </div>
         );
       })}
+      <div className="flex justify-start">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-primary dark:text-foreground"
+          onClick={() => {
+            focusNew.current = true;
+            onChange([...rows, '']);
+          }}
+        >
+          <Icon icon={RiAddLine} className="size-4" />
+          {phone ? t('settings.addPhone') : t('settings.addSocial')}
+        </Button>
+      </div>
     </Field>
   );
 }

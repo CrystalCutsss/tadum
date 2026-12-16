@@ -27,9 +27,16 @@ for (const { lang, persona, path, business } of [
       await input.blur();
       await expect(input).toHaveCSS('cursor', 'pointer');
     }
-    for (const key of ['addPhone', 'addSocial']) {
-      await expect(button(key)).toHaveAttribute('data-size', 'xs');
-    }
+    const checkAddButton = async (group: 'phone' | 'social', suffix = '') => {
+      const add = button(group === 'phone' ? 'addPhone' : 'addSocial');
+      await expect(add).toHaveAttribute('data-size', 'sm');
+      const last = await field(group, suffix).boundingBox();
+      const action = await add.boundingBox();
+      if (!last || !action) throw new Error('Не видны поле или кнопка добавления');
+      expect(action.y).toBeGreaterThanOrEqual(last.y + last.height);
+    };
+    await checkAddButton('phone');
+    await checkAddButton('social');
     await expect(save).toHaveCount(0);
     await field('name').fill('Noura');
     await expect(save).toBeVisible();
@@ -39,9 +46,13 @@ for (const { lang, persona, path, business } of [
     await field('name').fill('نورة');
     await field('phone').fill('+966500000031');
     await button('addPhone').click();
+    await expect(field('phone', ' 2')).toBeFocused();
+    await checkAddButton('phone', ' 2');
     await field('phone', ' 2').fill('+966500000032');
     await field('social').fill('@example');
     await button('addSocial').click();
+    await expect(field('social', ' 2')).toBeFocused();
+    await checkAddButton('social', ' 2');
     await field('social', ' 2').fill('https://example.com/noura');
     await field('email').fill('invalid');
     await save.click();
@@ -62,6 +73,8 @@ for (const { lang, persona, path, business } of [
     await expect(field('social', ' 2')).toHaveValue('https://example.com/noura');
     await button('removePhone', ' 2').click();
     await button('removeSocial', ' 2').click();
+    await checkAddButton('phone');
+    await checkAddButton('social');
     await save.click();
     await expect(save).toHaveCount(0);
     await page.reload();
