@@ -182,7 +182,7 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
           type="button"
           variant="ghost"
           size="sm"
-          className="text-primary dark:text-foreground"
+          className="relative text-primary after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 dark:text-foreground"
           onClick={() => {
             focusNew.current = true;
             onChange([...rows, '']);

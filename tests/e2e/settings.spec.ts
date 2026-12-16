@@ -83,3 +83,20 @@ for (const { lang, persona, path, business } of [
     await expect(field('social', ' 2')).toHaveCount(0);
   });
 }
+
+test('Profile — при смене аккаунта в другой вкладке старый черновик не переносится', async ({ page, context }) => {
+  await asPersona(page, 'client_new', 'en', '/c/help');
+  const field = (key: string) => page.getByRole('textbox', { name: tr('en', 'settings.' + key), exact: true });
+  await field('name').fill('Draft');
+  const other = await context.newPage();
+  await asPersona(other, 'client_submitted', 'en', '/c/help');
+  await expect(other.getByRole('textbox', { name: tr('en', 'settings.businessName') })).toHaveValue('Danah Medical Supplies');
+  await other.close();
+  // Обновление сессии при возврате на вкладку. Данные компании ещё находятся в пятиминутном кэше.
+  await page.clock.fastForward(61_000);
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(field('businessName')).toHaveValue('Danah Medical Supplies');
+  await expect(field('name')).toHaveValue('');
+  await expect(page.getByRole('button', { name: tr('en', 'settings.save') })).toHaveCount(0);
+});
