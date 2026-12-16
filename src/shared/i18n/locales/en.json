@@ -273,7 +273,7 @@
     "logout": "Sign out",
     "logout_confirm": "Sign out of your account?",
     "logout_hint": "You'll need a new code to sign in again",
-    "title": "Settings"
+    "title": "Profile"
   },
   "home": {
     "docs_link": "Agreement and documents",
@@ -397,7 +397,7 @@
     "more": "More",
     "offer": "Terms",
     "referral": "Link",
-    "settings": "Settings",
+    "settings": "Profile",
     "switch_role": "Switch role",
     "toggle_sidebar": "Show or hide menu"
   },

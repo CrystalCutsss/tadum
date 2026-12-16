@@ -28,7 +28,7 @@
 | `next_step.reupload_rejected_*`, `.upload_documents_*`, `.more_docs_requested_*`, `.supplier.reupload_rejected_*`, `home.documents_summary_*`, `next_step.under_review_eta_*`, `.supplier.under_review_eta_*` | ar, en | все 6 арабских форм (`one` — «مستند واحد…», `two` — «مستندان/مستندين…», `few` — «{count} مستندات…», `many` — «{count} مستندًا…», `zero`/`other` — «{count} مستند…»; для часов — «ساعة واحدة / ساعتين / {hours} ساعات / {hours} ساعة»); en `one`/`other` | в сценариях одна форма |
 | `status.changed_banner_dismiss` | ar, en | Got it / حسنًا — ключ SC-05 `status.changed_banner.dismiss` переименован: строка `status.changed_banner` не может одновременно быть объектом | конфликт ключей i18next |
 | `theme.toggle` | ar, en | Toggle theme / تبديل المظهر — подпись кнопки темы в шапке | в документах не задан (кнопка добавлена решением Кирилла 2026-11-06) |
-| `nav.settings` | ar, en | Settings / الإعدادات | пункт меню аккаунта, ведёт на экран `help.title`; в документах не задан |
+| `nav.settings` | ar, en | الملف الشخصي / Profile | 2026-12-16. Пункт меню аккаунта. Название задано Кириллом. |
 | `nav.toggle_sidebar` | ar, en | Show or hide menu / إظهار القائمة أو إخفاؤها | aria-label кнопки сайдбара (desktop — скрыть/показать, телефон — открыть шторку) |
 | `nav.account` | ar, en | Account / الحساب | aria-label кнопки меню аккаунта |
 | `nav.switch_role` | ar, en | Switch role / تبديل الدور | подпись группы «Клиент / Поставщик» в меню аккаунта; Кирилл 2026-11-06: оставить «Switch role» (не «Switch account») |
@@ -200,7 +200,7 @@
 | `purchases.number` | ar, en | رقم عملية الشراء / Purchase number | 2026-12-14. Подпись номера сделки в мобильной карточке. |
 | `purchases.view_all` | ar, en | عرض الكل / View all | 2026-12-10. Кнопка полного списка платежей в заголовке. |
 | `home.how_to_buy.title` | ar, en | كيف تتم عملية الشراء / How to make purchases | 2026-12-14. Общий заголовок инструкции на главной, в том числе после погашения всех платежей. Английский текст задан Кириллом. |
-| `help.title` | ar, en | الإعدادات / Settings | 2026-12-16. Настройки. Заголовок совпадает с пунктом меню аккаунта. |
+| `help.title` | ar, en | الملف الشخصي / Profile | 2026-12-16. Заголовок профиля совпадает с пунктом меню аккаунта. |
 | `settings.name` | ar, en | الاسم / Name | 2026-12-16. Настройки. Имя контактного лица. |
 | `settings.businessName` | ar, en | الاسم التجاري / Business name | 2026-12-16. Настройки. Название компании, как при входе. Только для чтения. |
 | `settings.phone` | ar, en | رقم الهاتف / Phone number | 2026-12-16. Настройки. Контактный номер, в том числе стационарный. |
