@@ -10,11 +10,22 @@ for (const { lang, persona, path, business } of [
     const field = (key: string, suffix = '') => main.getByRole('textbox', { name: tr(lang, 'settings.' + key) + suffix, exact: true });
     const button = (key: string, suffix = '') => main.getByRole('button', { name: tr(lang, 'settings.' + key) + suffix, exact: true });
     const save = button('save');
-    await expect(main.getByRole('heading', { level: 1, name: tr(lang, 'nav.settings') })).toBeVisible();
+    const title = main.getByRole('heading', { level: 1, name: tr(lang, 'nav.settings') });
+    await expect(title).toBeVisible();
     await expect(field('businessName')).toHaveValue(business);
     await expect(field('businessName')).toBeDisabled();
+    // Заголовок и поле на всю ширину должны совпадать по обоим краям в LTR и RTL.
+    const heading = await title.boundingBox();
+    const email = await field('email').boundingBox();
+    expect(email?.x).toEqual(heading?.x);
+    expect(email?.width).toEqual(heading?.width);
     for (const key of ['name', 'phone', 'email', 'social']) {
-      await expect(field(key)).toHaveCSS('cursor', 'pointer');
+      const input = field(key);
+      await expect(input).toHaveCSS('cursor', 'pointer');
+      await input.focus();
+      await expect(input).toHaveCSS('cursor', 'text');
+      await input.blur();
+      await expect(input).toHaveCSS('cursor', 'pointer');
     }
     for (const key of ['addPhone', 'addSocial']) {
       await expect(button(key)).toHaveAttribute('data-size', 'xs');
