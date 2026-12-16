@@ -2,7 +2,7 @@
 // только в памяти вкладки: это PII, в хранилище и URL они не попадают. returnTo, источник входа и последний экран — в sessionStore.
 import type { ScreenId } from '@/shared/analytics';
 import type { OtpChallenge } from '@/shared/api';
-import { safeReturnTo } from '@/shared/config';
+import { safeReturnTo, type Family } from '@/shared/config';
 import { sessionStore, storage } from '@/shared/lib';
 
 export interface PendingLogin {
@@ -66,6 +66,12 @@ const LOGGED_IN_BEFORE = 'auth:logged_in_before';
 export type LoginSource = 'whatsapp_link' | 'landing' | 'direct';
 
 export const authMemory = {
+  contacts: (family: Family) => sessionStore.get('contacts:' + family),
+  setContacts: (family: Family, value: string) => sessionStore.set('contacts:' + family, value),
+  clearContacts(): void {
+    sessionStore.remove('contacts:client');
+    sessionStore.remove('contacts:supplier');
+  },
   setReturnTo(value: unknown): void {
     const safe = safeReturnTo(value);
     if (safe) sessionStore.set(RETURN_TO, safe);

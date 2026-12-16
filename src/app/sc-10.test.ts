@@ -63,10 +63,14 @@ describe('SC-10 §1.2 — выход', () => {
     storage.set('lang', 'en');
     storage.set('theme', 'dark');
     authMemory.setReturnTo('/c/documents');
+    authMemory.setContacts('client', 'client-contact');
+    authMemory.setContacts('supplier', 'supplier-contact');
     expect(await open('/c/home')).toBe('/c/home');
     expect(await performLogout(queryClient)).toEqual({ offline: false });
     expect(await api.auth.getSession()).toBeNull();
     expect(authMemory.returnTo()).toBeNull();
+    expect(authMemory.contacts('client')).toBeNull();
+    expect(authMemory.contacts('supplier')).toBeNull();
     expect([storage.get('lang'), storage.get('theme')]).toEqual(['en', 'dark']);
     expect(events.find((e) => e.name === 'logout')?.props).toEqual({ offline: false });
     // «Назад»: защищённый маршрут снова ведёт на /login, кэш данных пуст.
@@ -99,8 +103,10 @@ describe('SC-10 §1.3–1.4 — сессия', () => {
   });
   it('expireSession → /session-expired с возвратом на исходный маршрут', async () => {
     api.demo!.setPersona('client_active');
+    authMemory.setContacts('client', 'client-contact');
     api.demo!.expireSession();
     expect(await open('/c/help')).toBe('/session-expired');
+    expect(authMemory.contacts('client')).toBeNull();
     expect(authMemory.returnTo()).toBe('/c/help');
   });
 });

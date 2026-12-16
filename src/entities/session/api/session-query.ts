@@ -3,6 +3,8 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { Unauthorized, getApi, type Session } from '@/shared/api';
 
+import { authMemory } from '../model/flow';
+
 export const SESSION_QUERY_KEY = ['session'] as const;
 
 export const sessionQuery = queryOptions({
@@ -18,9 +20,11 @@ export type SessionState = { status: 'none' } | { status: 'expired' } | { status
 export async function loadSessionState(queryClient: QueryClient): Promise<SessionState> {
   try {
     const session = await queryClient.ensureQueryData(sessionQuery);
+    if (!session) authMemory.clearContacts();
     return session ? { status: 'active', session } : { status: 'none' };
   } catch (e) {
     if (e instanceof Unauthorized) {
+      authMemory.clearContacts();
       queryClient.setQueryData(SESSION_QUERY_KEY, null);
       return { status: 'expired' };
     }

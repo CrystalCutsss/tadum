@@ -270,14 +270,10 @@
     "title": "Your application"
   },
   "help": {
-    "language": "Language",
     "logout": "Sign out",
     "logout_confirm": "Sign out of your account?",
     "logout_hint": "You'll need a new code to sign in again",
-    "support": "Contact us",
-    "theme": "Appearance",
-    "title": "Help & settings",
-    "version": "Version {version}"
+    "title": "Settings"
   },
   "home": {
     "docs_link": "Agreement and documents",
@@ -575,6 +571,21 @@
     "hint_dismiss": "Got it",
     "hint_supplier": "You also have a supplier account — switch here",
     "supplier": "Supplier"
+  },
+  "settings": {
+    "addPhone": "Add phone number",
+    "addSocial": "Add social profile",
+    "businessName": "Business name",
+    "email": "Email",
+    "invalidEmail": "Check the format and enter the full email address",
+    "invalidPhone": "Enter a phone number with 7 to 15 digits",
+    "name": "Name",
+    "phone": "Phone number",
+    "removePhone": "Remove phone number",
+    "removeSocial": "Remove social profile",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "social": "Social media (username or link)"
   },
   "signing": {
     "back": "Back to application",

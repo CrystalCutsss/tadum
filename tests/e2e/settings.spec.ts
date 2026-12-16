@@ -1,0 +1,55 @@
+import { asPersona, expect, test, tr } from './fixtures';
+
+for (const { lang, persona, path, business } of [
+  { lang: 'en', persona: 'client_active', path: '/c/help', business: 'Ufuq Office Furniture' },
+  { lang: 'ar', persona: 'supplier_active', path: '/s/help', business: 'Bayt Al Khayr Wholesale' },
+] as const) {
+  test(`@smoke Settings · ${persona} · ${lang} — редактирование и сохранение контактов`, async ({ page }) => {
+    await asPersona(page, persona, lang, path);
+    const main = page.getByRole('main');
+    const field = (key: string, suffix = '') => main.getByRole('textbox', { name: tr(lang, 'settings.' + key) + suffix, exact: true });
+    const button = (key: string, suffix = '') => main.getByRole('button', { name: tr(lang, 'settings.' + key) + suffix, exact: true });
+    const save = button('save');
+    await expect(main.getByRole('heading', { level: 1, name: tr(lang, 'nav.settings') })).toBeVisible();
+    await expect(field('businessName')).toHaveValue(business);
+    await expect(field('businessName')).not.toBeEditable();
+    await expect(save).toHaveCount(0);
+    await field('name').fill('Noura');
+    await expect(save).toBeVisible();
+    await field('name').clear();
+    await expect(save).toHaveCount(0);
+
+    await field('name').fill('نورة');
+    await field('phone').fill('+966500000031');
+    await button('addPhone').click();
+    await field('phone', ' 2').fill('+966500000032');
+    await field('social').fill('@example');
+    await button('addSocial').click();
+    await field('social', ' 2').fill('https://example.com/noura');
+    await field('email').fill('invalid');
+    await save.click();
+    await expect(field('email')).toHaveAccessibleDescription(tr(lang, 'settings.invalidEmail'));
+    await field('email').fill('noura@example.com');
+    await save.click();
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: tr(lang, 'settings.saved') });
+    await expect(toast.locator('svg.text-status-done')).toBeVisible();
+    await expect(save).toHaveCount(0);
+
+    await page.reload();
+    await expect(field('name')).toHaveValue('نورة');
+    await expect(field('businessName')).toHaveValue(business);
+    await expect(field('phone')).toHaveValue('+966500000031');
+    await expect(field('phone', ' 2')).toHaveValue('+966500000032');
+    await expect(field('email')).toHaveValue('noura@example.com');
+    await expect(field('social')).toHaveValue('@example');
+    await expect(field('social', ' 2')).toHaveValue('https://example.com/noura');
+    await button('removePhone', ' 2').click();
+    await button('removeSocial', ' 2').click();
+    await save.click();
+    await expect(save).toHaveCount(0);
+    await page.reload();
+    await expect(field('name')).toHaveValue('نورة');
+    await expect(field('phone', ' 2')).toHaveCount(0);
+    await expect(field('social', ' 2')).toHaveCount(0);
+  });
+}

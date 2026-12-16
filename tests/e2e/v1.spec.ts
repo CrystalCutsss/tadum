@@ -110,7 +110,12 @@ test('SC-10: выход и «Назад» не показывают данные
   await openAccountMenu(page, 'en');
   await page.getByRole('menuitem', { name: tr('en', 'nav.settings') }).click();
   await expect(page).toHaveURL(/\/c\/help/);
-  await page.getByRole('main').getByRole('button', { name: tr('en', 'help.logout') }).click();
+  await expect(page.getByRole('heading', { name: tr('en', 'help.title'), level: 1 })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: tr('en', 'help.logout') })).toHaveCount(0);
+  // Ждём закрытия предыдущего меню до повторного нажатия кнопки аккаунта.
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await openAccountMenu(page, 'en');
+  await page.getByRole('menuitem', { name: tr('en', 'help.logout') }).click();
   await page.getByRole('dialog').getByRole('button', { name: tr('en', 'help.logout') }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
