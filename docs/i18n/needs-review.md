@@ -151,7 +151,6 @@
 | `purchases.active` | ar, en | الحالية / Active | 2026-12-10. Кабинет клиента, покупки и платежи. |
 | `purchases.inactive` | ar, en | المشتريات السابقة / Inactive purchases | 2026-12-10. Кнопка и заголовок списка прошлых покупок. |
 | `purchases.date` | ar, en | تاريخ الإنشاء / Date created | 2026-12-10. Кабинет клиента, покупки и платежи. |
-| `purchases.supplier` | ar, en | المورّد / Supplier | 2026-12-10. Кабинет клиента, покупки и платежи. |
 | `purchases.amount` | ar, en | المبلغ / Amount | 2026-12-10. Кабинет клиента, покупки и платежи. |
 | `purchases.status` | ar, en | الحالة / Status | 2026-12-10. Кабинет клиента, покупки и платежи. |
 | `purchases.details` | ar, en | تفاصيل عملية الشراء / Purchase details | 2026-12-10. Кабинет клиента, покупки и платежи. |

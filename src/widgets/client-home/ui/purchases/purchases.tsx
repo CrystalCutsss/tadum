@@ -5,15 +5,17 @@ import { useTranslation } from 'react-i18next';
 
 import { isPastPurchase, purchasePages } from '@/entities/purchase';
 import type { Deal } from '@/shared/api';
-import { formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
-import { purchaseReference } from '@/shared/lib';
+import { formatDateLong, formatMoney, isLanguage } from '@/shared/i18n';
+import { purchaseReference, useMediaQuery } from '@/shared/lib';
 import { Button, Card, Icon, ItemMedia, RiFileTextLine, RiUploadCloud2Line, SideDrawer, StatusLabel, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui';
 import { BlockState } from '../block-state';
 import { HowToBuyBlock } from '../how-to-buy-block';
 import { OrderUpload } from './order-upload';
 import { PurchaseDetailsContent, PurchasePanel } from './purchase-panel';
 
-const columns = ['purchases.date', 'purchases.number', 'purchases.supplier', 'purchases.amount', 'purchases.status'] as const;
+const desktopColumns = ['purchases.amount', 'purchases.number', 'purchases.date', 'purchases.status'] as const;
+const mobileColumns = ['purchases.date', 'purchases.number', 'purchases.amount', 'purchases.status'] as const;
+type PurchaseColumns = typeof desktopColumns | typeof mobileColumns;
 const columnDivider =
   'md:relative md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:bottom-0 md:after:h-px md:after:bg-border md:first:after:start-3 md:last:after:end-3';
 
@@ -123,13 +125,14 @@ export function Purchases({ initialCase, readOnly = false }: { initialCase?: str
 
 function PurchaseList({ deals, label, onOpen, readOnly = false }: { deals: Deal[]; label: string; onOpen: (id: string) => void; readOnly?: boolean }) {
   const { t } = useTranslation();
+  const columns = useMediaQuery('(min-width: 48rem)') ? desktopColumns : mobileColumns;
   return (
     <div className="@container">
       <Table aria-label={label} className="block table-fixed border-separate border-spacing-0 md:table">
         <TableHeader className="sr-only md:not-sr-only md:table-header-group md:after:table-row md:after:h-3.5">
           <TableRow className="hover:bg-transparent">
             {columns.map((key) => (
-              <TableHead key={key} scope="col" className={`${columnDivider} px-2 text-muted-foreground first:ps-3 last:pe-3 md:first:w-3/10 ${key === 'purchases.number' ? 'md:hidden' : ''}`}>
+              <TableHead key={key} scope="col" className={`${columnDivider} px-2 whitespace-normal text-muted-foreground first:ps-3 last:pe-3 md:@max-lg:px-1 md:first:w-41 md:@xl:first:w-3/10`}>
                 {t(key)}
               </TableHead>
             ))}
@@ -137,7 +140,7 @@ function PurchaseList({ deals, label, onOpen, readOnly = false }: { deals: Deal[
         </TableHeader>
         <TableBody className="grid gap-3 md:table-row-group">
           {deals.map((deal) => (
-            <PurchaseRow key={deal.id} deal={deal} readOnly={readOnly} onOpen={() => onOpen(deal.id)} />
+            <PurchaseRow key={deal.id} deal={deal} columns={columns} readOnly={readOnly} onOpen={() => onOpen(deal.id)} />
           ))}
         </TableBody>
       </Table>
@@ -145,22 +148,22 @@ function PurchaseList({ deals, label, onOpen, readOnly = false }: { deals: Deal[
   );
 }
 
-function PurchaseRow({ deal, onOpen, readOnly }: { deal: Deal; onOpen: () => void; readOnly: boolean }) {
+function PurchaseRow({ deal, columns, onOpen, readOnly }: { deal: Deal; columns: PurchaseColumns; onOpen: () => void; readOnly: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
-  const date = deal.created_at ? formatDateShort(deal.created_at, lang) : t('purchases.unknown');
+  const date = deal.created_at ? formatDateLong(deal.created_at, lang) : t('purchases.unknown');
   const reference = purchaseReference(deal.id);
   const stage = deal.purchase_stage ?? 'quotation';
   const requiresOrder = !readOnly && stage === 'waiting_po';
   const action = requiresOrder ? <OrderUpload id={deal.id} /> : null;
-  const supplier = deal.supplier_name?.trim() || t('purchases.unknown');
+  const amount = deal.amount.amount_minor ? formatMoney(deal.amount.amount_minor / 100, lang, { cents: true }) : t('purchases.unknown');
   const media = stage === 'completed'
     ? { icon: RiCheckLine, color: 'bg-status-approved-muted text-status-approved' }
     : requiresOrder
       ? { icon: RiUploadCloud2Line, color: 'bg-status-received-muted text-status-received' }
       : { icon: RiFileTextLine, color: 'bg-muted text-muted-foreground' };
-  const values = {
-    'purchases.date': <div className="flex min-w-0 items-center gap-2">
+  const primary = (
+    <div className="flex min-w-0 items-center gap-2">
       <ItemMedia aria-hidden="true" variant="icon" className={`hidden size-10 rounded-lg md:flex md:group-hover/row:bg-card md:group-focus-within/row:bg-card ${media.color}`}>
         <Icon icon={media.icon} />
       </ItemMedia>
@@ -173,18 +176,18 @@ function PurchaseRow({ deal, onOpen, readOnly }: { deal: Deal; onOpen: () => voi
           }}
         >
           <span className="flex items-center gap-1">
-            <bdi className="text-base font-semibold">{date}</bdi>
+            <bdi className="text-base font-semibold">{columns[0] === 'purchases.amount' ? amount : date}</bdi>
             <Icon icon={RiArrowRightSLine} className="size-5 shrink-0 text-muted-foreground md:hidden" />
           </span>
-          <bdi dir="ltr" className="max-w-full truncate text-xs text-on-tile-muted max-md:sr-only" title={reference}>{reference}</bdi>
+          <bdi dir="ltr" className="sr-only">{reference}</bdi>
         </button>
       </h3>
-    </div>,
+    </div>
+  );
+  const values = {
+    'purchases.date': <bdi>{date}</bdi>,
     'purchases.number': <bdi dir="ltr" className="min-w-0 wrap-anywhere">{reference}</bdi>,
-    'purchases.supplier': <span className="block min-w-0 wrap-anywhere md:text-fade-end" title={supplier}><bdi>{supplier}</bdi></span>,
-    'purchases.amount': <bdi>
-      {deal.amount.amount_minor ? formatMoney(deal.amount.amount_minor / 100, lang, { cents: true }) : t('purchases.unknown')}
-    </bdi>,
+    'purchases.amount': <bdi>{amount}</bdi>,
     'purchases.status': action ?? (stage === 'completed' ? (
       <StatusLabel tone="completed" className="font-normal">
         {t('purchases.stage.completed')}
@@ -201,12 +204,12 @@ function PurchaseRow({ deal, onOpen, readOnly }: { deal: Deal; onOpen: () => voi
       {columns.map((key) => (
         <TableCell
           key={key}
-          className={`flex min-w-0 items-baseline justify-between gap-4 p-0 text-end whitespace-normal first:text-start md:px-2 md:py-3 md:text-start md:group-hover/row:bg-muted/50 md:group-focus-within/row:bg-muted/50 md:first:rounded-s-(--home-list-hover-radius) md:first:ps-3 md:last:rounded-e-(--home-list-hover-radius) md:last:pe-3 ${key === 'purchases.number' ? 'md:hidden' : 'md:table-cell'}`}
+          className="flex min-w-0 items-baseline justify-between gap-4 p-0 text-end whitespace-normal first:text-start md:table-cell md:px-2 md:@max-lg:px-1 md:py-3 md:text-start md:group-hover/row:bg-muted/50 md:group-focus-within/row:bg-muted/50 md:first:rounded-s-(--home-list-hover-radius) md:first:ps-3 md:last:rounded-e-(--home-list-hover-radius) md:last:pe-3"
         >
-          {key !== 'purchases.date' && (
+          {key !== columns[0] && (
             <span className="shrink-0 text-start text-sm text-on-tile-muted md:hidden">{t(key)}</span>
           )}
-          {values[key]}
+          {key === columns[0] ? primary : values[key]}
         </TableCell>
       ))}
     </TableRow>
