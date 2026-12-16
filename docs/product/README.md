@@ -7,13 +7,13 @@
 | Документ | Drive ID | Что брать |
 | :---- | :---- | :---- |
 | План проекта Tadum.md | ищется по имени в папке `00` | §3 целиком — обоснования решений этого промпта |
-| Журнал решений.md | ищется по имени в папке `00` | D-001…D-075 — при любом сомнении искать здесь |
+| Журнал решений.md | `1XnSCpNYjNlMLP75RCW7jirXntyfV7wF3` | D-001…D-112 — при любом сомнении искать здесь |
 | 00-roadmap.md | ищется по имени в папке `00` | состав v1 и критерии готовности |
 | 01-roles.md | `1JrpXr6UVuqPt7t85lXSeiOnID03GA_4T` | `resolveRoles`, матрицы прав, «что не показываем» |
-| 01-cabinet-structure.md | `1_0bcm-HrZQpB7HiTmoCval16Xl_8REmf` | маршруты и `screen_id`, оболочка (§2 — сайдбар `sidebar-08`, решение Кирилла 2026-11-06), шкала, карточка шага |
+| 01-cabinet-structure.md | `1UtfHI7HdHnS38-972vicAuvJWdU785O8` | маршруты и `screen_id`, оболочка (§2 — сайдбар `sidebar-08`, решение Кирилла 2026-11-06), шкала, карточка шага |
 | 01-entities.md | `1F2l3jNAUlHjM6JZJgfRqXRjdIWdR58ER` | YAML сущностей → типы и Zod; персоны |
 | 01-statuses.md | `1XEeojLX04fOTNt7d4gPGrsMgwz0cvasi` | маппинг стадий, машины состояний, мок-действия §10 |
-| 01-nfr-locale-brand.md | ищется по имени в папке `01` | локаль, форматтеры, NFR, токены, TOV |
+| 01-nfr-locale-brand.md | `1qQQtS8FhI_mtOA0P1BkI2NHWSCXZmKX5` | локаль, форматтеры, NFR, токены, TOV |
 | tov-lexicon.json | `1W2G4zoLEu8kqJkmeGs3gZoK98GNXo1r7` | копируется в репозиторий побайтно |
 | 04-metrics-and-events.md | `1GbdRrWcAa_vqZi20FHLMACGHKIDtATKF` | словарь событий → `events.ts` |
 | Сценарии SC-01…SC-10, SP-01…SP-05 | папка `1aZic7MiF3mXDjwlP8ii4bBpD-D5aSRcX` | для v1: SC-01, SC-05, SC-10, SP-01 (часть) |
@@ -41,12 +41,12 @@
 
 | Файл | Drive ID | Байт | Дата синхронизации |
 | :--- | :--- | ---: | :--- |
-| `00-decision-log.md` | `1aV6sdmLonHYrg2Dw9wnkWl0HFk7HkpEa` | 86962 | 2026-12-03 |
+| `00-decision-log.md` | `1XnSCpNYjNlMLP75RCW7jirXntyfV7wF3` | 92236 | 2026-12-16 |
 | `00-project-plan.md` | `1bKuGU_8yPYRjrjtCg6dveYTCz6b0jAbt` | 80539 | 2026-11-05 |
 | `00-roadmap.md` | `1G6lT0bt9sdm8n_VM4nnWAkrfETiUvdRh` | 15602 | 2026-11-15 |
-| `01-cabinet-structure.md` | `15VB3iGa-1rE-HnlrTv_OxUG5cy6jzBzk` | 28053 | 2026-11-27 |
+| `01-cabinet-structure.md` | `1UtfHI7HdHnS38-972vicAuvJWdU785O8` | 29027 | 2026-12-16 |
 | `01-entities.md` | `12OpdYn6B81vhbscXwxWzcl5AGHm9Cn9f` | 28010 | 2026-11-30 |
-| `01-nfr-locale-brand.md` | `11VXrArPF0pCrqG1ezzUDXIJBC76TegnR` | 49927 | 2026-11-30 |
+| `01-nfr-locale-brand.md` | `1qQQtS8FhI_mtOA0P1BkI2NHWSCXZmKX5` | 50148 | 2026-12-16 |
 | `01-roles.md` | `1lC5-bx9fNZON8t35VC119J-vmg8EwouD` | 18880 | 2026-11-27 |
 | `01-statuses.md` | `1CvqwKNA9Mgl-vbQT_X3Cb4z3vA-ygRhG` | 24754 | 2026-11-25 |
 | `04-metrics-and-events.md` | `1GTpzk-Wsc5OmfiK9U1pvPO6_2BMZu_r0` | 30732 | 2026-12-03 |
@@ -58,7 +58,7 @@
 | `scenarios/SC-04-more-docs-requested.md` | `1MPGX6sZMM4DKAZTWSoJIHx4LBUXWwB1p` | 13970 | 2026-11-27 |
 | `scenarios/SC-05-under-review.md` | `1fBuhPbsSemDhooBvoSZ8j8XRs2IPERaI` | 14133 | 2026-11-27 |
 | `scenarios/SC-06-approval-and-limit-setup.md` | `1rdRLqJ8m3SLOyvYgf-dq4X57yTtKWmRp` | 24608 | 2026-11-19 |
-| `scenarios/SC-07-limit-active.md` | `13zooxGOoyyi1A0_XJzb-T2iclVEByD6f` | 27487 | 2026-12-03 |
+| `scenarios/SC-07-limit-active.md` | `1Jz-kl4qVaivP2d7VvxJQ9Xd2dwyMWlxa` | 28802 | 2026-12-16 |
 | `scenarios/SC-08-application-closed.md` | `1BNvSUhGlbB67aL6lC9w-MqudC5Ab37nh` | 13949 | 2026-11-27 |
 | `scenarios/SC-09-returning-client.md` | `11F1uBqDQqfEziklBs_IbYt8hrg0WJjoV` | 11143 | 2026-11-27 |
 | `scenarios/SC-10-service-scenarios.md` | `12VeurQ1BMCUIRwN7Kq5Lmz8e3vtUgZaa` | 18491 | 2026-11-11 |
