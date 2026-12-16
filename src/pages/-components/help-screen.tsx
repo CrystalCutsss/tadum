@@ -64,7 +64,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
     <div className="flex w-full max-w-2xl flex-col gap-5">
       <h1 className="text-2xl font-semibold">{t('help.title')}</h1>
       <form noValidate onSubmit={submit} className="@container flex flex-col gap-5">
-        <div className="grid gap-5 @lg:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-5 @lg:grid-cols-2">
           <Field className="gap-2">
             <FieldLabel htmlFor={id + '-name'}>{t('settings.name')}</FieldLabel>
             <Input
