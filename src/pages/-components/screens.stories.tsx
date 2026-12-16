@@ -26,7 +26,7 @@ export const Settings: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const save = { name: tr('settings.save') };
-    await expect(canvas.getByLabelText(tr('settings.businessName'))).toHaveAttribute('readonly');
+    await expect(canvas.getByLabelText(tr('settings.businessName'))).toBeDisabled();
     await expect(canvas.queryByRole('button', save)).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: tr('settings.addPhone') }));
     const phone = canvas.getByRole('textbox', { name: tr('settings.phone') + ' 2' });

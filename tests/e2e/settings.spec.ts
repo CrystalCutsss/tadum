@@ -12,7 +12,13 @@ for (const { lang, persona, path, business } of [
     const save = button('save');
     await expect(main.getByRole('heading', { level: 1, name: tr(lang, 'nav.settings') })).toBeVisible();
     await expect(field('businessName')).toHaveValue(business);
-    await expect(field('businessName')).not.toBeEditable();
+    await expect(field('businessName')).toBeDisabled();
+    for (const key of ['name', 'phone', 'email', 'social']) {
+      await expect(field(key)).toHaveCSS('cursor', 'pointer');
+    }
+    for (const key of ['addPhone', 'addSocial']) {
+      await expect(button(key)).toHaveAttribute('data-size', 'xs');
+    }
     await expect(save).toHaveCount(0);
     await field('name').fill('Noura');
     await expect(save).toBeVisible();

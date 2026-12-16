@@ -63,7 +63,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-5">
       <h1 className="text-2xl font-semibold">{t('help.title')}</h1>
-      <Card className="rounded-xl">
+      <Card className="rounded-xl ring-0">
         <CardContent>
           <form noValidate onSubmit={submit} className="@container flex flex-col gap-5">
             <div className="grid gap-5 @lg:grid-cols-2">
@@ -73,7 +73,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
                   id={id + '-name'}
                   dir="auto"
                   autoComplete="name"
-                  className="h-11 rounded-lg"
+                  className="h-11 cursor-pointer rounded-lg"
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 />
@@ -83,7 +83,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
                   {t('settings.businessName')}
                   <Icon icon={RiLockLine} className="size-4 text-muted-foreground" />
                 </FieldLabel>
-                <Input id={id + '-business'} readOnly dir="auto" className="h-11 rounded-lg bg-muted" value={businessName} />
+                <Input id={id + '-business'} disabled dir="auto" className="h-11 rounded-lg bg-muted disabled:cursor-default disabled:opacity-100" value={businessName} />
               </Field>
             </div>
             <ContactFields kind="phones" values={draft.phones} onChange={(phones) => setDraft({ ...draft, phones })} tried={tried} />
@@ -95,7 +95,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
                 type="email"
                 autoComplete="email"
                 dir="ltr"
-                className="h-11 rounded-lg"
+                className="h-11 cursor-pointer rounded-lg"
                 value={draft.email}
                 aria-invalid={tried && invalidEmail}
                 aria-describedby={tried && invalidEmail ? id + '-email-error' : undefined}
@@ -105,7 +105,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
             </Field>
             <ContactFields kind="socials" values={draft.socials} onChange={(socials) => setDraft({ ...draft, socials })} tried={tried} />
             {dirty && (
-              <Button type="submit" size="lg" className="min-h-11 sm:self-end">
+              <Button type="submit" size="lg" className="min-h-11 sm:self-start">
                 {t('settings.save')}
               </Button>
             )}
@@ -139,14 +139,14 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="-me-2 min-h-10 min-w-10 text-primary dark:text-foreground"
+          size="xs"
+          className="-me-2 text-primary max-sm:min-h-11 max-sm:min-w-11 dark:text-foreground"
           onClick={() => {
             focusNew.current = true;
             onChange([...rows, '']);
           }}
         >
-          <Icon icon={RiAddLine} className="size-5 @sm:size-4" />
+          <Icon icon={RiAddLine} className="size-3 max-sm:size-5" />
           <span className="sr-only @sm:not-sr-only">{phone ? t('settings.addPhone') : t('settings.addSocial')}</span>
         </Button>
       </div>
@@ -170,7 +170,7 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
                 autoComplete={phone && i === 0 ? 'tel' : 'off'}
                 required={phone && i === 0}
                 dir="ltr"
-                className="h-11 rounded-lg"
+                className="h-11 cursor-pointer rounded-lg"
                 value={value}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? id + '-error' : undefined}
