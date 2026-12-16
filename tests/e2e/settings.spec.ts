@@ -4,7 +4,7 @@ for (const { lang, persona, path, business } of [
   { lang: 'en', persona: 'client_active', path: '/c/help', business: 'Ufuq Office Furniture' },
   { lang: 'ar', persona: 'supplier_active', path: '/s/help', business: 'Bayt Al Khayr Wholesale' },
 ] as const) {
-  test(`@smoke Settings · ${persona} · ${lang} — редактирование и сохранение контактов`, async ({ page }) => {
+  test(`@smoke Profile · ${persona} · ${lang} — редактирование и сохранение контактов`, async ({ page }) => {
     await asPersona(page, persona, lang, path);
     const main = page.getByRole('main');
     const field = (key: string, suffix = '') => main.getByRole('textbox', { name: tr(lang, 'settings.' + key) + suffix, exact: true });
@@ -14,19 +14,24 @@ for (const { lang, persona, path, business } of [
     await expect(title).toBeVisible();
     await expect(field('businessName')).toHaveValue(business);
     await expect(field('businessName')).toBeDisabled();
+    const primaryPhone = field('phone');
+    await expect(primaryPhone).toBeDisabled();
+    await expect(primaryPhone).toHaveCSS('cursor', 'default');
+    const originalPhone = await primaryPhone.inputValue();
+    expect(originalPhone).not.toBe('');
     // Заголовок и поле на всю ширину должны совпадать по обоим краям в LTR и RTL.
     const heading = await title.boundingBox();
     const email = await field('email').boundingBox();
     expect(email?.x).toEqual(heading?.x);
     expect(email?.width).toEqual(heading?.width);
-    for (const key of ['name', 'phone', 'email', 'social']) {
-      const input = field(key);
+    const checkCursor = async (input: ReturnType<typeof field>) => {
       await expect(input).toHaveCSS('cursor', 'pointer');
       await input.focus();
       await expect(input).toHaveCSS('cursor', 'text');
       await input.blur();
       await expect(input).toHaveCSS('cursor', 'pointer');
-    }
+    };
+    for (const key of ['name', 'email', 'social']) await checkCursor(field(key));
     const checkAddButton = async (group: 'phone' | 'social', suffix = '') => {
       const add = button(group === 'phone' ? 'addPhone' : 'addSocial');
       await expect(add).toHaveAttribute('data-size', 'sm');
@@ -44,7 +49,6 @@ for (const { lang, persona, path, business } of [
     await expect(save).toHaveCount(0);
 
     await field('name').fill('نورة');
-    await field('phone').fill('+966500000031');
     await button('addPhone').click();
     await expect(field('phone', ' 2')).toBeFocused();
     await checkAddButton('phone', ' 2');
@@ -66,12 +70,15 @@ for (const { lang, persona, path, business } of [
     await page.reload();
     await expect(field('name')).toHaveValue('نورة');
     await expect(field('businessName')).toHaveValue(business);
-    await expect(field('phone')).toHaveValue('+966500000031');
+    await expect(primaryPhone).toBeDisabled();
+    await expect(primaryPhone).toHaveValue(originalPhone);
     await expect(field('phone', ' 2')).toHaveValue('+966500000032');
+    await checkCursor(field('phone', ' 2'));
     await expect(field('email')).toHaveValue('noura@example.com');
     await expect(field('social')).toHaveValue('@example');
     await expect(field('social', ' 2')).toHaveValue('https://example.com/noura');
     await button('removePhone', ' 2').click();
+    await expect(button('addPhone')).toBeFocused();
     await button('removeSocial', ' 2').click();
     await checkAddButton('phone');
     await checkAddButton('social');
@@ -79,6 +86,7 @@ for (const { lang, persona, path, business } of [
     await expect(save).toHaveCount(0);
     await page.reload();
     await expect(field('name')).toHaveValue('نورة');
+    await expect(primaryPhone).toHaveValue(originalPhone);
     await expect(field('phone', ' 2')).toHaveCount(0);
     await expect(field('social', ' 2')).toHaveCount(0);
   });

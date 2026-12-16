@@ -9,6 +9,8 @@ import { Button, Field, FieldError, FieldLabel, Icon, Input, RiCheckboxCircleFil
 
 import { useSettings, type SettingsValues } from './use-settings';
 
+const lockedInputClass = 'h-11 rounded-lg bg-muted disabled:cursor-default disabled:opacity-100';
+
 export function HelpScreen({ family }: { family: Family }) {
   const settings = useSettings(family);
   return settings ? <SettingsForm key={family} {...settings} /> : <Skeleton className="h-96 max-w-2xl" aria-busy="true" />;
@@ -17,14 +19,14 @@ export function HelpScreen({ family }: { family: Family }) {
 function normalized({ name, phones, email, socials }: SettingsValues): SettingsValues {
   return {
     name: name.trim(),
-    phones: phones.map((v) => v.trim()).filter((v, i) => i === 0 || v !== ''),
+    phones: phones.map((v, i) => i === 0 ? v : v.trim()).filter((v, i) => i === 0 || v !== ''),
     email: email.trim(),
     socials: socials.map((v) => v.trim()).filter(Boolean),
   };
 }
 
-function validPhone(value: string) {
-  return /^\+?\p{Nd}{7,15}$/u.test(value.replace(/[\s()-]/g, ''));
+function invalidAdditionalPhone(value: string, index: number) {
+  return index > 0 && value.trim() !== '' && !/^\+?\p{Nd}{7,15}$/u.test(value.replace(/[\s()-]/g, ''));
 }
 
 interface SettingsProps {
@@ -46,7 +48,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!dirty) return;
-    const invalidPhone = draft.phones.findIndex((v, i) => (i === 0 || v.trim() !== '') && !validPhone(v));
+    const invalidPhone = draft.phones.findIndex(invalidAdditionalPhone);
     if (invalidPhone !== -1 || invalidEmail) {
       setTried(true);
       const target = invalidPhone !== -1 ? 'phones-' + invalidPhone : 'email';
@@ -81,7 +83,7 @@ export function SettingsForm({ initial, businessName, save }: SettingsProps) {
               {t('settings.businessName')}
               <Icon icon={RiLockLine} className="size-4 text-muted-foreground" />
             </FieldLabel>
-            <Input id={id + '-business'} disabled dir="auto" className="h-11 rounded-lg bg-muted disabled:cursor-default disabled:opacity-100" value={businessName} />
+            <Input id={id + '-business'} disabled dir="auto" className={lockedInputClass} value={businessName} />
           </Field>
         </div>
         <ContactFields kind="phones" values={draft.phones} onChange={(phones) => setDraft({ ...draft, phones })} tried={tried} />
@@ -127,13 +129,18 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
   const remove = phone ? t('settings.removePhone') : t('settings.removeSocial');
   const rows = values.length ? values : [''];
   const focusNew = useRef(false);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   return (
     <Field className="gap-2">
-      <FieldLabel htmlFor={prefix + '-0'}>{label}</FieldLabel>
+      <FieldLabel htmlFor={prefix + '-0'}>
+        {label}
+        {phone && <Icon icon={RiLockLine} className="size-4 text-muted-foreground" />}
+      </FieldLabel>
       {rows.map((value, i) => {
         const id = prefix + '-' + i;
-        const invalid = tried && phone && (i === 0 || value.trim() !== '') && !validPhone(value);
+        const locked = phone && i === 0;
+        const invalid = tried && phone && invalidAdditionalPhone(value, i);
         return (
           <div key={id} className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -148,14 +155,14 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
                 }}
                 aria-label={i === 0 ? undefined : label + ' ' + (i + 1)}
                 type={phone ? 'tel' : 'text'}
-                autoComplete={phone && i === 0 ? 'tel' : 'off'}
-                required={phone && i === 0}
+                autoComplete="off"
+                disabled={locked}
                 dir="ltr"
-                className="h-11 cursor-pointer rounded-lg focus:cursor-text"
+                className={locked ? lockedInputClass : 'h-11 cursor-pointer rounded-lg focus:cursor-text'}
                 value={value}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? id + '-error' : undefined}
-                onChange={(e) => onChange(rows.map((v, j) => (j === i ? e.target.value : v)))}
+                onChange={locked ? undefined : (e) => onChange(rows.map((v, j) => (j === i ? e.target.value : v)))}
               />
               {i > 0 && (
                 <Button
@@ -165,7 +172,8 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
                   className="size-11 text-muted-foreground hover:text-destructive"
                   aria-label={remove + ' ' + (i + 1)}
                   onClick={() => {
-                    document.getElementById(prefix + '-' + (i - 1))?.focus();
+                    if (phone && i === 1) addButton.current?.focus();
+                    else document.getElementById(prefix + '-' + (i - 1))?.focus();
                     onChange(rows.filter((_, j) => j !== i));
                   }}
                 >
@@ -179,6 +187,7 @@ function ContactFields({ kind, values, onChange, tried }: ContactFieldsProps) {
       })}
       <div className="flex justify-start">
         <Button
+          ref={addButton}
           type="button"
           variant="ghost"
           size="sm"
