@@ -501,7 +501,6 @@
       "waiting_po": "Awaiting your purchase order"
     },
     "status": "Status",
-    "supplier": "Supplier",
     "supplier_quote": "Supplier quotation",
     "support": "Support contacts",
     "tadum_quote": "Tadum quotation",

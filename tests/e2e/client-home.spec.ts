@@ -202,18 +202,53 @@ test('@smoke D-102/D-104: платежи — срок прошёл выделе�
   expect(message).toBe(tr('en', 'support.prefill.repayment_pay', { date: '30 October 2026', company: 'Marjan Cosmetics' }));
 });
 
+test('номер сделки занимает отдельную колонку, дата и статус сохраняют свои позиции', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await asPersona(page, 'client_on_schedule');
+  const table = page.getByRole('table', { name: tr('en', 'purchases.title') });
+  const keys = ['purchases.amount', 'purchases.number', 'purchases.date', 'purchases.status'];
+  await expect(table.getByRole('columnheader')).toHaveText(keys.map((key) => tr('en', key)));
+  const cells = table.getByRole('row').filter({ hasText: 'DEAL-COS-PO' }).getByRole('cell');
+  await expect(cells.nth(1)).toHaveText('DEAL-COS-PO', { useInnerText: true });
+  await expect(cells.nth(2)).toHaveText('3 November 2026', { useInnerText: true });
+  const bounds = await table.boundingBox();
+  // В исходной таблице первая колонка занимала 30%, оставшиеся три делили 70% поровну.
+  const width = bounds!.width * 0.7 / 3;
+  for (const [index, key] of keys.slice(1).entries()) {
+    const header = await table.getByRole('columnheader', { name: tr('en', key) }).boundingBox();
+    expect(Math.abs(bounds!.x + bounds!.width - header!.x - (3 - index) * width)).toBeLessThan(1);
+  }
+});
+
+test('в узкой таблице сумма сделки с валютой помещается в одну строку', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await asPersona(page, 'client_on_schedule');
+  const table = page.getByRole('table', { name: tr('en', 'purchases.title') });
+  const amount = table.getByRole('heading', { level: 3 }).getByText('SAR 30,000', { exact: true });
+  await expect(amount).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const fits = await amount.evaluate((el) => {
+    const text = el.getBoundingClientRect();
+    const cell = el.closest('td')!.getBoundingClientRect();
+    return text.height <= parseFloat(getComputedStyle(el).lineHeight) && text.left >= cell.left && text.right <= cell.right;
+  });
+  expect(fits).toBe(true);
+});
+
 test('Purchase Order сохраняется, документы открываются в новой вкладке', async ({ page }) => {
   await asPersona(page, 'client_on_schedule');
   const upload = page.getByRole('button', { name: tr('en', 'purchases.upload_po') });
   await expect(upload).toBeVisible();
   await expect(page.getByText(tr('en', 'purchases.stage.waiting_po'), { exact: true })).toHaveCount(0);
   const row = page.getByRole('row').filter({ hasText: 'DEAL-COS-PO' });
-  const date = row.getByRole('button', { name: /DEAL-COS-PO/ });
-  await date.click();
+  const openPurchase = row.getByRole('button', { name: /DEAL-COS-PO/ });
+  await openPurchase.click();
   const panel = page.getByRole('dialog');
   await expect(panel.getByRole('button', { name: tr('en', 'purchases.upload_po') })).toHaveCount(0);
   const quote = panel.getByRole('link', { name: tr('en', 'purchases.tadum_quote'), exact: true });
   await expect(quote).toHaveAttribute('target', '_blank');
+  await expect(panel.getByText('3 November 2026', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('term')).toHaveText(['purchases.date', 'purchases.amount', 'purchases.status'].map((key) => tr('en', key)));
   const pdf = await quote.evaluate(async (el: HTMLAnchorElement) => (await fetch(el.href)).text());
   expect(pdf).toContain('2026-11-03');
   expect(pdf).not.toContain('deal_cos_po');
@@ -233,7 +268,7 @@ test('Purchase Order сохраняется, документы открываю
   await expect(panel).toBeHidden();
   await chooseOrder('order.pdf', 'application/pdf', '%PDF-1.4 signed order');
   await expect(row.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
-  await date.click();
+  await openPurchase.click();
   await expect(panel.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
   const order = panel.getByRole('link', { name: tr('en', 'purchases.po'), exact: true });
   await expect(order).toHaveAttribute('target', '_blank');
@@ -263,7 +298,21 @@ test('первое и повторное открытие списка плат�
 
 test('Все платежи → детали взноса → сделка с инвойсом и полным графиком', async ({ page, isMobile }) => {
   await asPersona(page, 'client_repaying');
-  const purchaseDate = await page.getByRole('row').filter({ hasText: '60,000' }).getByRole('button').locator('bdi').first().innerText();
+  const purchases = page.getByRole('table', { name: tr('en', 'purchases.title') });
+  const row = purchases.getByRole('row').filter({ hasText: '60,000' });
+  const cells = row.getByRole('cell');
+  const title = row.getByRole('heading', { level: 3 });
+  await expect(cells).toHaveCount(4);
+  await expect(cells.nth(1)).toContainText('DEAL-CRP-1');
+  await expect(purchases).not.toContainText('Al Noor Trading');
+  if (isMobile) {
+    await expect(cells.nth(2)).toContainText('SAR 60,000');
+  } else {
+    await expect(title).toContainText('SAR 60,000');
+    await expect(title.getByRole('button')).toHaveAccessibleName(/DEAL-CRP-1/);
+  }
+  const purchaseDate = '27 July 2026';
+  await expect((isMobile ? title : cells.nth(2)).getByText(purchaseDate, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: tr('en', 'purchases.view_all') }).click();
   const panel = page.getByRole('dialog');
   if (isMobile) {
@@ -278,7 +327,8 @@ test('Все платежи → детали взноса → сделка с и
   const initialPanel = await panel.elementHandle();
   await panel.getByRole('listitem').first().getByRole('button').click();
   await expect(panel.getByText(tr('en', 'repayments.overdue'), { exact: true })).toBeVisible();
-  await panel.getByRole('button', { name: purchaseDate, exact: true }).click();
+  await expect(panel.getByText('Al Noor Trading', { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: '27 Jul', exact: true }).click();
   await expect(panel.getByRole('heading', { name: tr('en', 'purchases.details') })).toBeVisible();
   const heading = panel.getByRole('heading', { name: tr('en', 'purchases.details') });
   const positions = await Promise.all([
@@ -292,6 +342,7 @@ test('Все платежи → детали взноса → сделка с и
   expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
   await expect(panel.getByRole('link', { name: tr('en', 'purchases.invoice') })).toBeVisible();
   await expect(panel.getByText(purchaseDate, { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText('Al Noor Trading');
   await expect(panel).not.toContainText(/DEAL-CRP/i);
   await expect(panel.getByRole('listitem')).toHaveCount(3);
   // Длина даты и статуса меняется, но суммы графика выровнены в одной колонке.
@@ -325,10 +376,16 @@ test('архив и подробности архивной сделки исп�
     await expect(lastCard).toHaveCSS('border-bottom-width', '1px');
     const numberCell = panel.getByRole('cell').filter({ hasText: tr('en', 'purchases.number') });
     await expect(numberCell).toContainText('DEAL-COS-CANCELLED');
-    await expect(panel.getByRole('heading', { level: 3 }).getByText('28 Oct', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { level: 3 }).getByText('28 October 2026', { exact: true })).toBeVisible();
+  } else {
+    await expect(panel.getByRole('cell').nth(1)).toHaveText('DEAL-COS-CANCELLED', { useInnerText: true });
+    await expect(panel.getByRole('cell').nth(2)).toHaveText('28 October 2026', { useInnerText: true });
   }
-  await panel.getByRole('button', { name: /28 Oct.*DEAL-COS-CANCELLED/ }).click();
+  await expect(panel.getByRole('table')).not.toContainText('Riyadh Packaging Co.');
+  await panel.getByRole('button', { name: isMobile ? /28 October 2026.*DEAL-COS-CANCELLED/ : /SAR\s4,000.*DEAL-COS-CANCELLED/ }).click();
   await expect(panel.getByRole('heading', { name: tr('en', 'purchases.details') })).toBeVisible();
+  await expect(panel.getByText('28 October 2026', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('term')).toHaveText(['purchases.date', 'purchases.amount', 'purchases.status'].map((key) => tr('en', key)));
   expect(await archive.evaluate((element) => element.isConnected)).toBe(true);
   await panel.getByRole('button', { name: tr('en', 'common.back') }).click();
   await expect(panel.getByRole('heading', { name: tr('en', 'purchases.inactive') })).toBeVisible();

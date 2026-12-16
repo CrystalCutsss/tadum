@@ -28,6 +28,7 @@ test('Proto: прямая ссылка на сделку из платежа с�
   await asPersona(page, 'payment-linked-purchase', 'ar');
   const panel = page.getByRole('dialog');
   await expect(panel.getByRole('heading', { name: tr('ar', 'purchases.schedule') })).toBeVisible();
+  await expect(panel.getByText('27 يوليو 2026', { exact: true })).toBeVisible();
   const back = panel.getByRole('button', { name: tr('ar', 'common.back') });
   await back.click();
   await expect(panel.getByText(tr('ar', 'repayments.overdue'), { exact: true })).toBeVisible();

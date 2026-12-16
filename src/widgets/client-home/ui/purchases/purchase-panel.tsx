@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { purchaseDetails, purchaseDocumentQuery } from '@/entities/purchase';
 import { repaymentScheduleQuery } from '@/entities/repayment';
 import { useStatusPolling, type Deal, type PurchaseDocumentKind } from '@/shared/api';
-import { formatDateLong, formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
+import { formatDateLong, formatMoney, isLanguage } from '@/shared/i18n';
 import {
   Button,
   Icon,
@@ -50,8 +50,7 @@ function DealView({ deal }: { deal: Deal }) {
   const stage = deal.purchase_stage ?? 'quotation';
   const money = (minor: number) => formatMoney(minor / 100, lang, { cents: true });
   const fields: [string, ReactNode][] = [
-    [t('purchases.date'), deal.created_at && formatDateShort(deal.created_at, lang)],
-    [t('purchases.supplier'), deal.supplier_name?.trim()],
+    [t('purchases.date'), deal.created_at && formatDateLong(deal.created_at, lang)],
     [t('purchases.amount'), deal.amount.amount_minor > 0 && money(deal.amount.amount_minor)],
   ];
   fields.push([
