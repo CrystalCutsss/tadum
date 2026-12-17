@@ -7,10 +7,10 @@
 | Документ | Drive ID | Что брать |
 | :---- | :---- | :---- |
 | План проекта Tadum.md | ищется по имени в папке `00` | §3 целиком — обоснования решений этого промпта |
-| Журнал решений.md | `1l2Mf6T44Hzrk_7wUX-YiQQbYNw-cVeK2` | D-001…D-113 — при любом сомнении искать здесь |
+| Журнал решений.md | `1cMC5oaz9-ELCjRcun-UcepZwE4ownK-I` | D-001…D-114 — при любом сомнении искать здесь |
 | 00-roadmap.md | ищется по имени в папке `00` | состав v1 и критерии готовности |
 | 01-roles.md | `1JrpXr6UVuqPt7t85lXSeiOnID03GA_4T` | `resolveRoles`, матрицы прав, «что не показываем» |
-| 01-cabinet-structure.md | `1x13LZ18wGVH0hcb6Y6Hh4Jt0xfi4DgzX` | маршруты и `screen_id`, оболочка (§2 — сайдбар `sidebar-08`, решение Кирилла 2026-11-06), шкала, карточка шага |
+| 01-cabinet-structure.md | `1qKAq30A9wPbyoorgP10azcyd6MpX407q` | маршруты и `screen_id`, оболочка (§2 — сайдбар `sidebar-08`, решение Кирилла 2026-11-06), шкала, карточка шага |
 | 01-entities.md | `1F2l3jNAUlHjM6JZJgfRqXRjdIWdR58ER` | YAML сущностей → типы и Zod; персоны |
 | 01-statuses.md | `1XEeojLX04fOTNt7d4gPGrsMgwz0cvasi` | маппинг стадий, машины состояний, мок-действия §10 |
 | 01-nfr-locale-brand.md | `1B0T-g4IM70URFYGqWqCuS6InrnrFBSgg` | локаль, форматтеры, NFR, токены, TOV |
@@ -41,10 +41,10 @@
 
 | Файл | Drive ID | Байт | Дата синхронизации |
 | :--- | :--- | ---: | :--- |
-| `00-decision-log.md` | `1l2Mf6T44Hzrk_7wUX-YiQQbYNw-cVeK2` | 93576 | 2026-12-16 |
+| `00-decision-log.md` | `1cMC5oaz9-ELCjRcun-UcepZwE4ownK-I` | 94243 | 2026-12-16 |
 | `00-project-plan.md` | `1bKuGU_8yPYRjrjtCg6dveYTCz6b0jAbt` | 80539 | 2026-11-05 |
 | `00-roadmap.md` | `1G6lT0bt9sdm8n_VM4nnWAkrfETiUvdRh` | 15602 | 2026-11-15 |
-| `01-cabinet-structure.md` | `1x13LZ18wGVH0hcb6Y6Hh4Jt0xfi4DgzX` | 29230 | 2026-12-16 |
+| `01-cabinet-structure.md` | `1qKAq30A9wPbyoorgP10azcyd6MpX407q` | 29412 | 2026-12-16 |
 | `01-entities.md` | `12OpdYn6B81vhbscXwxWzcl5AGHm9Cn9f` | 28010 | 2026-11-30 |
 | `01-nfr-locale-brand.md` | `1B0T-g4IM70URFYGqWqCuS6InrnrFBSgg` | 50116 | 2026-12-16 |
 | `01-roles.md` | `1lC5-bx9fNZON8t35VC119J-vmg8EwouD` | 18880 | 2026-11-27 |
@@ -61,7 +61,7 @@
 | `scenarios/SC-07-limit-active.md` | `1Jz-kl4qVaivP2d7VvxJQ9Xd2dwyMWlxa` | 28802 | 2026-12-16 |
 | `scenarios/SC-08-application-closed.md` | `1BNvSUhGlbB67aL6lC9w-MqudC5Ab37nh` | 13949 | 2026-11-27 |
 | `scenarios/SC-09-returning-client.md` | `11F1uBqDQqfEziklBs_IbYt8hrg0WJjoV` | 11143 | 2026-11-27 |
-| `scenarios/SC-10-service-scenarios.md` | `1MZbe0Q04E2_s9fWe4HeW5gzwqgzBcKU8` | 22289 | 2026-12-16 |
+| `scenarios/SC-10-service-scenarios.md` | `1cQUBjZI4-Sb1esyfhQcDPxFB4uTP3lt4` | 22897 | 2026-12-16 |
 | `scenarios/SP-01-supplier-login-and-home.md` | `1HxoCEOqyTRXm4I-e61QpuAKeVCody01J` | 18348 | 2026-11-27 |
 | `scenarios/SP-02-referral-link-and-qr.md` | `1qt2GPj5FPuV7tdmzESWRsu3ZrhRcW1BS` | 16300 | 2026-11-24 |
 | `scenarios/SP-03-supplier-documents.md` | `1xS0gpWP0-JPbwlB-e8tWjkJt0ckDZnho` | 20373 | 2026-11-25 |
