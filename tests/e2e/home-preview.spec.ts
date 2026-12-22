@@ -76,10 +76,14 @@ for (const lang of ['en', 'ar'] as const) {
       await expect(row).toContainText(balance);
       await row.getByRole('button').click();
       await expect(panel).toContainText(balance);
-      await expect(panel).toContainText('7,500');
-      await expect(history.getByRole('row')).toHaveCount(3);
-      await expect(history.getByRole('row').nth(1).getByText(credits[index]!, { exact: true })).toBeVisible();
-      await expect(history.getByRole('row').nth(2).getByText('500', { exact: true })).toBeVisible();
+      const original = tr(lang, 'repayments.details.original_amount');
+      await expect(panel.getByText(original, { exact: true })).toHaveCount(1);
+      await expect(history.getByRole('rowheader', { name: original })).toBeVisible();
+      await expect(history.locator('tfoot')).toContainText('7,500');
+      const transactions = history.locator('tbody').getByRole('row');
+      await expect(transactions).toHaveCount(2);
+      await expect(transactions.first().getByText(credits[index]!, { exact: true })).toBeVisible();
+      await expect(transactions.last().getByText('500', { exact: true })).toBeVisible();
       if (index === 0) {
         await panel.getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..').getByRole('button').click();
         await expect(panel.getByRole('heading', { name: tr(lang, 'purchases.schedule') })).toBeVisible();

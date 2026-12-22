@@ -21,6 +21,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -181,12 +182,6 @@ function Details({
             {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : due(item)}
           </p>
         )}
-        {partial && (
-          <dl className="flex flex-wrap gap-x-2 text-sm">
-            <dt className="text-muted-foreground">{t('repayments.details.original_amount')}</dt>
-            <dd className="tabular-nums"><MoneyText value={money(item.amount)} /></dd>
-          </dl>
-        )}
       </div>
       {/* Номера платежа нет (Кирилл 2026-12-03); на компьютере дата и поставщик — в одну строку. */}
       <dl className={`flex flex-col text-sm sm:flex-row sm:gap-8 ${partial ? 'gap-2' : 'gap-3'}`}>
@@ -232,6 +227,18 @@ function Details({
                 </TableRow>
               ))}
             </TableBody>
+            {partial && (
+              <TableFooter className="bg-transparent">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead scope="row" className="h-10 ps-0 whitespace-normal">
+                    {t('repayments.details.original_amount')}
+                  </TableHead>
+                  <TableCell className="pe-0 py-2 text-end tabular-nums">
+                    <MoneyText value={money(item.amount)} />
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
           </Table>
         </section>
       )}

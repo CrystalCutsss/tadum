@@ -130,10 +130,11 @@ export const PartialPaymentDetails: Story = {
     const dialog = within(await within(document.body).findByRole('dialog', { name: tr('repayments.details.title') }));
     await expect(dialog.getByText(tr('repayments.details.remaining_amount'))).toBeVisible();
     await expect(dialog.getByText('6,500')).toBeVisible();
-    await expect(dialog.getByText(tr('repayments.details.original_amount'))).toBeVisible();
-    await expect(dialog.getByText('10,000')).toBeVisible();
     const history = within(dialog.getByRole('table', { name: tr('repayments.details.transactions') }));
-    await expect(history.getAllByRole('row')).toHaveLength(3);
+    await expect(history.getAllByRole('row')).toHaveLength(4);
+    const original = history.getByRole('rowheader', { name: tr('repayments.details.original_amount') });
+    await expect(original.closest('tfoot')).toHaveTextContent('10,000');
+    await expect(dialog.getAllByText('10,000')).toHaveLength(1);
     await expect(history.getByText('1,500')).toBeVisible();
     await expect(history.getByText('2,000')).toBeVisible();
   },

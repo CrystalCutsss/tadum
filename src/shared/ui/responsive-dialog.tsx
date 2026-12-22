@@ -102,7 +102,7 @@ function ResponsiveDialogContent({
         variant="ghost"
         size="icon-sm"
         aria-label={closeLabel}
-        className={cn("absolute", isMobile ? "top-6 end-6" : "top-4 end-4")}
+        className={isMobile ? "col-start-1 row-start-1 mt-4 me-4 self-center justify-self-end" : "absolute top-4 end-4"}
       >
         <Icon icon={RiCloseLine} />
       </Button>
@@ -119,8 +119,14 @@ function ResponsiveDialogContent({
         className={className}
         {...props}
       >
-        {children}
-        {close}
+        {close ? (
+          // Первая строка совпадает с DrawerHeadingRow. Крестик остаётся последним в порядке
+          // фокуса, а высота строки учитывает и переносы заголовка, и размер кнопки.
+          <div className="responsive-drawer-grid grid min-h-0 grow grid-cols-1 overflow-y-auto">
+            {children}
+            {close}
+          </div>
+        ) : children}
       </DrawerContent>
     )
   }

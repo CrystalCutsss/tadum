@@ -109,19 +109,32 @@ export const Tall: Story = {
   },
 };
 
-/** Телефон (< md): режим Drawer, кнопка-крестик видна и закрывает окно (Кирилл 2026-11-09). */
-export const Mobile: Story = {
-  globals: { viewport: { value: 'mobile360', isRotated: false } },
+/** В мобильной шторке крестик выровнен по заголовку как в деталях платежа. */
+const mobile = (locale: 'ar' | 'en', theme: 'light' | 'dark'): Story => ({
+  globals: { locale, theme, viewport: { value: 'mobile360', isRotated: false } },
   render: () => <Demo />,
-  play: async ({ globals }) => {
-    const en = globals.locale === 'en';
+  play: async () => {
+    const en = locale === 'en';
     const dialog = await within(document.body).findByRole('dialog');
     await expect(dialog.getAttribute('data-mode')).toBe('drawer');
     await expect(dialog).toHaveAttribute('dir', en ? 'ltr' : 'rtl');
     const close = within(dialog).getByRole('button', { name: en ? 'Close' : 'إغلاق' });
     await expect(close).toBeVisible();
+    const heading = within(dialog).getByRole('heading').getBoundingClientRect();
+    const button = close.getBoundingClientRect();
+    const frame = dialog.getBoundingClientRect();
+    await expect(Math.abs(button.y + button.height / 2 - heading.y - heading.height / 2)).toBeLessThan(1);
+    const inset = en ? frame.right - button.right : button.left - frame.left;
+    await expect(inset).toBeCloseTo(button.width, 0);
+    await userEvent.click(close);
+    await waitFor(() => expect(within(document.body).queryByRole('dialog')).toBeNull());
   },
-};
+});
+
+export const Mobile = mobile('ar', 'light');
+export const MobileArDark = mobile('ar', 'dark');
+export const MobileEnLight = mobile('en', 'light');
+export const MobileEnDark = mobile('en', 'dark');
 
 /**
  * Фокус в шторке (a11y-ревью TD-002, WCAG 2.4.3): на телефоне открытие с триггера переводит фокус внутрь

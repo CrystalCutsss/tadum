@@ -108,7 +108,9 @@ export const SCREENS: readonly Screen[] = [
   persona('client.application.approved', 'client_active', '/c/documents', heading('application.summary.title')),
   persona('client.application.details', 'client_active', '/c/documents', async (page, lang) => {
     await page.getByRole('button', { name: tr(lang, 'application.summary.open') }).click();
-    await expect(page.getByRole('dialog', { name: tr(lang, 'application.details.title') })).toBeVisible();
+    const panel = page.getByRole('dialog', { name: tr(lang, 'application.details.title') });
+    await expect(panel).toBeVisible();
+    await panel.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
   }),
   persona('client.help', 'client_active', '/c/help', heading('help.title')),
   persona('supplier.home', 'supplier_active', '/s/home', heading('stub.coming_soon.title')),
