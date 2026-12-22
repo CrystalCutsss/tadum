@@ -702,6 +702,19 @@ describe('Сценарии главной в Proto', () => {
     expect((await api.limit.get()).used).toEqual(sar(stage === 'preparing_delivery' ? 30_000 : 38_000));
   });
 
+  it('четыре частичных платежа согласованы с остатком сделки и использованным лимитом', async () => {
+    const api = preview('partial');
+    const { installments } = await api.repayment.getSchedule();
+    expect(installments).toHaveLength(4);
+    for (const payment of installments) {
+      expect(payment.status).toBe('overdue');
+      expect(payment.transactions).toHaveLength(2);
+    }
+    expect((await api.deals.get('deal_cos_1')).outstanding).toEqual(sar(21_000));
+    expect((await api.limit.get()).used).toEqual(sar(21_000));
+    expect((await api.limit.get()).available).toEqual(sar(79_000));
+  });
+
   it('исчерпанный лимит и погашенный график пересчитаны из сделок', async () => {
     expect((await preview('limit_full').limit.get()).available).toEqual(sar(0));
     const paid = preview('all_paid');

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Installment } from '@/shared/api';
 
-import { daysUntil, groupSchedule, riyadhToday } from './schedule';
+import { daysUntil, groupSchedule, overdueTotal, paymentAmount, riyadhToday } from './schedule';
 
 const item = (id: string, due_date: string, status: Installment['status']): Installment => ({
   id,
@@ -32,6 +32,35 @@ describe('groupSchedule', () => {
   it('оплаченные — от последнего к первому', () => expect(g.paid.map((i) => i.id)).toEqual(['p2', 'p1']));
   it('предстоящие — по сроку', () => expect(g.upcoming.map((i) => i.id)).toEqual(['u1', 'u2', 'u3']));
   it('пустой график', () => expect(groupSchedule([])).toEqual({ overdue: [], upcoming: [], paid: [], home: [] }));
+});
+
+describe('частичная оплата', () => {
+  const installment = item('o', '2026-10-01', 'overdue');
+  const transactions = [100_050, 50_025].map((amount_minor) => ({
+    date: '2026-10-02', amount: { amount_minor, currency: 'SAR' as const },
+  }));
+
+  it('вычитает все зачисления без округления и не меняет исходную сумму', () => {
+    const partial = { ...installment, transactions };
+    expect(paymentAmount(partial).amount_minor).toBe(849_925);
+    expect(paymentAmount({ ...partial, status: 'upcoming' }).amount_minor).toBe(849_925);
+    expect(paymentAmount({ ...partial, status: 'paid' }).amount_minor).toBe(1_000_000);
+    expect(paymentAmount(installment).amount_minor).toBe(1_000_000);
+    expect(paymentAmount({ ...installment, transactions: [] })).toEqual(installment.amount);
+  });
+
+  it('не показывает отрицательный остаток при переплате', () => {
+    expect(paymentAmount({ ...installment, amount: { currency: 'SAR', amount_minor: 10 }, transactions }).amount_minor).toBe(0);
+  });
+
+  it('показывает четыре просрочки, считает все пять и исключает оплаченные и предстоящие', () => {
+    const items = [
+      ...Array.from({ length: 5 }, (_, i) => ({ ...installment, id: String(i), transactions })),
+      item('p', '2026-09-01', 'paid'), item('u', '2026-12-01', 'upcoming'),
+    ];
+    expect(groupSchedule(items).home.map((i) => i.id)).toEqual(['0', '1', '2', '3']);
+    expect(overdueTotal(items)).toEqual({ currency: 'SAR', amount_minor: 4_249_625 });
+  });
 });
 
 describe('daysUntil', () => {

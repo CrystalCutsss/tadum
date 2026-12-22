@@ -58,3 +58,37 @@ test('Proto: повторная загрузка исправляет один �
   await payments.getByRole('button', { name: tr('en', 'common.retry') }).click();
   await expect(payments.getByRole('listitem')).toHaveCount(3);
 });
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`частичная оплата — сумма просрочек и внесения каждого платежа (${lang})`, async ({ page }) => {
+    await asPersona(page, 'payment-partial', lang);
+    const payments = page.locator('#repayments');
+    const rows = payments.getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+    await expect(payments.getByRole('status')).toContainText('21,000');
+    await expect(payments.getByRole('link', { name: tr(lang, 'repayments.how_to_pay.cta') })).toHaveCount(4);
+    const panel = page.getByRole('dialog');
+    const history = panel.getByRole('table', { name: tr(lang, 'repayments.details.transactions') });
+    const balances = ['6,000', '5,500', '5,000', '4,500'];
+    const credits = ['1,000', '1,500', '2,000', '2,500'];
+    for (const [index, balance] of balances.entries()) {
+      const row = rows.nth(index);
+      await expect(row).toContainText(balance);
+      await row.getByRole('button').click();
+      await expect(panel).toContainText(balance);
+      await expect(panel).toContainText('7,500');
+      await expect(history.getByRole('row')).toHaveCount(3);
+      await expect(history.getByRole('row').nth(1).getByText(credits[index]!, { exact: true })).toBeVisible();
+      await expect(history.getByRole('row').nth(2).getByText('500', { exact: true })).toBeVisible();
+      if (index === 0) {
+        await panel.getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..').getByRole('button').click();
+        await expect(panel.getByRole('heading', { name: tr(lang, 'purchases.schedule') })).toBeVisible();
+        await expect(panel.getByRole('listitem')).toContainText(balances);
+        await panel.getByRole('button', { name: tr(lang, 'common.back') }).click();
+        await expect(history).toBeVisible();
+      }
+      await panel.getByRole('button', { name: tr(lang, 'common.close'), exact: true }).first().click();
+      await expect(panel).toBeHidden();
+    }
+  });
+}

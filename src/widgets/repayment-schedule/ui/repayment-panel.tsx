@@ -5,7 +5,7 @@ import { useIsMobile } from '@/shared/lib';
 import { useTranslation } from 'react-i18next';
 
 import { purchaseDetails } from '@/entities/purchase';
-import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
+import { groupSchedule, paymentAmount, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { track } from '@/shared/analytics';
 import {
   Button,
@@ -18,6 +18,12 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   useDialogTitleFocus,
 } from '@/shared/ui';
 
@@ -156,12 +162,14 @@ function Details({
   const purchaseDate = purchase.data?.created_at ? shortDate(purchase.data.created_at) : undefined;
   const overdue = item.status === 'overdue';
   const paid = item.status === 'paid';
+  const partial = !paid && Boolean(item.transactions?.length);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={partial ? 'flex flex-col gap-4 sm:gap-6' : 'flex flex-col gap-6'}>
       <div className="flex flex-col gap-2">
+        {partial && <p className="text-sm text-muted-foreground">{t('repayments.details.remaining_amount')}</p>}
         <p className="text-3xl font-medium tabular-nums">
-          <MoneyText value={money(item)} />
+          <MoneyText value={money(paymentAmount(item))} />
         </p>
         {overdue ? (
           <p className="flex items-center gap-2.5 text-sm text-destructive">
@@ -173,16 +181,22 @@ function Details({
             {paid && item.paid_at ? t('repayments.paid_on', { date: date(item.paid_at) }) : due(item)}
           </p>
         )}
+        {partial && (
+          <dl className="flex flex-wrap gap-x-2 text-sm">
+            <dt className="text-muted-foreground">{t('repayments.details.original_amount')}</dt>
+            <dd className="tabular-nums"><MoneyText value={money(item.amount)} /></dd>
+          </dl>
+        )}
       </div>
       {/* Номера платежа нет (Кирилл 2026-12-03); на компьютере дата и поставщик — в одну строку. */}
-      <dl className="flex flex-col gap-3 text-sm sm:flex-row sm:gap-8">
-        <Row label={t('repayments.details.due_date')}>
+      <dl className={`flex flex-col text-sm sm:flex-row sm:gap-8 ${partial ? 'gap-2' : 'gap-3'}`}>
+        <Row compact={partial} label={t('repayments.details.due_date')}>
           <bdi>{date(item.due_date)}</bdi>
         </Row>
-        <Row label={t('repayments.details.supplier')}>
+        <Row compact={partial} label={t('repayments.details.supplier')}>
           <bdi>{item.supplier_name}</bdi>
         </Row>
-        <Row label={t('purchases.payment_deal')}>
+        <Row compact={partial} label={t('purchases.payment_deal')}>
           {purchase.isPending ? (
             <Skeleton className="h-5 w-24" aria-label={t('common.loading')} />
           ) : onPurchase ? (
@@ -194,6 +208,33 @@ function Details({
           )}
         </Row>
       </dl>
+      {item.transactions && item.transactions.length > 0 && (
+        <section>
+          <h3 className="mb-2 font-semibold">{t('repayments.details.transactions')}</h3>
+          <Table aria-label={t('repayments.details.transactions')}>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead scope="col" className="h-10 ps-0 whitespace-normal text-muted-foreground">
+                  {t('repayments.details.transaction_date')}
+                </TableHead>
+                <TableHead scope="col" className="h-10 pe-0 text-end whitespace-normal text-muted-foreground">
+                  {t('repayments.details.transaction_amount')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {item.transactions.map((transaction, index) => (
+                <TableRow key={index} className="hover:bg-transparent">
+                  <TableCell className="ps-0 whitespace-normal"><bdi>{date(transaction.date)}</bdi></TableCell>
+                  <TableCell className="pe-0 text-end tabular-nums">
+                    <MoneyText value={money(transaction.amount)} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      )}
       {/* «Как оплатить» — только точка входа (D-104): способ оплаты не прорабатывается, кнопка ведёт в WhatsApp Tadum.
           У просроченного — та же кнопка, без подсказки «Написать нам» (Кирилл 2026-12-03); без иконки. */}
       <PaymentAction item={item} company={company} />
@@ -201,11 +242,11 @@ function Details({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ compact, label, children }: { compact: boolean; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-normal">{children}</dd>
+    <div className={compact ? 'flex justify-between gap-3 sm:flex-col sm:justify-start sm:gap-0.5' : 'flex flex-col gap-0.5'}>
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className={compact ? 'min-w-0 text-end font-normal wrap-anywhere sm:text-start' : 'font-normal'}>{children}</dd>
     </div>
   );
 }

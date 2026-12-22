@@ -66,6 +66,16 @@ export const SCREENS: readonly Screen[] = [
   persona('client.home.purchase_action', 'client_on_schedule', '/c/home', heading('purchases.title')),
   // Два лимита: покупки и платежи по обеим заявкам, просроченный взнос первым.
   persona('client.home.repayments', 'client_repaying', '/', heading('home.payments.title')),
+  persona('client.home.partial', 'payment-partial', '/', async (page, lang) => {
+    await expect(page.getByText(tr(lang, 'repayments.overdue_total'))).toBeVisible();
+  }),
+  persona('client.home.partial_details', 'payment-partial', '/', async (page, lang) => {
+    await page.locator('#repayments').getByRole('listitem').first().getByRole('button').click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('table', { name: tr(lang, 'repayments.details.transactions') })).toBeVisible();
+    await expect(panel.getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..').getByRole('button')).toBeVisible();
+    await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  }),
   persona('client.home.repayment_details', 'client_first_purchase', '/c/home', async (page, lang) => {
     await page.locator('#repayments').getByRole('listitem').first().getByRole('button').first().click();
     const panel = page.getByRole('dialog', { name: tr(lang, 'repayments.details.title') });

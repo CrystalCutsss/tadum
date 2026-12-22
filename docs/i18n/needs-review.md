@@ -214,3 +214,9 @@
 | `settings.saved` | ar, en | تم حفظ التغييرات / Changes saved | 2026-12-16. Настройки. Подтверждение сохранения в тосте. |
 | `settings.invalidPhone` | ar, en | أدخل رقم هاتف يتكوّن من 7 إلى 15 رقمًا / Enter a phone number with 7 to 15 digits | 2026-12-16. Настройки. Допустимая длина телефона. |
 | `settings.invalidEmail` | ar, en | تحقّق من صيغة البريد الإلكتروني وأدخل العنوان كاملًا / Check the format and enter the full email address | 2026-12-16. Настройки. Подсказка при неверном формате адреса. |
+| `repayments.overdue_total` | ar, en | إجمالي المبالغ المتأخرة / Total overdue | 2026-12-22. Общий остаток по всем просроченным платежам. |
+| `repayments.details.transactions` | ar, en | سجل السداد / Transaction history | 2026-12-22. История внесений по выбранному платежу. |
+| `repayments.details.transaction_date` | ar, en | تاريخ السداد / Date paid | 2026-12-22. Дата фактического внесения денег. |
+| `repayments.details.transaction_amount` | ar, en | المبلغ المسدّد / Amount paid | 2026-12-22. Сумма одного внесения. |
+| `repayments.details.original_amount` | ar, en | المبلغ الأصلي / Original amount | 2026-12-22. Сумма платежа до вычета внесений. |
+| `repayments.details.remaining_amount` | ar, en | المتبقي للسداد / Left to pay | 2026-12-22. Остаток к оплате с учётом всех внесений. |
