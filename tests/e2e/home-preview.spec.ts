@@ -98,9 +98,15 @@ for (const lang of ['en', 'ar'] as const) {
       await expect(transactions.first().getByText(credits[index]!, { exact: true })).toBeVisible();
       await expect(transactions.last().getByText('500', { exact: true })).toBeVisible();
       if (index === 0) {
+        // Отступ от реквизитов до первой таблицы одинаков у платежа и связанной сделки.
+        const sectionGap = () => panel.locator('dl + section').first().evaluate((section) =>
+          section.getBoundingClientRect().top - section.previousElementSibling!.getBoundingClientRect().bottom,
+        );
+        const paymentGap = await sectionGap();
         await panel.getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..').getByRole('button').click();
         await expect(panel.getByRole('heading', { name: tr(lang, 'purchases.schedule') })).toBeVisible();
         await expect(panel.getByRole('listitem')).toContainText(balances);
+        expect(paymentGap).toBeCloseTo(await sectionGap(), 0);
         await panel.getByRole('button', { name: tr(lang, 'common.back') }).click();
         await expect(history).toBeVisible();
       }

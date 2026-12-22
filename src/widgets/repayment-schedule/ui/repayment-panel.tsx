@@ -181,54 +181,56 @@ function Details({
           </p>
         )}
       </div>
-      <dl className={`flex flex-col text-sm sm:flex-row sm:gap-8 ${partial ? 'gap-2' : 'gap-3'}`}>
-        <Row compact={partial} label={t('repayments.details.due_date')}>
-          <bdi>{date(item.due_date)}</bdi>
-        </Row>
-        {partial && (
-          <Row compact={partial} label={t('repayments.details.original_amount')}>
-            <MoneyText value={money(item.amount)} />
+      <div className="flex flex-col gap-10">
+        <dl className={`flex flex-col text-sm sm:flex-row sm:gap-8 ${partial ? 'gap-2' : 'gap-3'}`}>
+          <Row compact={partial} label={t('repayments.details.due_date')}>
+            <bdi>{date(item.due_date)}</bdi>
           </Row>
-        )}
-        <Row compact={partial} label={t('purchases.payment_deal')}>
-          {purchase.isPending ? (
-            <Skeleton className="h-5 w-24" aria-label={t('common.loading')} />
-          ) : onPurchase ? (
-            <Button variant="link" className="h-auto p-0 font-normal text-status-received" onClick={() => onPurchase(item.deal_id)}>
-              <bdi>{purchaseDate ?? t('purchases.details')}</bdi>
-            </Button>
-          ) : (
-            <bdi>{purchaseDate ?? t('purchases.unknown')}</bdi>
+          {partial && (
+            <Row compact={partial} label={t('repayments.details.original_amount')}>
+              <MoneyText value={money(item.amount)} />
+            </Row>
           )}
-        </Row>
-      </dl>
-      {item.transactions && item.transactions.length > 0 && (
-        <section>
-          <h3 className="mb-2 font-semibold">{t('repayments.details.transactions')}</h3>
-          <Table aria-label={t('repayments.details.transactions')}>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead scope="col" className="h-10 ps-0 whitespace-normal text-muted-foreground">
-                  {t('repayments.details.transaction_date')}
-                </TableHead>
-                <TableHead scope="col" className="h-10 pe-0 text-end whitespace-normal text-muted-foreground">
-                  {t('repayments.details.transaction_amount')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {item.transactions.map((transaction, index) => (
-                <TableRow key={index} className="hover:bg-transparent">
-                  <TableCell className="ps-0 whitespace-normal"><bdi>{date(transaction.date)}</bdi></TableCell>
-                  <TableCell className="pe-0 text-end tabular-nums">
-                    <MoneyText value={money(transaction.amount)} />
-                  </TableCell>
+          <Row compact={partial} label={t('purchases.payment_deal')}>
+            {purchase.isPending ? (
+              <Skeleton className="h-5 w-24" aria-label={t('common.loading')} />
+            ) : onPurchase ? (
+              <Button variant="link" className="h-auto p-0 font-normal text-status-received" onClick={() => onPurchase(item.deal_id)}>
+                <bdi>{purchaseDate ?? t('purchases.details')}</bdi>
+              </Button>
+            ) : (
+              <bdi>{purchaseDate ?? t('purchases.unknown')}</bdi>
+            )}
+          </Row>
+        </dl>
+        {item.transactions && item.transactions.length > 0 && (
+          <section>
+            <h3 className="mb-2 font-semibold">{t('repayments.details.transactions')}</h3>
+            <Table aria-label={t('repayments.details.transactions')}>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead scope="col" className="h-10 ps-0 whitespace-normal text-muted-foreground">
+                    {t('repayments.details.transaction_date')}
+                  </TableHead>
+                  <TableHead scope="col" className="h-10 pe-0 text-end whitespace-normal text-muted-foreground">
+                    {t('repayments.details.transaction_amount')}
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-      )}
+              </TableHeader>
+              <TableBody>
+                {item.transactions.map((transaction, index) => (
+                  <TableRow key={index} className="hover:bg-transparent">
+                    <TableCell className="ps-0 whitespace-normal"><bdi>{date(transaction.date)}</bdi></TableCell>
+                    <TableCell className="pe-0 text-end tabular-nums">
+                      <MoneyText value={money(transaction.amount)} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        )}
+      </div>
       {/* «Как оплатить» — только точка входа (D-104): способ оплаты не прорабатывается, кнопка ведёт в WhatsApp Tadum.
           У просроченного — та же кнопка, без подсказки «Написать нам» (Кирилл 2026-12-03); без иконки. */}
       <PaymentAction item={item} company={company} />
