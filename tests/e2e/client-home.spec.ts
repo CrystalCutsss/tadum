@@ -327,7 +327,8 @@ test('Все платежи → детали взноса → сделка с и
   const initialPanel = await panel.elementHandle();
   await panel.getByRole('listitem').first().getByRole('button').click();
   await expect(panel.getByText(tr('en', 'repayments.overdue'), { exact: true })).toBeVisible();
-  await expect(panel.getByText('Al Noor Trading', { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText('Al Noor Trading');
+  await expect(panel.locator('dt')).toHaveText([tr('en', 'repayments.details.due_date'), tr('en', 'purchases.payment_deal')]);
   await panel.getByRole('button', { name: '27 Jul', exact: true }).click();
   await expect(panel.getByRole('heading', { name: tr('en', 'purchases.details') })).toBeVisible();
   const heading = panel.getByRole('heading', { name: tr('en', 'purchases.details') });

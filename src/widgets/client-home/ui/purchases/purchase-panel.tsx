@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { purchaseDetails, purchaseDocumentQuery } from '@/entities/purchase';
-import { repaymentScheduleQuery } from '@/entities/repayment';
+import { paymentAmount, repaymentScheduleQuery } from '@/entities/repayment';
 import { useStatusPolling, type Deal, type PurchaseDocumentKind } from '@/shared/api';
 import { formatDateLong, formatMoney, isLanguage } from '@/shared/i18n';
 import {
@@ -112,7 +112,7 @@ function FinalSchedule({ id }: { id: string }) {
               <bdi>{formatDateLong(item.due_date, lang)}</bdi>
             </span>
             <span className="text-center tabular-nums">
-              <bdi>{formatMoney(item.amount.amount_minor / 100, lang, { cents: true })}</bdi>
+              <bdi>{formatMoney(paymentAmount(item).amount_minor / 100, lang, { cents: true })}</bdi>
             </span>
             <span className={item.status === 'overdue' ? 'text-end text-destructive' : 'text-end text-muted-foreground'}>
               {t(item.status === 'paid' ? 'repayments.groups.paid' : `home.payments.status.${item.status}`)}

@@ -17,6 +17,7 @@
   {"id": "payment-empty", "group": "Платежи", "title": "Платежей ещё нет", "persona": "client_on_schedule", "mode": "quotation"},
   {"id": "payment-on-schedule", "group": "Платежи", "title": "Платежи по графику", "persona": "client_on_schedule", "mode": "on_schedule"},
   {"id": "payment-home-overdue", "group": "Платежи", "title": "Главная с просрочкой", "persona": "client_repaying", "mode": "home_overdue"},
+  {"id": "payment-partial", "group": "Платежи", "title": "Частично погашенные платежи", "persona": "client_on_schedule", "mode": "partial"},
   {"id": "payment-all-paid", "group": "Платежи", "title": "Все платежи погашены", "persona": "client_on_schedule", "mode": "all_paid"},
   {"id": "payment-history", "group": "Платежи", "title": "Все платежи", "persona": "client_repaying", "mode": "full"},
   {"id": "payment-upcoming", "group": "Платежи", "title": "Предстоящий платёж", "persona": "client_repaying", "mode": "upcoming"},

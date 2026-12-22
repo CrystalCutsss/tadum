@@ -75,15 +75,29 @@ async function checkPanel(en: boolean, panel: HTMLElement) {
   await expect(body!.scrollHeight).toBeGreaterThan(body!.clientHeight);
 }
 
-const story = (locale: 'ar' | 'en', theme: 'light' | 'dark'): Story => ({
-  globals: { locale, theme, viewport: { value: 'desktop1280', isRotated: false } },
+const story = (locale: 'ar' | 'en', theme: 'light' | 'dark', viewport = 'desktop1280'): Story => ({
+  globals: { locale, theme, viewport: { value: viewport, isRotated: false } },
   args: { open: true, onOpenChange: () => {}, title: '', closeLabel: '' },
   render: () => <Demo />,
   play: async () => {
     // Открыта до загрузки vaul (первая история) — Sheet, иначе Drawer; проверки одинаковы для обоих.
     const panel = await findPanel();
     await checkPanel(locale === 'en', panel);
-    await userEvent.click(within(panel).getAllByRole('button')[0]!);
+    const [back, close] = within(panel).getAllByRole('button');
+    const description = panel.querySelector<HTMLElement>('[data-slot$="-description"]')!;
+    const text = description.getBoundingClientRect();
+    const mobile = viewport === 'mobile360';
+    await expect(getComputedStyle(description.parentElement!).paddingTop).toBe(mobile ? '12px' : '16px');
+    // В мобильной шапке по тексту ровняем глиф, на десктопе — кнопку целиком.
+    for (const action of [back!, close!]) {
+      const target = action.getBoundingClientRect();
+      await expect(target.width).toBeCloseTo(32);
+      await expect(target.height).toBeCloseTo(32);
+      const edge = mobile ? action.querySelector('svg path')!.getBoundingClientRect() : target;
+      const atLeft = (action === back) === (locale === 'en');
+      await expect(Math.abs(atLeft ? edge.left - text.left : edge.right - text.right)).toBeLessThan(1);
+    }
+    await userEvent.click(back!);
     await expect(within(panel).getAllByRole('button')).toHaveLength(1);
   },
 });
@@ -92,6 +106,10 @@ export const ArLight = story('ar', 'light');
 export const EnLight = story('en', 'light');
 export const ArDark = story('ar', 'dark');
 export const EnDark = story('en', 'dark');
+export const MobileArLight = story('ar', 'light', 'mobile360');
+export const MobileEnLight = story('en', 'light', 'mobile360');
+export const MobileArDark = story('ar', 'dark', 'mobile360');
+export const MobileEnDark = story('en', 'dark', 'mobile360');
 
 /** Открытие после загрузки vaul (как на экране: панель смонтирована закрытой) — режим Drawer, direction по языку. */
 export const OpensAsDrawer: Story = {

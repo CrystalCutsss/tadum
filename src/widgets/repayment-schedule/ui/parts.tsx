@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { daysUntil, type Installment } from '@/entities/repayment';
+import { daysUntil, paymentAmount, type Installment } from '@/entities/repayment';
 import { formatDateLong, formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
 import { useNow } from '@/shared/lib';
 import { track } from '@/shared/analytics';
@@ -32,7 +32,7 @@ export function useMoneyAndDate() {
   const { i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
   return {
-    money: (i: Pick<Installment, 'amount'>) => formatMoney(i.amount.amount_minor / 100, lang, { cents: true }),
+    money: (amount: Installment['amount']) => formatMoney(amount.amount_minor / 100, lang, { cents: true }),
     date: (iso: string) => formatDateLong(iso, lang),
     /** Дата на карточках главной: «20 Nov», год — только если не текущий (Кирилл 2026-11-30). */
     shortDate: (iso: string) => formatDateShort(iso, lang),
@@ -74,7 +74,7 @@ export function InstallmentRow({ item, onOpen, action }: { item: Installment; on
         >
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-base font-semibold text-foreground">
-              <MoneyText value={money(item)} />
+              <MoneyText value={money(paymentAmount(item))} />
             </span>
             <bdi className={cn('text-sm font-normal', item.status === 'overdue' ? 'text-destructive' : 'text-foreground')}>
               {shortDate(item.due_date)}

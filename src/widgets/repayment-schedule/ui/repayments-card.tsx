@@ -2,11 +2,11 @@ import { RiCalendarScheduleLine } from '@remixicon/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { groupSchedule, type Installment, type RepaymentSchedule } from '@/entities/repayment';
+import { groupSchedule, overdueTotal, type Installment, type RepaymentSchedule } from '@/entities/repayment';
 import { countBucket, track } from '@/shared/analytics';
 import { Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon } from '@/shared/ui';
 
-import { InstallmentRow, PaymentAction } from './parts';
+import { InstallmentRow, MoneyText, PaymentAction, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -30,6 +30,7 @@ function initialPaymentView(initialCase: string | undefined, groups: ReturnType<
 
 export function RepaymentsCard({ schedule, initialCase, company, renderPurchase }: RepaymentsCardProps) {
   const { t } = useTranslation();
+  const { money } = useMoneyAndDate();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const groups = groupSchedule(schedule.installments);
@@ -80,7 +81,18 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
           </Button>
         )}
       </div>
-      <Card className={`min-w-0 border border-border ring-0 ${first ? 'home-list-geometry p-(--home-list-inset)' : 'px-5 py-8 md:px-7 md:py-6'}`}>
+      <Card className={`min-w-0 gap-2 border border-border ring-0 ${first ? 'home-list-geometry p-(--home-list-inset)' : 'px-5 py-8 md:px-7 md:py-6'}`}>
+        {hasOverdue && (
+          <div
+            role="status"
+            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-(--home-list-hover-radius) bg-destructive/10 p-3 text-foreground"
+          >
+            <span className="text-sm">{t('repayments.overdue_total')}</span>
+            <span className="text-base font-semibold tabular-nums">
+              <MoneyText value={money(overdueTotal(groups.overdue))} />
+            </span>
+          </div>
+        )}
         {first ? (
           <ul>
             {groups.home.map((item) => (

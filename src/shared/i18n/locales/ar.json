@@ -601,9 +601,12 @@
     "details": {
       "back": "العودة إلى سجل الدفعات",
       "due_date": "تاريخ الدفعة",
+      "original_amount": "المبلغ الأصلي",
       "reference": "رقم الدفعة",
-      "supplier": "المورّد",
-      "title": "الدفعة"
+      "title": "الدفعة",
+      "transaction_amount": "المبلغ المسدّد",
+      "transaction_date": "تاريخ السداد",
+      "transactions": "سجل السداد"
     },
     "due_in_days_zero": "بعد {count} يوم",
     "due_in_days_one": "غدًا",
@@ -631,6 +634,7 @@
     "overdue_days_many": "منذ {count} يومًا",
     "overdue_days_other": "منذ {count} يوم",
     "overdue_hint": "إذا كنت قد سدّدت الدفعة، فلا حاجة لأي إجراء آخر منك. وإذا كان لديك سؤال، راسلنا",
+    "overdue_total": "إجمالي المبالغ المتأخرة",
     "paid_on": "تم السداد في {date}",
     "title": "جدول الدفعات"
   },

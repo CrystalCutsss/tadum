@@ -256,6 +256,10 @@ export const InstallmentSchema = z.object({
   due_date: DateSchema,
   amount: MoneySchema,
   status: InstallmentStatusSchema,
+  transactions: z.array(z.object({
+    date: DateSchema,
+    amount: MoneySchema.extend({ amount_minor: z.number().int().positive() }),
+  })).optional(),
   paid_at: DateTimeSchema.optional(),
 });
 

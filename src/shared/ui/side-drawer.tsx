@@ -32,12 +32,12 @@ function DrawerHeadingRow({ children, backAction, closeLabel, onClose }: {
   return (
     <div className="flex items-center gap-2 text-start">
       {backAction && (
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={backAction.label} onClick={backAction.onClick}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={backAction.label} className="max-md:-ms-2.5" onClick={backAction.onClick}>
           <Icon icon={RiArrowLeftLine} />
         </Button>
       )}
       {children}
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={closeLabel} className="ms-auto" onClick={onClose}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={closeLabel} className="ms-auto max-md:-me-2.5" onClick={onClose}>
         <Icon icon={RiCloseLine} />
       </Button>
     </div>
@@ -130,7 +130,7 @@ function SideDrawer({
         {...focusProps}
         {...describedBy}
       >
-        <SheetHeader className="gap-0.5 p-4 md:gap-1.5">
+        <SheetHeader className="gap-0.5 p-4 max-md:pt-3 md:gap-1.5">
           {heading(SheetTitle)}
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>

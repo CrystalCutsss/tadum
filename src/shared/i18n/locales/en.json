@@ -541,9 +541,12 @@
     "details": {
       "back": "Back to payment history",
       "due_date": "Payment date",
+      "original_amount": "Original amount",
       "reference": "Payment number",
-      "supplier": "Supplier",
-      "title": "Payment"
+      "title": "Payment",
+      "transaction_amount": "Amount paid",
+      "transaction_date": "Date paid",
+      "transactions": "Transaction history"
     },
     "due_in_days_one": "Tomorrow",
     "due_in_days_other": "In {count} days",
@@ -563,6 +566,7 @@
     "overdue_days_one": "{count} day ago",
     "overdue_days_other": "{count} days ago",
     "overdue_hint": "If you've already paid, nothing else is needed from you. If you have a question, message us",
+    "overdue_total": "Total overdue",
     "paid_on": "Paid on {date}",
     "title": "Payment schedule"
   },
