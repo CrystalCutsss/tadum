@@ -543,8 +543,6 @@
       "due_date": "Payment date",
       "original_amount": "Original amount",
       "reference": "Payment number",
-      "remaining_amount": "Left to pay",
-      "supplier": "Supplier",
       "title": "Payment",
       "transaction_amount": "Amount paid",
       "transaction_date": "Date paid",

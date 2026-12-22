@@ -21,7 +21,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -168,7 +167,6 @@ function Details({
   return (
     <div className={partial ? 'flex flex-col gap-4 sm:gap-6' : 'flex flex-col gap-6'}>
       <div className="flex flex-col gap-2">
-        {partial && <p className="text-sm text-muted-foreground">{t('repayments.details.remaining_amount')}</p>}
         <p className="text-3xl font-medium tabular-nums">
           <MoneyText value={money(paymentAmount(item))} />
         </p>
@@ -183,14 +181,15 @@ function Details({
           </p>
         )}
       </div>
-      {/* Номера платежа нет (Кирилл 2026-12-03); на компьютере дата и поставщик — в одну строку. */}
       <dl className={`flex flex-col text-sm sm:flex-row sm:gap-8 ${partial ? 'gap-2' : 'gap-3'}`}>
         <Row compact={partial} label={t('repayments.details.due_date')}>
           <bdi>{date(item.due_date)}</bdi>
         </Row>
-        <Row compact={partial} label={t('repayments.details.supplier')}>
-          <bdi>{item.supplier_name}</bdi>
-        </Row>
+        {partial && (
+          <Row compact={partial} label={t('repayments.details.original_amount')}>
+            <MoneyText value={money(item.amount)} />
+          </Row>
+        )}
         <Row compact={partial} label={t('purchases.payment_deal')}>
           {purchase.isPending ? (
             <Skeleton className="h-5 w-24" aria-label={t('common.loading')} />
@@ -227,18 +226,6 @@ function Details({
                 </TableRow>
               ))}
             </TableBody>
-            {partial && (
-              <TableFooter className="bg-transparent">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead scope="row" className="h-10 ps-0 whitespace-normal">
-                    {t('repayments.details.original_amount')}
-                  </TableHead>
-                  <TableCell className="pe-0 py-2 text-end tabular-nums">
-                    <MoneyText value={money(item.amount)} />
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            )}
           </Table>
         </section>
       )}

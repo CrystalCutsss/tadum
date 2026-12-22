@@ -128,12 +128,13 @@ export const PartialPaymentDetails: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: /6,500/ }));
     const dialog = within(await within(document.body).findByRole('dialog', { name: tr('repayments.details.title') }));
-    await expect(dialog.getByText(tr('repayments.details.remaining_amount'))).toBeVisible();
     await expect(dialog.getByText('6,500')).toBeVisible();
+    await expect(dialog.queryByText(partiallyPaid.installments[0]!.supplier_name)).toBeNull();
+    const original = dialog.getByText(tr('repayments.details.original_amount'));
+    await expect(original.nextElementSibling).toHaveTextContent('10,000');
+    await expect(original.closest('dl')).toContainElement(dialog.getByText(tr('purchases.payment_deal')));
     const history = within(dialog.getByRole('table', { name: tr('repayments.details.transactions') }));
-    await expect(history.getAllByRole('row')).toHaveLength(4);
-    const original = history.getByRole('rowheader', { name: tr('repayments.details.original_amount') });
-    await expect(original.closest('tfoot')).toHaveTextContent('10,000');
+    await expect(history.getAllByRole('row')).toHaveLength(3);
     await expect(dialog.getAllByText('10,000')).toHaveLength(1);
     await expect(history.getByText('1,500')).toBeVisible();
     await expect(history.getByText('2,000')).toBeVisible();
@@ -199,6 +200,8 @@ export const DirectPaidDetails: Story = {
   play: async () => {
     const body = within(document.body);
     const details = within(await body.findByRole('dialog', { name: tr('repayments.details.title') }));
+    await expect(details.queryByText(withOverdue.installments[0]!.supplier_name)).toBeNull();
+    await expect(details.queryByText(tr('repayments.details.original_amount'))).toBeNull();
     await expect(details.queryByRole('link', { name: tr('repayments.how_to_pay.cta') })).toBeNull();
     details.getByRole('button', { name: tr('common.back') }).focus();
     await userEvent.keyboard('{Enter}');
@@ -234,6 +237,8 @@ export const HistoryAndDetails: Story = {
         { timeout: 5000 },
       );
       const d = within(dialog);
+      await expect(d.queryByText(withOverdue.installments[1]!.supplier_name)).toBeNull();
+      await expect(d.queryByText(tr('repayments.details.original_amount'))).toBeNull();
       await expect(d.queryByRole('table')).toBeNull();
       // «Как оплатить» — точка входа в WhatsApp с датой платежа и компанией (D-104).
       const pay = await d.findByRole('link', { name: tr('repayments.how_to_pay.cta') });

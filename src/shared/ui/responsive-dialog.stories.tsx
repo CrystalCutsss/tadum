@@ -122,10 +122,13 @@ const mobile = (locale: 'ar' | 'en', theme: 'light' | 'dark'): Story => ({
     await expect(close).toBeVisible();
     const heading = within(dialog).getByRole('heading').getBoundingClientRect();
     const button = close.getBoundingClientRect();
-    const frame = dialog.getBoundingClientRect();
+    const glyph = close.querySelector('svg path')!.getBoundingClientRect();
+    const header = dialog.querySelector<HTMLElement>('[data-slot="responsive-dialog-header"]')!;
     await expect(Math.abs(button.y + button.height / 2 - heading.y - heading.height / 2)).toBeLessThan(1);
-    const inset = en ? frame.right - button.right : button.left - frame.left;
-    await expect(inset).toBeCloseTo(button.width, 0);
+    await expect(Math.abs(en ? heading.right - glyph.right : glyph.left - heading.left)).toBeLessThan(1);
+    await expect(button.width).toBeCloseTo(32);
+    await expect(button.height).toBeCloseTo(32);
+    await expect(getComputedStyle(header).paddingTop).toBe('12px');
     await userEvent.click(close);
     await waitFor(() => expect(within(document.body).queryByRole('dialog')).toBeNull());
   },

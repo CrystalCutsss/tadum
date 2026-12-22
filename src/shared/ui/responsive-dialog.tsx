@@ -102,7 +102,7 @@ function ResponsiveDialogContent({
         variant="ghost"
         size="icon-sm"
         aria-label={closeLabel}
-        className={isMobile ? "col-start-1 row-start-1 mt-4 me-4 self-center justify-self-end" : "absolute top-4 end-4"}
+        className={isMobile ? "col-start-1 row-start-1 mt-3 me-1.5 self-center justify-self-end" : "absolute top-4 end-4"}
       >
         <Icon icon={RiCloseLine} />
       </Button>

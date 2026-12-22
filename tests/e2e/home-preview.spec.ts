@@ -60,6 +60,16 @@ test('Proto: повторная загрузка исправляет один �
 });
 
 for (const lang of ['en', 'ar'] as const) {
+  test(`у предстоящего, просроченного и погашенного платежа только дата и сделка · ${lang}`, async ({ page }) => {
+    for (const persona of ['payment-upcoming', 'payment-overdue', 'payment-paid']) {
+      await asPersona(page, persona, lang);
+      const panel = page.getByRole('dialog', { name: tr(lang, 'repayments.details.title') });
+      await expect(panel.locator('dt')).toHaveText([tr(lang, 'repayments.details.due_date'), tr(lang, 'purchases.payment_deal')]);
+      await expect(panel).not.toContainText(/Al Noor Trading|Riyadh Packaging Co/);
+      await expect(panel.getByRole('table')).toHaveCount(0);
+    }
+  });
+
   test(`частичная оплата — сумма просрочек и внесения каждого платежа (${lang})`, async ({ page }) => {
     await asPersona(page, 'payment-partial', lang);
     const payments = page.locator('#repayments');
@@ -78,8 +88,11 @@ for (const lang of ['en', 'ar'] as const) {
       await expect(panel).toContainText(balance);
       const original = tr(lang, 'repayments.details.original_amount');
       await expect(panel.getByText(original, { exact: true })).toHaveCount(1);
-      await expect(history.getByRole('rowheader', { name: original })).toBeVisible();
-      await expect(history.locator('tfoot')).toContainText('7,500');
+      await expect(panel.locator('dt')).toHaveText([tr(lang, 'repayments.details.due_date'), original, tr(lang, 'purchases.payment_deal')]);
+      await expect(panel.locator('dd').nth(1)).toContainText('7,500');
+      await expect(panel).not.toContainText(/Riyadh Packaging Co|Left to pay|المتبقي للسداد/);
+      await expect(history.getByRole('row')).toHaveCount(3);
+      await expect(history).not.toContainText('7,500');
       const transactions = history.locator('tbody').getByRole('row');
       await expect(transactions).toHaveCount(2);
       await expect(transactions.first().getByText(credits[index]!, { exact: true })).toBeVisible();

@@ -603,8 +603,6 @@
       "due_date": "تاريخ الدفعة",
       "original_amount": "المبلغ الأصلي",
       "reference": "رقم الدفعة",
-      "remaining_amount": "المتبقي للسداد",
-      "supplier": "المورّد",
       "title": "الدفعة",
       "transaction_amount": "المبلغ المسدّد",
       "transaction_date": "تاريخ السداد",

@@ -2,26 +2,35 @@ import type { Page } from '@playwright/test';
 
 import { asPersona, expect, test, tr, type Lang } from './fixtures';
 
-// Во всех шторках крестик стоит на уровне заголовка, с тем же отступом, что в Payment.
-async function checkHeader(page: Page, lang: Lang) {
+// Сравниваем видимый край глифа с краем текста в том же кадре анимации.
+async function checkHeader(page: Page, lang: Lang, withBack = false) {
   const panel = page.getByRole('dialog').last();
   const close = panel.getByRole('button', { name: tr(lang, 'common.close'), exact: true });
   await expect(close).toHaveCount(1);
-  await expect(close).toBeInViewport({ ratio: 1 });
-  // Снимаем все три координаты в одном кадре, пока шторка может двигаться.
-  const { gap, offset } = await close.evaluate((element, rtl) => {
-    const panel = element.closest('[role="dialog"]')!;
-    const title = document.getElementById(panel.getAttribute('aria-labelledby')!)!.getBoundingClientRect();
-    const frame = panel.getBoundingClientRect();
-    const button = element.getBoundingClientRect();
-    const inset = rtl ? button.left - frame.left : frame.right - button.right;
-    return {
-      gap: Math.abs(inset - button.width),
-      offset: Math.abs(button.y + button.height / 2 - title.y - title.height / 2),
-    };
-  }, lang === 'ar');
-  expect(gap).toBeLessThan(1);
-  expect(offset).toBeLessThan(1);
+  for (const back of withBack ? [false, true] : [false]) {
+    const control = back ? panel.getByRole('button', { name: tr(lang, 'common.back'), exact: true }) : close;
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const { gap, offset, top, size } = await control.evaluate((element, fromLeft) => {
+      const dialog = element.closest('[role="dialog"]')!;
+      const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)!.getBoundingClientRect();
+      const frame = dialog.getBoundingClientRect();
+      const button = element.getBoundingClientRect();
+      const glyph = element.querySelector('svg path')!.getBoundingClientRect();
+      const inset = fromLeft ? glyph.left - frame.left : frame.right - glyph.right;
+      // У нижней шторки над заголовком есть ручка с отступами.
+      const handle = dialog.getAttribute('data-vaul-drawer-direction') === 'bottom' ? 22 : 0;
+      return {
+        gap: Math.abs(inset - 32),
+        offset: Math.abs(button.y + button.height / 2 - title.y - title.height / 2),
+        top: button.y - frame.y - handle,
+        size: [button.width, button.height],
+      };
+    }, back === (lang === 'en'));
+    expect(gap).toBeLessThan(1);
+    expect(offset).toBeLessThan(1);
+    expect(top).toBeCloseTo(28, 0);
+    for (const dimension of size) expect(dimension).toBeCloseTo(32);
+  }
   return close;
 }
 
@@ -35,6 +44,19 @@ for (const lang of ['en', 'ar'] as const) {
       await close.click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }
+  });
+
+  test(`мобильные шторки — стрелка возврата у края текста · ${lang}`, async ({ page }) => {
+    for (const persona of ['purchase-inactive', 'payment-linked-purchase']) {
+      await asPersona(page, persona, lang);
+      await checkHeader(page, lang, true);
+      await page.getByRole('dialog').getByRole('button', { name: tr(lang, 'common.back'), exact: true }).click();
+      await expect(page.getByRole('heading', { name: tr(lang, 'purchases.details') })).toHaveCount(0);
+    }
+    await asPersona(page, 'payment-partial', lang);
+    await page.locator('#repayments').getByRole('listitem').first().getByRole('button').click();
+    await page.getByRole('dialog').getByText(tr(lang, 'purchases.payment_deal'), { exact: true }).locator('..').getByRole('button').click();
+    await checkHeader(page, lang, true);
   });
 
   test(`мобильные шторки — новая покупка и выбор источника файла · ${lang}`, async ({ page }) => {
