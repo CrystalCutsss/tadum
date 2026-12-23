@@ -6,7 +6,7 @@ import { groupSchedule, overdueTotal, type Installment, type RepaymentSchedule }
 import { countBucket, track } from '@/shared/analytics';
 import { Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon } from '@/shared/ui';
 
-import { InstallmentRow, MoneyText, PaymentAction, useMoneyAndDate } from './parts';
+import { InstallmentRow, MoneyText, PaymentAction, useDueSoon, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -34,6 +34,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const groups = groupSchedule(schedule.installments);
+  const dueSoon = useDueSoon(groups.home);
   const [view, setView] = useState<PanelView | null>(() => initialPaymentView(initialCase, groups));
   const first = groups.home[0];
   const hasOverdue = groups.overdue.length > 0;
@@ -82,7 +83,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
         )}
       </div>
       <Card className={`min-w-0 gap-2 border border-border ring-0 ${first ? 'home-list-geometry p-(--home-list-inset)' : 'px-5 py-8 md:px-7 md:py-6'}`}>
-        {hasOverdue && (
+        {groups.overdue.length > 1 && (
           <div
             role="status"
             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-(--home-list-hover-radius) bg-destructive/10 p-3 text-foreground"
@@ -99,6 +100,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
               <InstallmentRow
                 key={item.id}
                 item={item}
+                dueSoon={dueSoon(item)}
                 onOpen={() => openDetails(item)}
                 action={(item.status === 'overdue' || item.id === groups.upcoming[0]?.id) && <PaymentAction item={item} company={company} compact />}
               />

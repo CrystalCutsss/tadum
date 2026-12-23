@@ -16,6 +16,7 @@
   {"id": "purchase-error", "group": "Сделки", "title": "Ошибка загрузки сделок", "persona": "client_on_schedule", "mode": "purchases_error"},
   {"id": "payment-empty", "group": "Платежи", "title": "Платежей ещё нет", "persona": "client_on_schedule", "mode": "quotation"},
   {"id": "payment-on-schedule", "group": "Платежи", "title": "Платежи по графику", "persona": "client_on_schedule", "mode": "on_schedule"},
+  {"id": "payment-due-soon", "group": "Платежи", "title": "До платежа три дня", "persona": "client_on_schedule", "mode": "due_soon"},
   {"id": "payment-home-overdue", "group": "Платежи", "title": "Главная с просрочкой", "persona": "client_repaying", "mode": "home_overdue"},
   {"id": "payment-partial", "group": "Платежи", "title": "Частично погашенные платежи", "persona": "client_on_schedule", "mode": "partial"},
   {"id": "payment-all-paid", "group": "Платежи", "title": "Все платежи погашены", "persona": "client_on_schedule", "mode": "all_paid"},

@@ -60,6 +60,24 @@ test('Proto: повторная загрузка исправляет один �
 });
 
 for (const lang of ['en', 'ar'] as const) {
+  test(`за три дня до срока — частичные платежи на главной и в полном списке (${lang})`, async ({ page }) => {
+    await asPersona(page, 'payment-due-soon', lang);
+    const payments = page.locator('#repayments');
+    await expect(payments.getByRole('listitem').first()).toContainText('6,000');
+    await expect(payments.getByRole('status')).toHaveCount(0);
+    const panel = page.getByRole('dialog');
+    for (const list of [payments, panel]) {
+      if (list === panel) await payments.getByRole('button', { name: tr(lang, 'purchases.view_all') }).click();
+      const icons = list.locator('[data-slot="item-media"]');
+      await expect(icons.nth(0)).toContainClass('text-destructive bg-destructive/10');
+      await expect(icons.nth(1)).toContainClass('text-status-rejected bg-status-rejected-muted');
+      await expect(icons.nth(2)).toContainClass('text-status-received bg-status-received-muted');
+    }
+    await panel.getByRole('button', { name: /5,500/ }).click();
+    await expect(panel.getByRole('table', { name: tr(lang, 'repayments.details.transactions') })).toBeVisible();
+    await expect(panel.getByText(tr(lang, 'repayments.overdue'), { exact: true })).toHaveCount(0);
+  });
+
   test(`у предстоящего, просроченного и погашенного платежа только дата и сделка · ${lang}`, async ({ page }) => {
     for (const persona of ['payment-upcoming', 'payment-overdue', 'payment-paid']) {
       await asPersona(page, persona, lang);

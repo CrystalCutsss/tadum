@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { daysUntil, paymentAmount, type Installment } from '@/entities/repayment';
+import { daysUntil, isDueSoon, paymentAmount, type Installment } from '@/entities/repayment';
 import { formatDateLong, formatDateShort, formatMoney, isLanguage } from '@/shared/i18n';
 import { useNow } from '@/shared/lib';
 import { track } from '@/shared/analytics';
@@ -50,8 +50,19 @@ export function useDueText() {
   };
 }
 
+/** Один таймер для всего списка, только пока видны предстоящие платежи. */
+export function useDueSoon(items: readonly Installment[]) {
+  const now = useNow(items.some((item) => item.status === 'upcoming') ? MINUTE : null);
+  return (item: Installment) => isDueSoon(item, now);
+}
+
 /** Общая строка главной и полного списка платежей. */
-export function InstallmentRow({ item, onOpen, action }: { item: Installment; onOpen: () => void; action?: React.ReactNode }) {
+export function InstallmentRow({ item, dueSoon, onOpen, action }: {
+  item: Installment;
+  dueSoon: boolean;
+  onOpen: () => void;
+  action?: React.ReactNode;
+}) {
   const { t } = useTranslation();
   const { money, shortDate } = useMoneyAndDate();
   return (
@@ -61,7 +72,11 @@ export function InstallmentRow({ item, onOpen, action }: { item: Installment; on
           variant="icon"
           className={cn(
             'flex size-10 self-center rounded-lg group-hover/item:bg-card',
-            item.status === 'overdue' ? 'bg-destructive/10 text-destructive' : 'bg-status-received-muted text-status-received',
+            item.status === 'overdue'
+              ? 'bg-destructive/10 text-destructive'
+              : dueSoon
+                ? 'bg-status-rejected-muted text-status-rejected'
+                : 'bg-status-received-muted text-status-received',
           )}
         >
           <Icon icon={item.status === 'overdue' ? RiErrorWarningLine : RiCalendarScheduleLine} />
