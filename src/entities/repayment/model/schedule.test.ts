@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Installment } from '@/shared/api';
 
-import { daysUntil, groupSchedule, overdueTotal, paymentAmount, riyadhToday } from './schedule';
+import { daysUntil, groupSchedule, isDueSoon, overdueTotal, paymentAmount, riyadhToday } from './schedule';
 
 const item = (id: string, due_date: string, status: Installment['status']): Installment => ({
   id,
@@ -60,6 +60,30 @@ describe('частичная оплата', () => {
     ];
     expect(groupSchedule(items).home.map((i) => i.id)).toEqual(['0', '1', '2', '3']);
     expect(overdueTotal(items)).toEqual({ currency: 'SAR', amount_minor: 4_249_625 });
+  });
+});
+
+describe('isDueSoon', () => {
+  const payment = item('u', '2027-01-02', 'upcoming');
+  const partial = { ...payment, transactions: [{ date: '2026-12-28', amount: { amount_minor: 150_000, currency: 'SAR' as const } }] };
+
+  it.each([
+    ['2026-12-29T20:59:59Z', false],
+    ['2026-12-29T21:00:00Z', true],
+    ['2026-12-31T12:00:00Z', true],
+    ['2027-01-01T12:00:00Z', true],
+    ['2027-01-02T20:59:59Z', true],
+    ['2027-01-02T21:00:00Z', false],
+  ] as const)('границы календарных дней в Эр-Рияде, в том числе при частичной оплате (%s)', (time, expected) => {
+    expect(isDueSoon(payment, Date.parse(time))).toBe(expected);
+    expect(isDueSoon(partial, Date.parse(time))).toBe(expected);
+  });
+
+  it('исключает просрочку, оплаченный взнос и нулевой остаток независимо от даты', () => {
+    const now = Date.parse('2027-01-01T12:00:00Z');
+    expect(isDueSoon({ ...partial, status: 'overdue' }, now)).toBe(false);
+    expect(isDueSoon({ ...payment, status: 'paid' }, now)).toBe(false);
+    expect(isDueSoon({ ...partial, amount: partial.transactions[0]!.amount }, now)).toBe(false);
   });
 });
 

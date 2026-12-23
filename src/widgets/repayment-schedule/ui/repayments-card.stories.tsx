@@ -141,6 +141,31 @@ export const PartialPaymentDetails: Story = {
   },
 };
 
+export const DueSoon: Story = {
+  name: 'Ближайшие платежи — сегодня, через три и через четыре дня',
+  ...matrix,
+  args: {
+    schedule: {
+      installments: [
+        item(1, 0, 'upcoming'),
+        { ...item(2, 3, 'upcoming'), transactions: [{ date: date(-1), amount: { amount_minor: 150_000, currency: 'SAR' } }] },
+        item(3, 4, 'upcoming'),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    for (const { c } of panels(canvasElement)) {
+      const rows = c.getAllByRole('listitem');
+      const icons = rows.map((row) => row.querySelector('[data-slot="item-media"]'));
+      await expect(icons[0]).toHaveClass('text-status-rejected', 'bg-status-rejected-muted');
+      await expect(icons[1]).toHaveClass('text-status-rejected', 'bg-status-rejected-muted');
+      await expect(icons[2]).toHaveClass('text-status-received', 'bg-status-received-muted');
+      await expect(rows[1]).toHaveTextContent('8,500');
+      await expect(c.queryByRole('status')).toBeNull();
+    }
+  },
+};
+
 export const UpcomingOnly: Story = {
   name: 'Только предстоящие — кнопка оплаты у ближайшего платежа',
   ...matrix,

@@ -48,3 +48,10 @@ export const riyadhToday = (nowMs: number): string => toDate(nowMs + RIYADH_OFFS
 export function daysUntil(dueDate: string, nowMs: number): number {
   return Math.round((toDate(`${dueDate}T00:00:00Z`).getTime() - toDate(`${riyadhToday(nowMs)}T00:00:00Z`).getTime()) / DAY);
 }
+
+/** Напоминание действует за три календарных дня до срока и в сам день платежа. */
+export function isDueSoon(item: Installment, nowMs: number): boolean {
+  if (item.status !== 'upcoming') return false;
+  const days = daysUntil(item.due_date, nowMs);
+  return days >= 0 && days <= 3 && paymentAmount(item).amount_minor > 0;
+}

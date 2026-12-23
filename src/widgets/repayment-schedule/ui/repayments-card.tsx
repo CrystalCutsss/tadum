@@ -6,7 +6,7 @@ import { groupSchedule, overdueTotal, type Installment, type RepaymentSchedule }
 import { countBucket, track } from '@/shared/analytics';
 import { Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Icon } from '@/shared/ui';
 
-import { InstallmentRow, MoneyText, PaymentAction, useMoneyAndDate } from './parts';
+import { InstallmentRow, MoneyText, PaymentAction, useDueSoon, useMoneyAndDate } from './parts';
 import { RepaymentPanel, type PanelView } from './repayment-panel';
 
 export interface RepaymentsCardProps {
@@ -34,6 +34,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const groups = groupSchedule(schedule.installments);
+  const dueSoon = useDueSoon(groups.home);
   const [view, setView] = useState<PanelView | null>(() => initialPaymentView(initialCase, groups));
   const first = groups.home[0];
   const hasOverdue = groups.overdue.length > 0;
@@ -99,6 +100,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
               <InstallmentRow
                 key={item.id}
                 item={item}
+                dueSoon={dueSoon(item)}
                 onOpen={() => openDetails(item)}
                 action={(item.status === 'overdue' || item.id === groups.upcoming[0]?.id) && <PaymentAction item={item} company={company} compact />}
               />

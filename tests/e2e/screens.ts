@@ -66,6 +66,9 @@ export const SCREENS: readonly Screen[] = [
   persona('client.home.purchase_action', 'client_on_schedule', '/c/home', heading('purchases.title')),
   // Два лимита: покупки и платежи по обеим заявкам, просроченный взнос первым.
   persona('client.home.repayments', 'client_repaying', '/', heading('home.payments.title')),
+  persona('client.home.due_soon', 'payment-due-soon', '/', async (page) => {
+    await expect(page.locator('#repayments').getByRole('listitem').nth(1)).toContainText('5,500');
+  }),
   persona('client.home.partial', 'payment-partial', '/', async (page, lang) => {
     await expect(page.getByText(tr(lang, 'repayments.overdue_total'))).toBeVisible();
   }),

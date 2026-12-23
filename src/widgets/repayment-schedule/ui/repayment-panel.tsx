@@ -27,7 +27,7 @@ import {
   useDialogTitleFocus,
 } from '@/shared/ui';
 
-import { InstallmentRow, MoneyText, PaymentAction, useDueText, useMoneyAndDate } from './parts';
+import { InstallmentRow, MoneyText, PaymentAction, useDueSoon, useDueText, useMoneyAndDate } from './parts';
 
 export type PanelView = { view: 'history' } | { view: 'details' | 'purchase'; id: string; from: 'home' | 'history' };
 
@@ -115,6 +115,7 @@ export function RepaymentPanel({ schedule, company, view, onViewChange, renderPu
 function History({ schedule, onOpen, company }: { company: string; schedule: RepaymentSchedule; onOpen: (i: Installment) => void }) {
   const { t } = useTranslation();
   const groups = groupSchedule(schedule.installments);
+  const dueSoon = useDueSoon(groups.upcoming);
   const sections = [
     ['overdue', t('home.payments.status.overdue'), groups.overdue],
     ['upcoming', t('repayments.groups.upcoming'), groups.upcoming],
@@ -132,6 +133,7 @@ function History({ schedule, onOpen, company }: { company: string; schedule: Rep
                 <InstallmentRow
                   key={i.id}
                   item={i}
+                  dueSoon={dueSoon(i)}
                   onOpen={() => onOpen(i)}
                   action={
                     (i.status === 'overdue' || groups.upcoming[0]?.id === i.id) && <PaymentAction item={i} company={company} compact />
