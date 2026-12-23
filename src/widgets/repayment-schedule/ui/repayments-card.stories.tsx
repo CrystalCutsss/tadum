@@ -80,6 +80,7 @@ export const OverdueFirst: Story = {
   play: async ({ canvasElement }) => {
     for (const { el, c, t } of panels(canvasElement)) {
       await expect(c.getByRole('heading', { name: t('home.payments.title') })).toBeVisible();
+      await expect(c.queryByRole('status')).toBeNull();
       await expectInlineActions(c.getByRole('list'));
       const firstRow = within(c.getAllByRole('listitem')[0]!);
       await expect(firstRow.getByRole('button')).toHaveAccessibleName(new RegExp(t('home.payments.status.overdue')));
@@ -100,6 +101,17 @@ export const OverdueFirst: Story = {
       await expect(c.getByRole('button', { name: t('purchases.view_all') })).toHaveAttribute('data-variant', 'secondary');
       // Кнопки «История платежей» на главной нет (Кирилл 2026-11-30).
       await expect(c.queryByRole('button', { name: t('repayments.history') })).toBeNull();
+    }
+  },
+};
+
+export const TwoOverdue: Story = {
+  name: 'Два просроченных платежа — общий остаток с учётом внесений',
+  ...matrix,
+  args: { schedule: { installments: partiallyPaid.installments.slice(0, 2) } },
+  play: async ({ canvasElement }) => {
+    for (const { c } of panels(canvasElement)) {
+      await expect(c.getByRole('status')).toHaveTextContent('16,500');
     }
   },
 };

@@ -63,7 +63,8 @@ for (const lang of ['en', 'ar'] as const) {
   test(`за три дня до срока — частичные платежи на главной и в полном списке (${lang})`, async ({ page }) => {
     await asPersona(page, 'payment-due-soon', lang);
     const payments = page.locator('#repayments');
-    await expect(payments.getByRole('status')).toContainText('6,000');
+    await expect(payments.getByRole('listitem').first()).toContainText('6,000');
+    await expect(payments.getByRole('status')).toHaveCount(0);
     const panel = page.getByRole('dialog');
     for (const list of [payments, panel]) {
       if (list === panel) await payments.getByRole('button', { name: tr(lang, 'purchases.view_all') }).click();

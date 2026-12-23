@@ -83,7 +83,7 @@ export function RepaymentsCard({ schedule, initialCase, company, renderPurchase 
         )}
       </div>
       <Card className={`min-w-0 gap-2 border border-border ring-0 ${first ? 'home-list-geometry p-(--home-list-inset)' : 'px-5 py-8 md:px-7 md:py-6'}`}>
-        {hasOverdue && (
+        {groups.overdue.length > 1 && (
           <div
             role="status"
             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-(--home-list-hover-radius) bg-destructive/10 p-3 text-foreground"
