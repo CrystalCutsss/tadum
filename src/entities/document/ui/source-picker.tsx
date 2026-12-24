@@ -38,6 +38,7 @@ const TILES: readonly Tile[] = [
 export interface SourcePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   /** Название документа (уже переведённое). */
   title: string;
   /** Короткое описание документа (уже переведённое). */
@@ -47,7 +48,7 @@ export interface SourcePickerProps {
   onPick: (files: File[], source: UploadSource) => void;
 }
 
-export function SourcePicker({ open, onOpenChange, title, hint, multiple = true, onPick }: SourcePickerProps) {
+export function SourcePicker({ open, onOpenChange, onCloseAutoFocus, title, hint, multiple = true, onPick }: SourcePickerProps) {
   const { t } = useTranslation();
   const inputs = useRef<Partial<Record<Tile['source'], HTMLInputElement | null>>>({});
 
@@ -62,7 +63,7 @@ export function SourcePicker({ open, onOpenChange, title, hint, multiple = true,
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent closeLabel={t('common.close')}>
+      <ResponsiveDialogContent closeLabel={t('common.close')} {...(onCloseAutoFocus && { onCloseAutoFocus })}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{hint}</ResponsiveDialogDescription>

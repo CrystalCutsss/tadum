@@ -1,4 +1,5 @@
 // TD-002: главная активного клиента (D-098…D-105, SC-07). Время фиксировано фикстурой; ждём состояние, не таймаут.
+import { text } from 'node:stream/consumers';
 import type { Page } from '@playwright/test';
 
 import { asPersona, expect, openSidebar, test, tr } from './fixtures';
@@ -235,7 +236,7 @@ test('в узкой таблице сумма сделки с валютой п�
   expect(fits).toBe(true);
 });
 
-test('Purchase Order сохраняется, документы открываются в новой вкладке', async ({ page }) => {
+test('Purchase Order сохраняется, документы открываются в новой вкладке', async ({ page, isMobile }) => {
   await asPersona(page, 'client_on_schedule');
   const upload = page.getByRole('button', { name: tr('en', 'purchases.upload_po') });
   await expect(upload).toBeVisible();
@@ -258,22 +259,93 @@ test('Purchase Order сохраняется, документы открываю
   await documentTab.close();
   await expect(panel).toBeVisible();
   await panel.getByRole('button', { name: tr('en', 'common.close') }).click();
-  const chooseOrder = async (name: string, mimeType: string, content: string) => {
-    const chooser = page.waitForEvent('filechooser');
-    await upload.click();
-    await (await chooser).setFiles({ name, mimeType, buffer: Buffer.from(content) });
-  };
-  await chooseOrder('order.txt', 'text/plain', 'unsupported');
-  await expect(row.getByRole('alert')).toBeVisible();
-  await expect(panel).toBeHidden();
-  await chooseOrder('order.pdf', 'application/pdf', '%PDF-1.4 signed order');
+  await upload.click();
+  const form = page.getByRole('dialog', { name: tr('en', 'purchases.upload_po') });
+  const downloads = form.getByRole('button', { name: tr('en', 'purchases.download_order') });
+  await expect(form.getByRole('listitem')).toHaveCount(2);
+  await expect(downloads).toHaveCount(2);
+  await expect(form.getByRole('listitem').first().getByRole('button', { name: tr('en', 'purchases.download_order') })).toBeVisible();
+  for (const button of await downloads.all()) {
+    const download = page.waitForEvent('download');
+    await button.click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('purchase-order-DEAL-COS-PO.pdf');
+    const contents = await text(await file.createReadStream());
+    expect(contents).toContain('Purchase Order');
+    expect(contents).toContain('DEAL-COS-PO');
+    expect(contents).toContain('SAR 8000.00');
+  }
+  const chooser = page.waitForEvent('filechooser');
+  await form.getByRole('button', { name: tr('en', 'documents.row.upload'), exact: true }).click();
+  if (isMobile) {
+    const picker = page.getByRole('dialog', { name: tr('en', 'purchases.signed_order') });
+    await picker.getByRole('button', { name: tr('en', 'source_picker.files') }).click();
+  }
+  await (await chooser).setFiles({ name: 'order.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 signed order') });
+  await expect(form.getByText('order.pdf')).toBeVisible();
+  await form.getByRole('button', { name: tr('en', 'purchases.upload_po') }).click();
+  await expect(form).toBeHidden();
   await expect(row.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
+  await expect(openPurchase).toBeFocused();
   await openPurchase.click();
   await expect(panel.getByText(tr('en', 'purchases.stage.preparing_delivery'))).toBeVisible();
   const order = panel.getByRole('link', { name: tr('en', 'purchases.po'), exact: true });
   await expect(order).toHaveAttribute('target', '_blank');
   const url = await order.getAttribute('href');
   expect(await page.evaluate(async (href) => (await fetch(href!)).text(), url)).toBe('%PDF-1.4 signed order');
+});
+
+test('Upload order на коротком экране сохраняет фокус в видимой области', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await asPersona(page, 'client_on_schedule', 'ar');
+  const name = tr('ar', 'purchases.upload_po');
+  await page.getByRole('button', { name }).click();
+  const dialog = page.getByRole('dialog', { name });
+  await expect(dialog.getByRole('heading', { name })).toBeFocused();
+  const download = dialog.getByRole('button', { name: tr('ar', 'purchases.download_order') }).first();
+  await expect(download).toBeEnabled();
+  await dialog.getByRole('group').getByRole('button', { name: tr('ar', 'documents.row.upload') }).focus();
+  await dialog.getByRole('button', { name: tr('ar', 'common.close') }).press('Tab');
+  await expect(download).toBeFocused();
+  await expect(download).toBeInViewport({ ratio: 1 });
+  const field = dialog.getByRole('group', { name: tr('ar', 'purchases.signed_order') });
+  await field.getByRole('button', { name: tr('ar', 'documents.row.upload') }).click();
+  const picker = page.getByRole('dialog', { name: tr('ar', 'purchases.signed_order') });
+  await expect(picker.getByRole('button', { name: tr('ar', 'source_picker.camera') })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(field).toBeFocused();
+});
+
+test('@smoke Upload order проверяет поле до отправки и сбрасывает форму при закрытии', async ({ page }) => {
+  await asPersona(page, 'client_on_schedule');
+  const name = tr('en', 'purchases.upload_po');
+  const trigger = page.getByRole('row').getByRole('button', { name });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name });
+  const submit = dialog.getByRole('button', { name });
+  const field = dialog.getByRole('group', { name: tr('en', 'purchases.signed_order') });
+  await expect(dialog.locator('button[data-variant=default]')).toHaveCount(1);
+  await expect(submit).toHaveAttribute('data-variant', 'default');
+  await expect(field.getByRole('alert')).toHaveCount(0);
+  await submit.click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription(tr('en', 'purchases.signed_order_required'));
+  const input = dialog.locator('input[type=file]').first();
+  await input.setInputFiles({ name: 'order.txt', mimeType: 'text/plain', buffer: Buffer.from('unsupported') });
+  await expect(field.getByRole('alert')).toHaveText(tr('en', 'upload.error.unsupported_type'));
+  await input.setInputFiles({ name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) });
+  await submit.click();
+  await expect(field.getByRole('alert')).toHaveText(tr('en', 'purchases.signed_order_empty'));
+  await input.setInputFiles({ name: 'order.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 signed order') });
+  await expect(field.getByRole('alert')).toHaveCount(0);
+  await expect(field.getByText('order.pdf')).toBeVisible();
+  await dialog.getByRole('button', { name: tr('en', 'common.close') }).click();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(field).toBeVisible();
+  await expect(field.getByText('order.pdf')).toHaveCount(0);
+  await expect(field.getByRole('alert')).toHaveCount(0);
 });
 
 test('первое и повторное открытие списка платежей сохраняют скругления и фокус на заголовке', async ({ page, isMobile }) => {

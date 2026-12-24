@@ -126,6 +126,7 @@ export function Purchases({ initialCase, readOnly = false }: { initialCase?: str
 function PurchaseList({ deals, label, onOpen, readOnly = false }: { deals: Deal[]; label: string; onOpen: (id: string) => void; readOnly?: boolean }) {
   const { t } = useTranslation();
   const columns = useMediaQuery('(min-width: 48rem)') ? desktopColumns : mobileColumns;
+  const [order, setOrder] = useState<{ id: string; trigger: HTMLButtonElement; details: HTMLButtonElement | null } | null>(null);
   return (
     <div className="@container">
       <Table aria-label={label} className="block table-fixed border-separate border-spacing-0 md:table">
@@ -140,22 +141,61 @@ function PurchaseList({ deals, label, onOpen, readOnly = false }: { deals: Deal[
         </TableHeader>
         <TableBody className="grid gap-3 md:table-row-group">
           {deals.map((deal) => (
-            <PurchaseRow key={deal.id} deal={deal} columns={columns} readOnly={readOnly} onOpen={() => onOpen(deal.id)} />
+            <PurchaseRow
+              key={deal.id}
+              deal={deal}
+              columns={columns}
+              readOnly={readOnly}
+              onOpen={() => onOpen(deal.id)}
+              onUpload={(trigger, details) => setOrder({ id: deal.id, trigger, details })}
+            />
           ))}
         </TableBody>
       </Table>
+      {order && !readOnly && (
+        <OrderUpload
+          id={order.id}
+          onClose={() => {
+            setOrder(null);
+            // После успешной загрузки кнопку заменяет статус, фокус переходит на саму сделку.
+            requestAnimationFrame(() => (order.trigger.isConnected ? order.trigger : order.details)?.focus());
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function PurchaseRow({ deal, columns, onOpen, readOnly }: { deal: Deal; columns: PurchaseColumns; onOpen: () => void; readOnly: boolean }) {
+interface PurchaseRowProps {
+  deal: Deal;
+  columns: PurchaseColumns;
+  onOpen: () => void;
+  onUpload: (trigger: HTMLButtonElement, details: HTMLButtonElement | null) => void;
+  readOnly: boolean;
+}
+
+function PurchaseRow({ deal, columns, onOpen, onUpload, readOnly }: PurchaseRowProps) {
   const { t, i18n } = useTranslation();
+  const details = useRef<HTMLButtonElement>(null);
   const lang = isLanguage(i18n.language) ? i18n.language : 'en';
   const date = deal.created_at ? formatDateLong(deal.created_at, lang) : t('purchases.unknown');
   const reference = purchaseReference(deal.id);
   const stage = deal.purchase_stage ?? 'quotation';
   const requiresOrder = !readOnly && stage === 'waiting_po';
-  const action = requiresOrder ? <OrderUpload id={deal.id} /> : null;
+  const action = requiresOrder && (
+    <Button
+      type="button"
+      size="sm"
+      aria-haspopup="dialog"
+      className="h-auto max-w-full whitespace-normal py-1.5"
+      onClick={(event) => {
+        event.stopPropagation();
+        onUpload(event.currentTarget, details.current);
+      }}
+    >
+      {t('purchases.upload_po')}
+    </Button>
+  );
   const amount = deal.amount.amount_minor ? formatMoney(deal.amount.amount_minor / 100, lang, { cents: true }) : t('purchases.unknown');
   const media = stage === 'completed'
     ? { icon: RiCheckLine, color: 'bg-status-approved-muted text-status-approved' }
@@ -169,6 +209,7 @@ function PurchaseRow({ deal, columns, onOpen, readOnly }: { deal: Deal; columns:
       </ItemMedia>
       <h3 className="min-w-0">
         <button
+          ref={details}
           className="flex max-w-full flex-col justify-center text-start md:min-h-11"
           onClick={(event) => {
             event.stopPropagation();
@@ -188,7 +229,7 @@ function PurchaseRow({ deal, columns, onOpen, readOnly }: { deal: Deal; columns:
     'purchases.date': <bdi>{date}</bdi>,
     'purchases.number': <bdi dir="ltr" className="min-w-0 wrap-anywhere">{reference}</bdi>,
     'purchases.amount': <bdi>{amount}</bdi>,
-    'purchases.status': action ?? (stage === 'completed' ? (
+    'purchases.status': action || (stage === 'completed' ? (
       <StatusLabel tone="completed" className="font-normal">
         {t('purchases.stage.completed')}
       </StatusLabel>
