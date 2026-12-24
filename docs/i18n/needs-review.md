@@ -221,7 +221,7 @@
 | `repayments.details.original_amount` | ar, en | المبلغ الأصلي / Original amount | 2026-12-22. Сумма платежа до вычета внесений. |
 | `purchases.order_download_title` | ar, en | نزّل أمر الشراء / Download the purchase order | 2026-12-24. Шаг 1. Скачать заказ по выбранной сделке. |
 | `purchases.order_download_hint` | ar, en | راجع البيانات التي أدخلناها ووقّع النموذج. / Check the prefilled details and sign the form. | 2026-12-24. Бланк уже заполнен, клиент проверяет данные и подписывает его. |
-| `purchases.download_order` | ar, en | تنزيل / Download | 2026-12-24. Кнопка у первого шага и в карточке бланка. |
+| `purchases.download_order` | ar, en | تنزيل / Download | 2026-12-24. Кнопка скачивания бланка под текстом первого шага. |
 | `purchases.order_upload_title` | ar, en | ارفع النسخة الموقّعة / Upload the signed copy | 2026-12-24. Шаг 2. Загрузить подписанный экземпляр. |
 | `purchases.order_upload_hint` | ar, en | أرفق الملف أدناه، ثم اختر «رفع الطلب». / Attach the file below, then select Upload order. | 2026-12-24. Выбор файла и отправка заказа разделены. |
 | `purchases.signed_order` | ar, en | أمر الشراء الموقّع / Signed purchase order | 2026-12-24. Название поля отличает подписанный заказ от бланка. |

@@ -35,19 +35,19 @@ export function PurchaseSteps({ steps, compact = false }: { steps: readonly Purc
     <ol className={compact ? 'flex flex-col' : 'flex flex-1 flex-col sm:min-h-64'}>
       {steps.map(({ title, hint, action }, i) => (
         <li key={title} className={i < steps.length - 1 ? 'flex flex-auto flex-col' : 'flex flex-col'}>
-          <span className="flex items-start gap-3">
+          <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
               className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received"
             >
               {i + 1}
             </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-base font-semibold">{t(title)}</span>
               <span className="text-sm text-muted-foreground">{t(hint)}</span>
-            </span>
-            {action}
-          </span>
+              {action}
+            </div>
+          </div>
           {i < steps.length - 1 && (
             <span aria-hidden="true" className="flex min-h-5 flex-1 items-center ps-13">
               <span className="h-px w-full bg-border" />

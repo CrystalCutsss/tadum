@@ -261,20 +261,25 @@ test('Purchase Order сохраняется, документы открываю
   await panel.getByRole('button', { name: tr('en', 'common.close') }).click();
   await upload.click();
   const form = page.getByRole('dialog', { name: tr('en', 'purchases.upload_po') });
-  const downloads = form.getByRole('button', { name: tr('en', 'purchases.download_order') });
-  await expect(form.getByRole('listitem')).toHaveCount(2);
-  await expect(downloads).toHaveCount(2);
-  await expect(form.getByRole('listitem').first().getByRole('button', { name: tr('en', 'purchases.download_order') })).toBeVisible();
-  for (const button of await downloads.all()) {
-    const download = page.waitForEvent('download');
-    await button.click();
-    const file = await download;
-    expect(file.suggestedFilename()).toBe('purchase-order-DEAL-COS-PO.pdf');
-    const contents = await text(await file.createReadStream());
-    expect(contents).toContain('Purchase Order');
-    expect(contents).toContain('DEAL-COS-PO');
-    expect(contents).toContain('SAR 8000.00');
-  }
+  const steps = form.getByRole('listitem');
+  await expect(steps).toHaveCount(2);
+  const label = tr('en', 'purchases.download_order');
+  const button = steps.first().getByRole('button', { name: label });
+  await expect(form.getByRole('button', { name: label })).toHaveCount(1);
+  await expect(form.getByText('DEAL-COS-PO')).toHaveCount(0);
+  await expect(button).toHaveText(label);
+  await expect(button).toBeEnabled();
+  await form.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  const hint = await steps.first().getByText(tr('en', 'purchases.order_download_hint')).boundingBox();
+  expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(hint!.y + hint!.height);
+  const download = page.waitForEvent('download');
+  await button.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('purchase-order-DEAL-COS-PO.pdf');
+  const contents = await text(await file.createReadStream());
+  expect(contents).toContain('Purchase Order');
+  expect(contents).toContain('DEAL-COS-PO');
+  expect(contents).toContain('SAR 8000.00');
   const chooser = page.waitForEvent('filechooser');
   await form.getByRole('button', { name: tr('en', 'documents.row.upload'), exact: true }).click();
   if (isMobile) {
@@ -302,7 +307,7 @@ test('Upload order на коротком экране сохраняет фок�
   await page.getByRole('button', { name }).click();
   const dialog = page.getByRole('dialog', { name });
   await expect(dialog.getByRole('heading', { name })).toBeFocused();
-  const download = dialog.getByRole('button', { name: tr('ar', 'purchases.download_order') }).first();
+  const download = dialog.getByRole('button', { name: tr('ar', 'purchases.download_order') });
   await expect(download).toBeEnabled();
   await dialog.getByRole('group').getByRole('button', { name: tr('ar', 'documents.row.upload') }).focus();
   await dialog.getByRole('button', { name: tr('ar', 'common.close') }).press('Tab');

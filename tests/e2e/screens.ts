@@ -68,7 +68,7 @@ export const SCREENS: readonly Screen[] = [
     const name = tr(lang, 'purchases.upload_po');
     await page.getByRole('button', { name }).click();
     const dialog = page.getByRole('dialog', { name });
-    await expect(dialog.getByRole('button', { name: tr(lang, 'purchases.download_order') }).first()).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: tr(lang, 'purchases.download_order') })).toBeEnabled();
     await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
   }),
   // Два лимита: покупки и платежи по обеим заявкам, просроченный взнос первым.

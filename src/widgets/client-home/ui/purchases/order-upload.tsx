@@ -1,19 +1,17 @@
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DocumentCard, SingleFileField, downloadDocument } from '@/entities/document';
+import { SingleFileField, downloadDocument } from '@/entities/document';
 import { purchaseReference } from '@/shared/lib';
 import {
   Button,
   FieldError,
-  Icon,
   ResponsiveDialog,
   ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  RiDownloadLine,
 } from '@/shared/ui';
 import { PurchaseSteps } from '../how-to-buy-block';
 import { useOrderUpload } from './use-order-upload';
@@ -36,8 +34,7 @@ export function OrderUpload({ id, onClose }: { id: string; onClose: () => void }
       <ResponsiveDialogContent
         closeLabel={t('common.close')}
         aria-describedby={undefined}
-        size="tall"
-        className="md:max-w-lg"
+        className="md:flex md:max-h-9/10 md:max-w-lg md:flex-col"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           title.current?.focus({ preventScroll: true });
@@ -67,51 +64,33 @@ export function OrderUpload({ id, onClose }: { id: string; onClose: () => void }
                   title: 'purchases.order_download_title',
                   hint: 'purchases.order_download_hint',
                   action: (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="icon"
-                      className="size-11"
-                      aria-label={t('purchases.download_order')}
-                      disabled={!document || downloadError}
-                      onClick={download}
-                    >
-                      <Icon icon={RiDownloadLine} />
-                    </Button>
+                    <>
+                      {downloadError && <FieldError>{t('purchases.file_error')}</FieldError>}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="mt-2 min-h-11 self-start"
+                        disabled={!document && !downloadError}
+                        onClick={downloadError ? retryDownload : download}
+                      >
+                        {t(downloadError ? 'common.retry' : 'purchases.download_order')}
+                      </Button>
+                    </>
                   ),
                 },
                 { title: 'purchases.order_upload_title', hint: 'purchases.order_upload_hint' },
               ]}
             />
-            <div className="flex min-w-0 flex-col gap-3">
-              <DocumentCard
-                title={t('purchases.po')}
-                hint={<bdi dir="ltr" className="wrap-anywhere">{reference}</bdi>}
-                hasIssue={downloadError}
-                notices={downloadError && <FieldError>{t('purchases.file_error')}</FieldError>}
-                actionRow={
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={!document && !downloadError}
-                    onClick={downloadError ? retryDownload : download}
-                  >
-                    {t(downloadError ? 'common.retry' : 'purchases.download_order')}
-                  </Button>
-                }
-              />
-              <SingleFileField
-                ref={card}
-                title={t('purchases.signed_order')}
-                hint={t('purchases.signed_order_hint')}
-                file={file}
-                error={error}
-                pending={pending}
-                onPick={pick}
-                onRemove={remove}
-              />
-            </div>
+            <SingleFileField
+              ref={card}
+              title={t('purchases.signed_order')}
+              hint={t('purchases.signed_order_hint')}
+              file={file}
+              error={error}
+              pending={pending}
+              onPick={pick}
+              onRemove={remove}
+            />
           </form>
         </ResponsiveDialogBody>
         <ResponsiveDialogFooter className="pt-0 md:p-0">
