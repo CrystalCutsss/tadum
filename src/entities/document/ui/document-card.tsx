@@ -5,7 +5,7 @@ import { Icon, Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemT
 
 interface DocumentCardProps {
   title: string;
-  hint: string;
+  hint: ReactNode;
   actionRow?: ReactNode;
   highlighted?: boolean;
   waiting?: boolean;

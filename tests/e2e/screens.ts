@@ -64,6 +64,13 @@ export const SCREENS: readonly Screen[] = [
   persona('client.home', 'client_active', '/', heading('limit.available')),
   persona('client.home.purchase_pending', 'client_purchase_pending', '/c/home', heading('purchases.title')),
   persona('client.home.purchase_action', 'client_on_schedule', '/c/home', heading('purchases.title')),
+  persona('client.home.upload_order', 'client_on_schedule', '/c/home', async (page, lang) => {
+    const name = tr(lang, 'purchases.upload_po');
+    await page.getByRole('button', { name }).click();
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog.getByRole('button', { name: tr(lang, 'purchases.download_order') })).toBeEnabled();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  }),
   // Два лимита: покупки и платежи по обеим заявкам, просроченный взнос первым.
   persona('client.home.repayments', 'client_repaying', '/', heading('home.payments.title')),
   persona('client.home.due_soon', 'payment-due-soon', '/', async (page) => {

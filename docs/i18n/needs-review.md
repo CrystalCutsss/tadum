@@ -219,3 +219,12 @@
 | `repayments.details.transaction_date` | ar, en | تاريخ السداد / Date paid | 2026-12-22. Дата фактического внесения денег. |
 | `repayments.details.transaction_amount` | ar, en | المبلغ المسدّد / Amount paid | 2026-12-22. Сумма одного внесения. |
 | `repayments.details.original_amount` | ar, en | المبلغ الأصلي / Original amount | 2026-12-22. Сумма платежа до вычета внесений. |
+| `purchases.order_download_title` | ar, en | نزّل أمر الشراء / Download the purchase order | 2026-12-24. Шаг 1. Скачать заказ по выбранной сделке. |
+| `purchases.order_download_hint` | ar, en | راجع البيانات التي أدخلناها ووقّع النموذج. / Check the prefilled details and sign the form. | 2026-12-24. Бланк уже заполнен, клиент проверяет данные и подписывает его. |
+| `purchases.download_order` | ar, en | تنزيل / Download | 2026-12-24. Кнопка скачивания бланка под текстом первого шага. |
+| `purchases.order_upload_title` | ar, en | ارفع النسخة الموقّعة / Upload the signed copy | 2026-12-24. Шаг 2. Загрузить подписанный экземпляр. |
+| `purchases.order_upload_hint` | ar, en | أرفق الملف أدناه، ثم اختر «رفع الطلب». / Attach the file below, then select Upload order. | 2026-12-24. Выбор файла и отправка заказа разделены. |
+| `purchases.signed_order` | ar, en | أمر الشراء الموقّع / Signed purchase order | 2026-12-24. Название поля отличает подписанный заказ от бланка. |
+| `purchases.signed_order_hint` | ar, en | PDF أو JPG أو PNG بحجم حتى 10 ميجابايت / PDF, JPG or PNG, up to 10 MB | 2026-12-24. Форматы и размер файла как у предложения поставщика. |
+| `purchases.signed_order_required` | ar, en | لا يوجد ملف مرفق. أرفق أمر الشراء الموقّع. / No file attached. Attach your signed purchase order. | 2026-12-24. При отправке без файла объясняем, что приложить. |
+| `purchases.signed_order_empty` | ar, en | الملف فارغ. اختر ملفًا آخر لأمر الشراء الموقّع. / This file is empty. Choose another copy of your signed purchase order. | 2026-12-24. Выбран пустой файл. Предлагаем выбрать другой экземпляр подписанного заказа. |

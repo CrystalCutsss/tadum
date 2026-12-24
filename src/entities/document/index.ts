@@ -22,6 +22,8 @@ export {
   transitionDocument, type DocumentEvent, type DocumentTransition } from './model/status';
 export { documentSetQuery } from './api/queries';
 export { DocumentCard } from './ui/document-card';
+export { SingleFileField } from './ui/single-file-field';
+export { downloadDocument } from './model/download';
 export { DirectFileInput, type DirectFileInputProps } from './ui/direct-file-input';
 export { SourcePicker, type SourcePickerProps } from './ui/source-picker';
 export { documentFileError, type UploadSource } from './model/upload';

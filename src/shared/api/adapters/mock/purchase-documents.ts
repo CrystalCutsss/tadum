@@ -1,4 +1,4 @@
-import { sessionStore, toDate } from '@/shared/lib';
+import { purchaseReference, sessionStore, toDate } from '@/shared/lib';
 
 import { riyadhDate } from '../../fixtures/build';
 import { DomainError, NotFound } from '../../ports/errors';
@@ -31,6 +31,9 @@ const labels = { supplier_quote: 'Supplier quotation', tadum_quote: 'Tadum quota
 function sampleDocument(deal: Deal, kind: PurchaseDocumentKind) {
   const date = deal.created_at ? riyadhDate(toDate(deal.created_at).getTime()) : '';
   const lines = ['Tadum - Demo', labels[kind], date, deal.supplier_name ?? '', 'SAR ' + (deal.amount.amount_minor / 100).toFixed(2)];
+  if (kind === 'po' && deal.purchase_stage === 'waiting_po') {
+    lines.push('Purchase ' + purchaseReference(deal.id), '', '', 'Signature ____________________     Date ______________');
+  }
   const stream =
     'BT /F1 14 Tf 50 760 Td 24 TL ' + lines.map((line) => '(' + line.replace(/[^a-zA-Z0-9 ._-]/g, ' ') + ') Tj T*').join(' ') + ' ET';
   const objects = [
@@ -52,6 +55,8 @@ function sampleDocument(deal: Deal, kind: PurchaseDocumentKind) {
 }
 
 export function purchaseDocument(deal: Deal, kind: PurchaseDocumentKind) {
+  // До загрузки выдаём бланк, не добавляя его в список подписанных документов сделки.
+  if (kind === 'po' && deal.purchase_stage === 'waiting_po') return sampleDocument(deal, kind);
   const document = deal.documents?.find((item) => item.kind === kind);
   if (!document) throw new NotFound('document');
   if (!document.file_key) return sampleDocument(deal, kind);

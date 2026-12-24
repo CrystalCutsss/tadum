@@ -3,7 +3,10 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Card } from '@/shared/ui';
-const STEPS: readonly { title: ParseKeys; hint: ParseKeys }[] = [
+
+type PurchaseStep = { title: ParseKeys; hint: ParseKeys; action?: ReactNode };
+
+const STEPS: readonly PurchaseStep[] = [
   { title: 'purchases.instruction_quote', hint: 'purchases.instruction_quote_hint' },
   { title: 'purchases.instruction_po', hint: 'purchases.instruction_po_hint' },
   // Третий шаг — что дальше: погашение по графику, платежи появятся на этой же странице (Кирилл 2026-11-30).
@@ -20,30 +23,38 @@ export function HowToBuyBlock({ action }: { action?: ReactNode }) {
         {action}
       </div>
       <Card className="min-w-0 gap-3 border border-border p-5 pb-4 ring-0 sm:p-7 sm:pb-5">
-        <ol className="flex flex-1 flex-col sm:min-h-64">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className={i < STEPS.length - 1 ? 'flex flex-auto flex-col' : 'flex flex-col'}>
-              <span className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received"
-                >
-                  {i + 1}
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-base font-semibold">{t(s.title)}</span>
-                  <span className="text-sm text-muted-foreground">{t(s.hint)}</span>
-                </span>
-              </span>
-              {i < STEPS.length - 1 && (
-                <span aria-hidden="true" className="flex min-h-5 flex-1 items-center ps-13">
-                  <span className="h-px w-full bg-border" />
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+        <PurchaseSteps steps={STEPS} />
       </Card>
     </section>
+  );
+}
+
+export function PurchaseSteps({ steps, compact = false }: { steps: readonly PurchaseStep[]; compact?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <ol className={compact ? 'flex flex-col' : 'flex flex-1 flex-col sm:min-h-64'}>
+      {steps.map(({ title, hint, action }, i) => (
+        <li key={title} className={i < steps.length - 1 ? 'flex flex-auto flex-col' : 'flex flex-col'}>
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-status-received-muted text-base font-semibold tabular-nums text-status-received"
+            >
+              {i + 1}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-base font-semibold">{t(title)}</span>
+              <span className="text-sm text-muted-foreground">{t(hint)}</span>
+              {action}
+            </div>
+          </div>
+          {i < steps.length - 1 && (
+            <span aria-hidden="true" className="flex min-h-5 flex-1 items-center ps-13">
+              <span className="h-px w-full bg-border" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

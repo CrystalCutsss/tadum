@@ -1,21 +1,14 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DirectFileInput, DocumentCard, FileMenu, SourcePicker, documentFileError } from '@/entities/document';
+import { SingleFileField, documentFileError } from '@/entities/document';
 import type { Limit } from '@/entities/limit';
 import { usePurchaseMutation } from '@/entities/purchase';
 import { track, usedShareBucket } from '@/shared/analytics';
 import { MAX_FILE_SIZE_BYTES } from '@/shared/api';
-import { formatFileSize } from '@/shared/i18n';
-import { network, useIsMobile } from '@/shared/lib';
+import { network } from '@/shared/lib';
 import {
   Button,
-  FieldError,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
@@ -33,13 +26,9 @@ export interface PurchaseRequestProps {
 
 export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen = false }: PurchaseRequestProps) {
   const { t } = useTranslation();
-  const id = useId();
   const create = usePurchaseMutation();
-  const mobile = useIsMobile();
-  const fileInput = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(defaultOpen);
-  const [picker, setPicker] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<ReturnType<typeof documentFileError>>(null);
   const [attempted, setAttempted] = useState(false);
@@ -48,7 +37,6 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
 
   function close() {
     setOpen(false);
-    setPicker(false);
     setFile(null);
     setFileError(null);
     setAttempted(false);
@@ -67,20 +55,6 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
     const error = documentFileError(next);
     setFileError(error);
     if (!error) setFile(next);
-  }
-
-  function openFilePicker() {
-    if (mobile) setPicker(true);
-    else fileInput.current?.click();
-  }
-
-  function downloadQuotation(quotation: File) {
-    const url = URL.createObjectURL(quotation);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = quotation.name;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function submit(event: FormEvent) {
@@ -119,61 +93,21 @@ export function PurchaseRequest({ limit, triggerVariant = 'default', defaultOpen
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form noValidate onSubmit={(event) => void submit(event)} aria-busy={pending} className="flex flex-col gap-5 p-4 pt-0 md:p-0">
-          <div
-            role="group"
-            tabIndex={-1}
+          <SingleFileField
             ref={card}
-            aria-label={t('home.purchase.quotation')}
-            aria-describedby={quotationError ? id + '-quotation-error' : undefined}
-          >
-            <DocumentCard
-              title={t('home.purchase.quotation')}
-              hint={t('home.purchase.quotation_hint')}
-              hasIssue={Boolean(quotationError)}
-              actionRow={
-                <Button type="button" disabled={pending} variant={file ? 'secondary' : 'default'} className="min-h-11" onClick={openFilePicker}>
-                  {t('documents.row.upload')}
-                </Button>
-              }
-              notices={quotationError && <FieldError id={id + '-quotation-error'}>{t(quotationError, { max_mb: MAX_FILE_SIZE_BYTES / 1048576 })}</FieldError>}
-              panel={
-                file && (
-                  <Item size="sm" className="w-full flex-nowrap rounded-lg border-0 bg-card">
-                    <ItemContent className="min-w-0">
-                      <ItemTitle className="w-full min-w-0">
-                        <bdi className="truncate">{file.name}</bdi>
-                      </ItemTitle>
-                      <ItemDescription>{formatFileSize(file.size, t)}</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <FileMenu
-                        side={mobile ? 'top' : 'bottom'}
-                        name={file.name}
-                        editable
-                        disabled={pending}
-                        onDownload={() => downloadQuotation(file)}
-                        onReplace={openFilePicker}
-                        onDelete={() => {
-                          setFile(null);
-                          setFileError(null);
-                          card.current?.focus();
-                        }}
-                      />
-                    </ItemActions>
-                  </Item>
-                )
-              }
-            />
-            <DirectFileInput ref={fileInput} multiple={false} onPick={pick} />
-            <SourcePicker
-              open={picker}
-              onOpenChange={setPicker}
-              multiple={false}
-              title={t('home.purchase.quotation')}
-              hint={t('home.purchase.quotation_hint')}
-              onPick={pick}
-            />
-          </div>
+            title={t('home.purchase.quotation')}
+            hint={t('home.purchase.quotation_hint')}
+            file={file}
+            error={quotationError && t(quotationError, { max_mb: MAX_FILE_SIZE_BYTES / 1048576 })}
+            pending={pending}
+            primary
+            onPick={pick}
+            onRemove={() => {
+              setFile(null);
+              setFileError(null);
+              card.current?.focus();
+            }}
+          />
           <Button type="submit" size="lg" disabled={pending} className="min-h-11 w-full">
             {t('home.purchase.submit')}
           </Button>
